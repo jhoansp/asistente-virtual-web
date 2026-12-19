@@ -66,8 +66,10 @@ function comprobar(condicion, mensaje) {
   const url = `http://127.0.0.1:${servidor.address().port}/`;
   const navegador = await chromium.launch();
   const captura = process.argv[2];
+  // Ubicacion simulada con permiso concedido (para "clima aqui")
   const pagina = await navegador.newPage({ viewport: { width: 420, height: 860 },
-    deviceScaleFactor: captura ? 2 : 1 });
+    deviceScaleFactor: captura ? 2 : 1,
+    geolocation: { latitude: -0.2201234, longitude: -78.5123456 }, permissions: ["geolocation"] });
   const erroresConsola = [];
   pagina.on("pageerror", (e) => erroresConsola.push(e.message));
 
@@ -75,8 +77,12 @@ function comprobar(condicion, mensaje) {
     const archivo = path.join(ORT_DIST, ruta.request().url().match(CDN_ORT)[1]);
     ruta.fulfill({ path: archivo, contentType: TIPOS[path.extname(archivo)] });
   });
-  await pagina.route(/open-meteo\.com/, (ruta) =>
-    ruta.fulfill({ json: apiFalsa(ruta.request().url()), headers: { "Access-Control-Allow-Origin": "*" } }));
+  const pedidosClima = []; // URLs pedidas a Open-Meteo, para revisar las coordenadas
+  const rutaClima = (ruta) => {
+    pedidosClima.push(ruta.request().url());
+    ruta.fulfill({ json: apiFalsa(ruta.request().url()), headers: { "Access-Control-Allow-Origin": "*" } });
+  };
+  await pagina.route(/open-meteo\.com/, rutaClima);
   // La prueba nunca debe escribir en el Supabase real: se bloquea cualquier supabase.co
   // (las rutas registradas despues tienen prioridad, asi el Supabase falso sigue funcionando)
   await pagina.route(/supabase\.co/, (ruta) => ruta.abort());
@@ -119,6 +125,35 @@ function comprobar(condicion, mensaje) {
 
     r = await preguntar("hola");
     comprobar(r.startsWith("Hola"), "saludo");
+
+    // --- "Clima aqui" con la ubicacion del navegador ---
+    await pagina.click("text=¿Qué clima hace aquí?");
+    await pagina.waitForFunction(() => [...document.querySelectorAll(".mensaje.bot")].some((m) =>
+      m.innerText.includes("tu ubicación")));
+    r = await pagina.locator(".mensaje.bot").last().innerText();
+    const ultimo = new URL(pedidosClima.at(-1));
+    comprobar(r.startsWith("En tu ubicación ahora") && ultimo.searchParams.get("latitude") === "-0.22" &&
+      ultimo.searchParams.get("longitude") === "-78.51",
+      "clima aquí: usa la ubicación redondeada a 2 decimales (-0.22, -78.51)");
+    comprobar(!pedidosClima.some((u) => u.includes("geocoding") && u.includes("ubicaci")),
+      "'mi ubicación' nunca se busca como nombre de ciudad");
+
+    // Permiso de ubicacion denegado: pide la ciudad en lugar de fallar
+    const sinPermiso = await navegador.newPage();
+    await sinPermiso.route(CDN_ORT, (ruta) => {
+      const archivo = path.join(ORT_DIST, ruta.request().url().match(CDN_ORT)[1]);
+      ruta.fulfill({ path: archivo, contentType: TIPOS[path.extname(archivo)] });
+    });
+    await sinPermiso.route(/open-meteo\.com/, rutaClima);
+    await sinPermiso.route(/supabase\.co/, (ruta) => ruta.abort());
+    await sinPermiso.goto(url);
+    await sinPermiso.waitForSelector("body[data-listo='1']", { timeout: 30000 });
+    await sinPermiso.fill("#entrada", "va a llover mañana aqui");
+    await sinPermiso.click("#enviar");
+    await sinPermiso.waitForSelector("text=No pude obtener tu ubicación", { timeout: 15000 });
+    comprobar(true, "sin permiso de ubicación: " +
+      (await sinPermiso.locator(".mensaje.bot").last().innerText()).split("\n")[0]);
+    await sinPermiso.close();
 
     // Sin Supabase configurado no hay votos, ni aviso, ni peticiones a Supabase
     comprobar(await pagina.locator(".votos").count() === 0 && await pagina.locator("#aviso").isHidden(),

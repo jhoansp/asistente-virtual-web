@@ -12,7 +12,7 @@ import urllib.error
 from datetime import date, timedelta
 
 import clima
-from extraer import extraer_dia, extraer_lugar
+from extraer import extraer_dia, extraer_lugar, pide_ubicacion
 from predecir import ClasificadorIntenciones
 
 # Por debajo de esta confianza el asistente pide que reformulen
@@ -75,8 +75,13 @@ def responder_pronostico(lugar, texto, obtener_json):
             f"con {d['prob_lluvia']:.0f}% de probabilidad de lluvia.")
 
 
-def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=None):
-    """Devuelve (respuesta, intencion, confianza) para una frase."""
+def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=None,
+              obtener_ubicacion=None):
+    """
+    Devuelve (respuesta, intencion, confianza) para una frase.
+    obtener_ubicacion: funcion sin argumentos que devuelve un lugar (como el de
+    clima.geocodificar) para "clima aqui". En la consola no hay, asi que es None.
+    """
     hoy = hoy or date.today()
     intencion, confianza = clasificador.predecir(texto)
 
@@ -86,14 +91,19 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
     if intencion in RESPUESTAS_FIJAS:
         return RESPUESTAS_FIJAS[intencion], intencion, confianza
 
-    # clima_actual o pronostico: hace falta un lugar
-    nombre = extraer_lugar(texto)
-    if not nombre:
+    # clima_actual o pronostico: hace falta un lugar.
+    # "aqui"/"mi ubicacion" se revisa antes: "en mi ubicacion" no es una ciudad
+    usar_ubicacion = pide_ubicacion(texto)
+    nombre = None if usar_ubicacion else extraer_lugar(texto)
+    if usar_ubicacion and obtener_ubicacion is None:
+        return ("Aquí no puedo saber tu ubicación. Dime la ciudad, por ejemplo "
+                "'qué clima hace en Quito'.", intencion, confianza)
+    if not usar_ubicacion and not nombre:
         return "¿De qué ciudad o país quieres saber el clima?", intencion, confianza
     dia = extraer_dia(texto, hoy)
 
     try:
-        lugar = clima.geocodificar(nombre, obtener_json)
+        lugar = obtener_ubicacion() if usar_ubicacion else clima.geocodificar(nombre, obtener_json)
         # Si pide un dia distinto de hoy se responde con pronostico aunque
         # el modelo haya dicho clima_actual (ej. "temperatura el lunes")
         if intencion == "clima_actual" and dia == 0:

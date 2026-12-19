@@ -2,7 +2,7 @@
 // clasificador ONNX + extraccion de lugar/dia + Open-Meteo.
 
 import * as clima from "./clima.js";
-import { extraerDia, extraerLugar } from "./extraer.js";
+import { extraerDia, extraerLugar, pideUbicacion } from "./extraer.js";
 import { vectorizar } from "./features.js";
 
 // Por debajo de esta confianza se pide reformular (igual que en Python)
@@ -102,7 +102,8 @@ async function responderPronostico(lugar, texto, obtenerJson) {
 
 /** Devuelve {respuesta, intencion, confianza} para una frase. */
 export async function responder(texto, clasificador,
-  { obtenerJson = clima.obtenerJsonHttp, hoy = new Date() } = {}) {
+  { obtenerJson = clima.obtenerJsonHttp, hoy = new Date(),
+    obtenerUbicacion = clima.ubicacionDelNavegador } = {}) {
   const { intencion, confianza } = await clasificador.predecir(texto);
   const salida = (respuesta) => ({ respuesta, intencion, confianza });
 
@@ -111,16 +112,25 @@ export async function responder(texto, clasificador,
   }
   if (intencion in RESPUESTAS_FIJAS) return salida(RESPUESTAS_FIJAS[intencion]);
 
-  const nombre = extraerLugar(texto);
-  if (!nombre) return salida("¿De qué ciudad o país quieres saber el clima?");
+  // "aqui"/"mi ubicacion" se revisa antes: "en mi ubicacion" no es una ciudad
+  const usarUbicacion = pideUbicacion(texto);
+  const nombre = usarUbicacion ? null : extraerLugar(texto);
+  if (!usarUbicacion && !nombre) {
+    return salida("¿De qué ciudad o país quieres saber el clima? También puedes preguntar " +
+      "'qué clima hace aquí'.");
+  }
   const dia = extraerDia(texto, hoy);
 
   try {
-    const lugar = await clima.geocodificar(nombre, obtenerJson);
+    const lugar = usarUbicacion ? await obtenerUbicacion() : await clima.geocodificar(nombre, obtenerJson);
     // Un dia distinto de hoy se responde con pronostico aunque el modelo diga clima_actual
     if (intencion === "clima_actual" && dia === 0) return salida(await responderActual(lugar, obtenerJson));
     return salida(await responderPronostico(lugar, texto, obtenerJson));
   } catch (error) {
+    if (error instanceof clima.UbicacionNoDisponible) {
+      return salida(`No pude obtener tu ubicación (${error.message}). Dime la ciudad, ` +
+        "por ejemplo 'qué clima hace en Quito'.");
+    }
     if (error instanceof clima.LugarNoEncontrado) {
       return salida(`No encontré '${nombre}'. Revisa cómo está escrito.`);
     }

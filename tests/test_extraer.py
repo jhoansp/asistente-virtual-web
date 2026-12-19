@@ -8,7 +8,7 @@ from pathlib import Path
 # Permite importar los modulos de src/ al correr desde la raiz del repo
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from extraer import extraer_dia, extraer_lugar  # noqa: E402
+from extraer import extraer_dia, extraer_lugar, pide_ubicacion  # noqa: E402
 
 # Viernes 18 de diciembre de 2026, fecha fija para que las pruebas no cambien
 HOY = date(2026, 12, 18)
@@ -56,6 +56,20 @@ class TestExtraerDia(unittest.TestCase):
         for frase, esperado in self.CASOS:
             with self.subTest(frase=frase):
                 self.assertEqual(extraer_dia(frase, hoy=HOY), esperado)
+
+
+class TestPideUbicacion(unittest.TestCase):
+    def test_si(self):
+        for frase in ["que clima hace aqui", "¿Qué clima hace AQUÍ?", "va a llover mañana por acá",
+                      "clima en mi ubicación", "temperatura donde estoy", "como esta mi ciudad"]:
+            with self.subTest(frase=frase):
+                self.assertTrue(pide_ubicacion(frase))
+
+    def test_no(self):
+        # Palabras que contienen "aqui"/"aca" no cuentan: Aquiles, Acapulco
+        for frase in ["que clima hace en Quito", "clima en Acapulco", "hola Aquiles", "pronostico"]:
+            with self.subTest(frase=frase):
+                self.assertFalse(pide_ubicacion(frase))
 
 
 if __name__ == "__main__":

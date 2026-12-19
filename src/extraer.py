@@ -35,6 +35,10 @@ NO_LUGAR = {"clima", "tiempo", "temperatura", "pronostico", "prevision",
 
 DIAS_SEMANA = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
 
+# Expresiones que piden el clima de donde esta el usuario (normalizadas)
+EXPRESIONES_UBICACION = ["aqui", "aca", "por aqui", "por aca", "mi ubicacion", "donde estoy",
+                         "mi zona", "mi ciudad", "mi localidad"]
+
 # Signos que se quitan del texto original conservando mayusculas y tildes
 _SIGNOS = re.compile(r"[¿?¡!.,;:\"]")
 
@@ -87,6 +91,12 @@ def extraer_lugar(texto):
         return None
     con_mayuscula = [c for c in candidatos if _es_mayuscula(c)]
     return (con_mayuscula or candidatos)[-1]
+
+
+def pide_ubicacion(texto):
+    """True si la frase pide el clima de donde esta el usuario ("clima aqui")."""
+    t = " " + normalizar(texto) + " "
+    return any(f" {e} " in t for e in EXPRESIONES_UBICACION)
 
 
 def extraer_dia(texto, hoy=None):

@@ -56,6 +56,10 @@ resumen de 7 días ("esta semana", "próximos días"). Necesita acceso a
 Python, y el `.onnx` corre en el navegador con onnxruntime-web (cargado desde jsDelivr).
 Las preguntas se responden en el navegador y el clima se pide directo a Open-Meteo.
 
+Preguntas como "¿qué clima hace aquí?" o "¿va a llover mañana en mi ubicación?" usan la
+ubicación del navegador (el usuario ve el permiso). Las coordenadas se redondean a 2
+decimales (unos 1 km) antes de enviarlas a Open-Meteo y no se guardan en ningún lado.
+
 Probarla en local:
 
 ```bash

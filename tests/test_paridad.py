@@ -16,7 +16,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "src"))
 
-from extraer import extraer_dia, extraer_lugar  # noqa: E402
+from extraer import extraer_dia, extraer_lugar, pide_ubicacion  # noqa: E402
 from features import normalizar, rasgos  # noqa: E402
 
 # Frases extra con casos raros: tildes, enie, signos, mayusculas, espacios
@@ -26,6 +26,8 @@ EXTRA = [
     "el clima de mañana en Tokio", "va a llover el miércoles en Bogotá?",
     "clima de Ciudad de México por favor", "en", "", "de de de",
     "cuantos grados hay en El Cairo", "fin de semana en Lima",
+    "¿Qué clima hace AQUÍ?", "va a llover mañana por acá", "clima en mi ubicación",
+    "temperatura donde estoy", "aquiles en Quito", "acapulco",
 ]
 
 
@@ -48,6 +50,7 @@ class TestParidad(unittest.TestCase):
                 self.assertEqual(r["rasgos"], sorted(rasgos(normalizar(frase))))
                 self.assertEqual(r["lugar"], extraer_lugar(frase))
                 self.assertEqual(r["dia"], extraer_dia(frase, hoy=hoy))
+                self.assertEqual(r["ubicacion"], pide_ubicacion(frase))
 
     def test_todas_las_frases(self):
         frases = (leer_textos(RAIZ / "data" / "intenciones.csv")

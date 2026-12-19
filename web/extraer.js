@@ -22,6 +22,16 @@ const NO_LUGAR = new Set(["clima", "tiempo", "temperatura", "pronostico", "previ
 
 const DIAS_SEMANA = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
 
+// Expresiones que piden el clima de donde esta el usuario (normalizadas)
+const EXPRESIONES_UBICACION = ["aqui", "aca", "por aqui", "por aca", "mi ubicacion", "donde estoy",
+  "mi zona", "mi ciudad", "mi localidad"];
+
+/** true si la frase pide el clima de donde esta el usuario ("clima aqui"). */
+export function pideUbicacion(texto) {
+  const t = " " + normalizar(texto) + " ";
+  return EXPRESIONES_UBICACION.some((e) => t.includes(` ${e} `));
+}
+
 // Igual que str.isupper() de Python sobre la primera letra
 function esMayuscula(palabra) {
   const c = palabra.slice(0, 1);

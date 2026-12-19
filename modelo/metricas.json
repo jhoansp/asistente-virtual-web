@@ -1,7 +1,7 @@
 {
   "ejemplos_entrenamiento": 348,
   "frases_revisadas": 0,
-  "frases_prueba": 30,
+  "frases_prueba": 33,
   "vocabulario": 965,
   "precision_entrenamiento": 1.0,
   "precision_prueba_manual": 1.0,

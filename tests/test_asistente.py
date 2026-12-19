@@ -80,6 +80,21 @@ class TestAsistente(unittest.TestCase):
     def test_sin_lugar(self):
         self.assertIn("De qué ciudad", self.preguntar("como esta el clima"))
 
+    def test_aqui_sin_ubicacion(self):
+        # En la consola no hay ubicacion: pide la ciudad
+        self.assertIn("no puedo saber tu ubicación", self.preguntar("que clima hace aqui"))
+
+    def test_aqui_con_ubicacion(self):
+        lugar = {"nombre": "tu ubicación", "pais": "", "latitud": -0.22,
+                 "longitud": -78.51, "zona_horaria": "auto"}
+        r = responder("que clima hace aqui", self.clasificador, obtener_json=api_falsa,
+                      hoy=HOY, obtener_ubicacion=lambda: lugar)[0]
+        self.assertTrue(r.startswith("En tu ubicación ahora"))
+        # "en mi ubicacion" no se busca como si fuera una ciudad
+        r = responder("va a llover mañana en mi ubicación", self.clasificador,
+                      obtener_json=api_falsa, hoy=HOY, obtener_ubicacion=lambda: lugar)[0]
+        self.assertIn("tu ubicación mañana", r)
+
     def test_saludo(self):
         self.assertTrue(self.preguntar("hola").startswith("Hola"))
 

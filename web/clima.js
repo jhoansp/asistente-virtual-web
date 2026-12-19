@@ -18,6 +18,35 @@ const CODIGOS_WMO = {
 };
 
 export class LugarNoEncontrado extends Error {}
+export class UbicacionNoDisponible extends Error {}
+
+// Decimales de las coordenadas enviadas a Open-Meteo: 2 decimales = unos 1 km
+const DECIMALES_UBICACION = 2;
+
+/**
+ * Pide la ubicacion al navegador (el usuario ve el permiso) y la devuelve como lugar.
+ * Se redondea para no enviar la posicion exacta; no se guarda en ningun lado.
+ */
+export function ubicacionDelNavegador({ tiempoEspera = 10000 } = {}) {
+  return new Promise((resolver, rechazar) => {
+    if (!navigator.geolocation) {
+      rechazar(new UbicacionNoDisponible("tu navegador no permite obtener la ubicación"));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const redondear = (x) => Number(x.toFixed(DECIMALES_UBICACION));
+        resolver({ nombre: "tu ubicación", pais: "", latitud: redondear(coords.latitude),
+          longitud: redondear(coords.longitude), zona_horaria: "auto" });
+      },
+      (error) => {
+        const motivos = { 1: "no diste permiso", 2: "no se pudo determinar", 3: "tardó demasiado" };
+        rechazar(new UbicacionNoDisponible(motivos[error.code] || error.message));
+      },
+      { timeout: tiempoEspera, maximumAge: 10 * 60 * 1000 },
+    );
+  });
+}
 
 /** GET que devuelve el JSON de la respuesta. */
 export async function obtenerJsonHttp(url, parametros) {
