@@ -7,7 +7,7 @@ datos del clima vienen de la API de Open-Meteo.
 ## Estado
 
 - [x] Paso 1: dataset y clasificador de intenciones
-- [ ] Paso 2: exportar a ONNX y verificar que las predicciones coinciden
+- [x] Paso 2: exportar a ONNX y verificar que las predicciones coinciden
 - [ ] Paso 3: extraer la ciudad y consultar Open-Meteo
 - [ ] Paso 4: interfaz web en GitHub Pages
 - [ ] Paso 5: reentrenamiento automático con GitHub Actions y Supabase
@@ -22,7 +22,19 @@ datos del clima vienen de la API de Open-Meteo.
 pip install -r requirements.txt
 python data/generar_dataset.py   # genera data/intenciones.csv a partir de plantillas
 python src/entrenar.py           # entrena y guarda el modelo en modelo/
+python src/exportar_onnx.py      # exporta a modelo/clasificador.onnx y verifica que coincide
 ```
+
+## Usar el modelo ONNX
+
+```bash
+python src/predecir.py "que clima hace en Quito" "hola"
+```
+
+`modelo/clasificador.onnx` recibe `features` (float32 `[N, tamano_vocabulario]`, generado con
+`src/features.py`) y devuelve `probabilidades` (float32 `[N, clases]`, en el orden de
+`modelo/clases.json`). Solo usa MatMul, Add y Softmax (opset 13), así que corre también en
+el navegador con onnxruntime-web.
 
 `src/entrenar.py` mide la precisión con `data/prueba_manual.csv` (frases escritas a mano
 que no salen de las plantillas) y guarda los resultados en `modelo/metricas.json`.
@@ -34,5 +46,7 @@ data/generar_dataset.py   plantillas y generación del dataset
 data/prueba_manual.csv    frases de prueba escritas a mano
 src/features.py           normalización y vectorización del texto (se replicará en JS)
 src/entrenar.py           entrenamiento y evaluación
+src/exportar_onnx.py      exportación a ONNX y verificación contra scikit-learn
+src/predecir.py           clasificación usando solo el .onnx
 modelo/                   vocabulario, clases y métricas
 ```
