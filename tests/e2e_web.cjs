@@ -77,6 +77,13 @@ function comprobar(condicion, mensaje) {
   });
   await pagina.route(/open-meteo\.com/, (ruta) =>
     ruta.fulfill({ json: apiFalsa(ruta.request().url()), headers: { "Access-Control-Allow-Origin": "*" } }));
+  // La prueba nunca debe escribir en el Supabase real: se bloquea cualquier supabase.co
+  // (las rutas registradas despues tienen prioridad, asi el Supabase falso sigue funcionando)
+  await pagina.route(/supabase\.co/, (ruta) => ruta.abort());
+  // Por defecto, configuracion vacia, sin importar lo que tenga web/config.js
+  const configVacia = (ruta) => ruta.fulfill({ contentType: "text/javascript",
+    body: 'export const SUPABASE_URL = "";\nexport const SUPABASE_CLAVE_PUBLICA = "";\n' });
+  await pagina.route(/\/config\.js$/, configVacia);
 
   try {
     await pagina.goto(url);
@@ -149,8 +156,8 @@ function comprobar(condicion, mensaje) {
     const dudosa = insertados.at(-1);
     comprobar(dudosa.cuerpo.texto === "asdf qwer" && dudosa.cuerpo.voto === null &&
       dudosa.cuerpo.confianza < 0.6, `frase dudosa guardada sola (confianza ${Math.round(dudosa.cuerpo.confianza * 100)}%)`);
-    // Para la captura se deja la configuracion normal
-    await pagina.unroute(/\/config\.js$/);
+    // Para la captura se vuelve a la configuracion vacia (la ultima ruta registrada gana)
+    await pagina.route(/\/config\.js$/, configVacia);
 
     comprobar(erroresConsola.length === 0, "sin errores de JavaScript " + erroresConsola.join("; "));
 
