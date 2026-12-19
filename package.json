@@ -1,0 +1,12 @@
+{
+  "name": "asistente-virtual-web",
+  "private": true,
+  "type": "module",
+  "description": "Asistente de clima con clasificador ONNX en el navegador",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "onnxruntime-web": "1.31.1"
+  }
+}

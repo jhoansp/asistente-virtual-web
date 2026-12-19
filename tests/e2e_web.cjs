@@ -1,0 +1,131 @@
+// Prueba la pagina en un Chromium real con Playwright.
+//  - onnxruntime-web se sirve desde node_modules en lugar del CDN
+//  - Open-Meteo se reemplaza por respuestas falsas (prueba sin red y repetible)
+//
+// Uso: python src/construir_sitio.py && node tests/e2e_web.cjs [captura.png]
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const RAIZ = path.resolve(__dirname, "..");
+const SITIO = path.join(RAIZ, "_site");
+const ORT_DIST = path.join(RAIZ, "node_modules", "onnxruntime-web", "dist");
+const CDN_ORT = /https:\/\/cdn\.jsdelivr\.net\/npm\/onnxruntime-web@[^/]+\/dist\/(.+)/;
+const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript",
+  ".css": "text/css", ".json": "application/json", ".onnx": "application/octet-stream",
+  ".wasm": "application/wasm" };
+
+// Servidor estatico minimo para _site/
+function servir() {
+  const servidor = http.createServer((req, res) => {
+    const ruta = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    const archivo = path.join(SITIO, ruta.endsWith("/") ? ruta + "index.html" : ruta);
+    if (!archivo.startsWith(SITIO) || !fs.existsSync(archivo)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "Content-Type": TIPOS[path.extname(archivo)] || "application/octet-stream" });
+    fs.createReadStream(archivo).pipe(res);
+  });
+  return new Promise((ok) => servidor.listen(0, "127.0.0.1", () => ok(servidor)));
+}
+
+// Respuestas falsas de Open-Meteo
+function apiFalsa(url) {
+  const u = new URL(url);
+  if (u.hostname.startsWith("geocoding")) {
+    const nombre = u.searchParams.get("name").toLowerCase();
+    const lugares = {
+      quito: { name: "Quito", country: "Ecuador", latitude: -0.22, longitude: -78.51, timezone: "America/Guayaquil" },
+      madrid: { name: "Madrid", country: "España", latitude: 40.42, longitude: -3.7, timezone: "Europe/Madrid" },
+      tokio: { name: "Tokio", country: "Japón", latitude: 35.69, longitude: 139.69, timezone: "Asia/Tokyo" },
+    };
+    return lugares[nombre] ? { results: [lugares[nombre]] } : {};
+  }
+  if (u.searchParams.has("current")) {
+    return { current: { temperature_2m: 16.8, apparent_temperature: 15.9, relative_humidity_2m: 70,
+      wind_speed_10m: 9.6, weather_code: 3 } };
+  }
+  const dias = Number(u.searchParams.get("forecast_days"));
+  const hoy = new Date();
+  const time = Array.from({ length: dias }, (_, i) => {
+    const f = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
+    return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
+  });
+  return { daily: { time, temperature_2m_max: time.map((_, i) => 12 + i),
+    temperature_2m_min: time.map((_, i) => 4 + i),
+    precipitation_probability_max: time.map((_, i) => 10 * i), weather_code: time.map(() => 61) } };
+}
+
+function comprobar(condicion, mensaje) {
+  if (!condicion) throw new Error("FALLO: " + mensaje);
+  console.log("ok  " + mensaje);
+}
+
+(async () => {
+  const servidor = await servir();
+  const url = `http://127.0.0.1:${servidor.address().port}/`;
+  const navegador = await chromium.launch();
+  const captura = process.argv[2];
+  const pagina = await navegador.newPage({ viewport: { width: 420, height: 860 },
+    deviceScaleFactor: captura ? 2 : 1 });
+  const erroresConsola = [];
+  pagina.on("pageerror", (e) => erroresConsola.push(e.message));
+
+  await pagina.route(CDN_ORT, (ruta) => {
+    const archivo = path.join(ORT_DIST, ruta.request().url().match(CDN_ORT)[1]);
+    ruta.fulfill({ path: archivo, contentType: TIPOS[path.extname(archivo)] });
+  });
+  await pagina.route(/open-meteo\.com/, (ruta) =>
+    ruta.fulfill({ json: apiFalsa(ruta.request().url()), headers: { "Access-Control-Allow-Origin": "*" } }));
+
+  try {
+    await pagina.goto(url);
+    await pagina.waitForSelector("body[data-listo='1']", { timeout: 30000 });
+    comprobar(true, "el modelo ONNX carga en el navegador");
+
+    // Envia una pregunta y devuelve el texto de la ultima respuesta del bot
+    async function preguntar(texto) {
+      const antes = await pagina.locator(".mensaje.bot:not(.pensando)").count();
+      await pagina.fill("#entrada", texto);
+      await pagina.click("#enviar");
+      await pagina.waitForFunction((n) =>
+        document.querySelectorAll(".mensaje.bot:not(.pensando)").length > n, antes);
+      return pagina.locator(".mensaje.bot:not(.pensando)").last().innerText();
+    }
+
+    let r = await preguntar("que clima hace en Quito");
+    comprobar(r.includes("Quito, Ecuador") && r.includes("17\u00a0°C") && r.includes("clima_actual"),
+      "clima actual: " + r.split("\n")[0]);
+
+    r = await preguntar("va a llover mañana en Madrid?");
+    comprobar(r.includes("Madrid, España mañana") && r.includes("pronostico"),
+      "pronóstico de mañana: " + r.split("\n")[0]);
+
+    await pagina.click("text=Pronóstico de esta semana en Tokio");
+    await pagina.waitForFunction(() => [...document.querySelectorAll(".mensaje.bot")].some((m) =>
+      m.innerText.includes("Pronóstico para Tokio")));
+    r = await pagina.locator(".mensaje.bot").last().innerText();
+    comprobar(r.split("\n").filter((l) => l.includes("°C")).length === 7, "botón de sugerencia y resumen de 7 días");
+
+    r = await preguntar("clima en Xyzlandia");
+    comprobar(r.includes("No encontré"), "lugar inexistente: " + r.split("\n")[0]);
+
+    r = await preguntar("hola");
+    comprobar(r.startsWith("Hola"), "saludo");
+
+    comprobar(erroresConsola.length === 0, "sin errores de JavaScript " + erroresConsola.join("; "));
+
+    if (captura) {
+      // Captura de la conversacion de prueba con dos preguntas de clima
+      await pagina.goto(url);
+      await pagina.waitForSelector("body[data-listo='1']");
+      await preguntar("que clima hace en Quito");
+      await preguntar("va a llover mañana en Madrid?");
+      await pagina.screenshot({ path: captura });
+      console.log("captura guardada en " + captura);
+    }
+  } finally {
+    await navegador.close();
+    servidor.close();
+  }
+})().catch((e) => { console.error(e.message); process.exit(1); });

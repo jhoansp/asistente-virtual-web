@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asistente del clima</title>
+  <meta name="description" content="Pregunta por el clima de cualquier ciudad o país. El modelo corre en tu navegador.">
+  <link rel="stylesheet" href="estilos.css">
+  <!-- onnxruntime-web (solo backend WASM), version fija -->
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="cabecera">
+      <h1>Asistente del clima</h1>
+      <p class="subtitulo">El modelo corre en tu navegador. Datos de
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+    </header>
+
+    <!-- aria-live hace que los lectores de pantalla lean las respuestas nuevas -->
+    <section id="mensajes" class="mensajes" aria-live="polite" aria-label="Conversación"></section>
+
+    <div class="sugerencias" id="sugerencias">
+      <button type="button">¿Qué clima hace en Quito?</button>
+      <button type="button">¿Va a llover mañana en Madrid?</button>
+      <button type="button">Pronóstico de esta semana en Tokio</button>
+      <button type="button">¿Qué puedes hacer?</button>
+    </div>
+
+    <form id="formulario" class="formulario" autocomplete="off">
+      <label for="entrada" class="solo-lectores">Escribe tu pregunta</label>
+      <input id="entrada" type="text" placeholder="Cargando modelo..." disabled maxlength="200">
+      <button id="enviar" type="submit" disabled>Enviar</button>
+    </form>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

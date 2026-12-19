@@ -1,0 +1,124 @@
+// Copia en JavaScript de src/asistente.py (sin la parte de consola):
+// clasificador ONNX + extraccion de lugar/dia + Open-Meteo.
+
+import * as clima from "./clima.js";
+import { extraerDia, extraerLugar } from "./extraer.js";
+import { vectorizar } from "./features.js";
+
+// Por debajo de esta confianza se pide reformular (igual que en Python)
+export const UMBRAL_CONFIANZA = 0.45;
+const DIAS_PRONOSTICO = 7;
+const NOMBRES_DIA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+
+export const RESPUESTAS_FIJAS = {
+  saludo: "Hola. Puedo decirte el clima de cualquier ciudad o país. Por ejemplo: " +
+          "'qué clima hace en Quito' o 'va a llover mañana en Madrid'.",
+  despedida: "Hasta luego.",
+  ayuda: "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto " +
+         "('el sábado en Tokio') o por la semana ('pronóstico de esta semana en París').",
+  otro: "Solo sé responder sobre el clima. Prueba con 'qué clima hace en Bogotá'.",
+};
+
+/** Carga el modelo ONNX con onnxruntime-web (objeto global `ort`). */
+export class ClasificadorIntenciones {
+  static async cargar(base = "modelo/") {
+    const [vocabulario, clases] = await Promise.all([
+      fetch(base + "vocabulario.json").then((r) => r.json()),
+      fetch(base + "clases.json").then((r) => r.json()),
+    ]);
+    const sesion = await ort.InferenceSession.create(base + "clasificador.onnx",
+      { executionProviders: ["wasm"] });
+    return new ClasificadorIntenciones(sesion, vocabulario, clases);
+  }
+
+  constructor(sesion, vocabulario, clases) {
+    this.sesion = sesion;
+    this.vocabulario = vocabulario;
+    this.tamano = Object.keys(vocabulario).length;
+    this.clases = clases;
+  }
+
+  /** Devuelve {intencion, confianza}. */
+  async predecir(texto) {
+    const x = vectorizar(texto, this.vocabulario, this.tamano);
+    const salida = await this.sesion.run({ features: new ort.Tensor("float32", x, [1, this.tamano]) });
+    const probabilidades = salida.probabilidades.data;
+    let mejor = 0;
+    for (let i = 1; i < probabilidades.length; i++) if (probabilidades[i] > probabilidades[mejor]) mejor = i;
+    return { intencion: this.clases[mejor], confianza: probabilidades[mejor] };
+  }
+}
+
+// Fecha local en formato AAAA-MM-DD
+function fechaIso(fecha) {
+  const m = String(fecha.getMonth() + 1).padStart(2, "0");
+  const d = String(fecha.getDate()).padStart(2, "0");
+  return `${fecha.getFullYear()}-${m}-${d}`;
+}
+
+function nombreCompleto(lugar) {
+  return lugar.pais ? `${lugar.nombre}, ${lugar.pais}` : lugar.nombre;
+}
+
+function nombreDelDia(iso, hoy) {
+  const manana = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
+  if (iso === fechaIso(hoy)) return "hoy";
+  if (iso === fechaIso(manana)) return "mañana";
+  const [a, m, d] = iso.split("-").map(Number);
+  const fecha = new Date(a, m - 1, d);
+  return `el ${NOMBRES_DIA[(fecha.getDay() + 6) % 7]} ${d}`;
+}
+
+const redondear = (x) => Math.round(x);
+
+async function responderActual(lugar, obtenerJson) {
+  const c = await clima.climaActual(lugar, obtenerJson);
+  return `En ${nombreCompleto(lugar)} ahora: ${c.descripcion}, ${redondear(c.temperatura)} °C ` +
+    `(sensación de ${redondear(c.sensacion)} °C), humedad ${redondear(c.humedad)}% ` +
+    `y viento de ${redondear(c.viento)} km/h.`;
+}
+
+async function responderPronostico(lugar, dia, obtenerJson, hoy) {
+  const dias = await clima.pronostico(lugar, DIAS_PRONOSTICO, obtenerJson);
+  if (dia === -1) {
+    const lineas = [`Pronóstico para ${nombreCompleto(lugar)}:`];
+    for (const d of dias) {
+      lineas.push(`  ${nombreDelDia(d.fecha, hoy)}: ${d.descripcion}, ` +
+        `${redondear(d.minima)} a ${redondear(d.maxima)} °C, lluvia ${redondear(d.prob_lluvia)}%`);
+    }
+    return lineas.join("\n");
+  }
+  if (dia >= dias.length) return `Solo tengo pronóstico para los próximos ${dias.length} días.`;
+  const d = dias[dia];
+  return `En ${nombreCompleto(lugar)} ${nombreDelDia(d.fecha, hoy)}: ${d.descripcion}, ` +
+    `entre ${redondear(d.minima)} y ${redondear(d.maxima)} °C, ` +
+    `con ${redondear(d.prob_lluvia)}% de probabilidad de lluvia.`;
+}
+
+/** Devuelve {respuesta, intencion, confianza} para una frase. */
+export async function responder(texto, clasificador,
+  { obtenerJson = clima.obtenerJsonHttp, hoy = new Date() } = {}) {
+  const { intencion, confianza } = await clasificador.predecir(texto);
+  const salida = (respuesta) => ({ respuesta, intencion, confianza });
+
+  if (confianza < UMBRAL_CONFIANZA) {
+    return salida("No estoy seguro de haberte entendido. Prueba con algo como 'qué clima hace en Quito'.");
+  }
+  if (intencion in RESPUESTAS_FIJAS) return salida(RESPUESTAS_FIJAS[intencion]);
+
+  const nombre = extraerLugar(texto);
+  if (!nombre) return salida("¿De qué ciudad o país quieres saber el clima?");
+  const dia = extraerDia(texto, hoy);
+
+  try {
+    const lugar = await clima.geocodificar(nombre, obtenerJson);
+    // Un dia distinto de hoy se responde con pronostico aunque el modelo diga clima_actual
+    if (intencion === "clima_actual" && dia === 0) return salida(await responderActual(lugar, obtenerJson));
+    return salida(await responderPronostico(lugar, dia, obtenerJson, hoy));
+  } catch (error) {
+    if (error instanceof clima.LugarNoEncontrado) {
+      return salida(`No encontré '${nombre}'. Revisa cómo está escrito.`);
+    }
+    return salida(`No pude consultar el clima en este momento (${error.message}).`);
+  }
+}

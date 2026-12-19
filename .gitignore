@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 # Modelo de scikit-learn: se regenera con src/entrenar.py y el que se publica es el .onnx
 modelo/clasificador.joblib
+# Dependencias de Node y sitio generado
+node_modules/
+_site/
