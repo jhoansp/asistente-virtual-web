@@ -1,0 +1,86 @@
+# Reentrena el modelo con las frases revisadas en Supabase y lo publica.
+#
+# Requiere en Settings > Secrets and variables > Actions:
+#   Variables:  SUPABASE_URL          (ej. https://abcd1234.supabase.co)
+#   Secrets:    SUPABASE_SERVICE_KEY  (clave secreta del proyecto de Supabase)
+#
+# Pasos: descarga las revisadas -> si hay cambios, reentrena -> exporta a ONNX
+# (falla si no coincide con scikit-learn) -> control de calidad (falla si empeora)
+# -> pruebas -> commit del modelo -> lanza la publicacion en Pages.
+name: Reentrenar modelo
+
+on:
+  schedule:
+    - cron: "23 7 * * 1" # lunes 07:23 UTC
+  workflow_dispatch: # permite lanzarlo a mano desde la pestana Actions
+
+permissions:
+  contents: write # para hacer commit del modelo nuevo
+  actions: write  # para lanzar el workflow de Pages
+
+concurrency:
+  group: reentrenar
+  cancel-in-progress: false
+
+jobs:
+  reentrenar:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Descargar frases revisadas
+        id: descarga
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_KEY" ]; then
+            echo "Supabase no esta configurado todavia; no hay nada que hacer."
+            echo "cambio=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python src/descargar_revisadas.py
+
+      - name: Reentrenar y exportar
+        if: steps.descarga.outputs.cambio == 'true'
+        run: |
+          cp modelo/metricas.json "$RUNNER_TEMP/metricas_anteriores.json"
+          python data/generar_dataset.py
+          python src/entrenar.py
+          python src/exportar_onnx.py
+
+      - name: Control de calidad
+        if: steps.descarga.outputs.cambio == 'true'
+        run: python src/control_calidad.py "$RUNNER_TEMP/metricas_anteriores.json" modelo/metricas.json
+
+      - name: Pruebas
+        if: steps.descarga.outputs.cambio == 'true'
+        run: python -m unittest discover -s tests -v
+
+      - name: Commit del modelo nuevo
+        if: steps.descarga.outputs.cambio == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add modelo/ data/intenciones.csv
+          if git diff --cached --quiet; then
+            echo "El modelo no cambio."
+            exit 0
+          fi
+          git commit -m "Reentrenamiento automatico con ${{ steps.descarga.outputs.frases }} frases revisadas"
+          git push
+          # Un push hecho con GITHUB_TOKEN no dispara otros workflows: se lanza Pages a mano
+          gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

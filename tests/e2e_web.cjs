@@ -113,6 +113,45 @@ function comprobar(condicion, mensaje) {
     r = await preguntar("hola");
     comprobar(r.startsWith("Hola"), "saludo");
 
+    // Sin Supabase configurado no hay votos, ni aviso, ni peticiones a Supabase
+    comprobar(await pagina.locator(".votos").count() === 0 && await pagina.locator("#aviso").isHidden(),
+      "sin configuración de Supabase no se muestran votos ni aviso");
+
+    // --- Supabase: config.js falso y servidor falso que registra los POST ---
+    const insertados = [];
+    await pagina.route(/\/config\.js$/, (ruta) => ruta.fulfill({ contentType: "text/javascript",
+      body: 'export const SUPABASE_URL = "https://falso.supabase.co";\n' +
+            'export const SUPABASE_CLAVE_PUBLICA = "sb_publishable_prueba";\n' }));
+    await pagina.route(/falso\.supabase\.co/, (ruta) => {
+      const pedido = ruta.request();
+      const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
+        "Access-Control-Allow-Methods": "POST, OPTIONS" };
+      if (pedido.method() === "POST") {
+        insertados.push({ url: pedido.url(), clave: pedido.headers()["apikey"], cuerpo: pedido.postDataJSON() });
+      }
+      ruta.fulfill({ status: pedido.method() === "POST" ? 201 : 204, headers: cors, body: "" });
+    });
+    await pagina.goto(url);
+    await pagina.waitForSelector("body[data-listo='1']");
+    comprobar(await pagina.locator("#aviso").isVisible(), "con Supabase configurado se muestra el aviso");
+
+    await preguntar("que clima hace en Quito");
+    comprobar(insertados.length === 0, "una respuesta con confianza alta no se guarda sola");
+    await pagina.locator(".mensaje.bot").last().getByRole("button", { name: "Correcto", exact: true }).click();
+    await pagina.waitForSelector("text=Gracias, lo usaré para mejorar.");
+    const voto = insertados.at(-1);
+    comprobar(voto && voto.url.endsWith("/rest/v1/frases") && voto.clave === "sb_publishable_prueba" &&
+      voto.cuerpo.texto === "que clima hace en Quito" && voto.cuerpo.voto === 1 &&
+      voto.cuerpo.intencion_predicha === "clima_actual", "el voto se envía a Supabase con los datos correctos");
+
+    await preguntar("asdf qwer");
+    await new Promise((ok) => setTimeout(ok, 300)); // el guardado automatico no se espera en la UI
+    const dudosa = insertados.at(-1);
+    comprobar(dudosa.cuerpo.texto === "asdf qwer" && dudosa.cuerpo.voto === null &&
+      dudosa.cuerpo.confianza < 0.6, `frase dudosa guardada sola (confianza ${Math.round(dudosa.cuerpo.confianza * 100)}%)`);
+    // Para la captura se deja la configuracion normal
+    await pagina.unroute(/\/config\.js$/);
+
     comprobar(erroresConsola.length === 0, "sin errores de JavaScript " + erroresConsola.join("; "));
 
     if (captura) {

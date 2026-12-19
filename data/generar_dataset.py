@@ -58,6 +58,12 @@ PLANTILLAS = {
         "dame el pronostico extendido de {lugar}",
         "hara frio manana en {lugar}",
         "previsión del tiempo para {lugar}",
+        # Dias de la semana: antes salian con poca confianza
+        "va a llover el domingo en {lugar}",
+        "como estara el tiempo el viernes en {lugar}",
+        "que clima habra el martes en {lugar}",
+        "el sabado hara calor en {lugar}",
+        "temperatura del jueves en {lugar}",
     ],
     "saludo": [
         "hola", "buenas", "buenos dias", "buenas tardes", "buenas noches",

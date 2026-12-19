@@ -44,6 +44,15 @@ def construir_vocabulario(textos):
 
 def main():
     textos, etiquetas = leer_csv(RAIZ / "data" / "intenciones.csv")
+    # Frases reales revisadas en Supabase (las baja src/descargar_revisadas.py).
+    # Solo se usan para entrenar; la prueba manual queda igual para comparar.
+    n_revisadas = 0
+    ruta_revisadas = RAIZ / "data" / "frases_revisadas.csv"
+    if ruta_revisadas.exists():
+        textos_rev, etiquetas_rev = leer_csv(ruta_revisadas)
+        textos += textos_rev
+        etiquetas += etiquetas_rev
+        n_revisadas = len(textos_rev)
     textos_prueba, etiquetas_prueba = leer_csv(RAIZ / "data" / "prueba_manual.csv")
 
     vocabulario = construir_vocabulario(textos)
@@ -63,7 +72,7 @@ def main():
     acc_prueba = accuracy_score(etiquetas_prueba, pred_prueba)
 
     # Resumen con valores calculados, no fijos
-    print(f"Ejemplos de entrenamiento: {len(textos)}")
+    print(f"Ejemplos de entrenamiento: {len(textos)} ({n_revisadas} revisadas de Supabase)")
     print(f"Frases de prueba manual:   {len(textos_prueba)}")
     print(f"Tamano del vocabulario:    {len(vocabulario)}")
     print(f"Precision entrenamiento:   {acc_entreno:.1%}")
@@ -88,6 +97,7 @@ def main():
     joblib.dump(modelo, DIR_MODELO / "clasificador.joblib")
     (DIR_MODELO / "metricas.json").write_text(json.dumps({
         "ejemplos_entrenamiento": len(textos),
+        "frases_revisadas": n_revisadas,
         "frases_prueba": len(textos_prueba),
         "vocabulario": len(vocabulario),
         "precision_entrenamiento": round(acc_entreno, 4),

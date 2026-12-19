@@ -9,8 +9,8 @@ datos del clima vienen de la API de Open-Meteo.
 - [x] Paso 1: dataset y clasificador de intenciones
 - [x] Paso 2: exportar a ONNX y verificar que las predicciones coinciden
 - [x] Paso 3: extraer la ciudad y consultar Open-Meteo
-- [x] Paso 4: interfaz web en GitHub Pages (falta activar Pages, ver abajo)
-- [ ] Paso 5: reentrenamiento automático con GitHub Actions y Supabase
+- [x] Paso 4: interfaz web en GitHub Pages
+- [x] Paso 5: reentrenamiento automático con GitHub Actions y Supabase (falta configurar Supabase, ver abajo)
 
 ## Intenciones
 
@@ -71,6 +71,33 @@ cada push a `main` que toque la web, el modelo o el código. Para que funcione:
 1. El repositorio tiene que ser público (o la cuenta tener GitHub Pro para Pages privado).
 2. En *Settings > Pages > Build and deployment > Source* elegir **GitHub Actions**.
 
+## Reentrenamiento automático con Supabase
+
+1. La página guarda en Supabase las frases con confianza menor al 60% y los votos
+   "Correcto"/"Incorrecto" de los usuarios. Con la clave pública solo se puede **insertar**:
+   nadie puede leer, cambiar ni borrar frases desde la web.
+2. Tú revisas las frases en Supabase (*Table Editor > frases*, o la vista
+   `frases_pendientes`): llenas `intencion_correcta` y marcas `revisada = true`.
+3. Cada lunes, `.github/workflows/reentrenar.yml` descarga solo las frases revisadas,
+   reentrena, exporta a ONNX y pasa un control de calidad: si la precisión en
+   `data/prueba_manual.csv` baja, el modelo nuevo **no** se publica. Si pasa, hace commit
+   del modelo y vuelve a publicar la página. También se puede lanzar a mano en *Actions*.
+
+Las frases de los visitantes no se suben al repositorio (es público): el workflow las
+descarga en cada ejecución y solo guarda su huella en `modelo/revisadas_huella.txt`.
+
+### Configurar Supabase (una sola vez)
+
+1. Crear un proyecto gratis en [supabase.com](https://supabase.com).
+2. En *SQL Editor*, pegar y ejecutar `supabase/esquema.sql`.
+3. En *Project Settings > API Keys*, copiar la URL del proyecto y la clave **pública**
+   (publishable o anon) en `web/config.js`.
+4. En GitHub, *Settings > Secrets and variables > Actions*:
+   - pestaña *Variables*: `SUPABASE_URL` con la URL del proyecto;
+   - pestaña *Secrets*: `SUPABASE_SERVICE_KEY` con la clave **secreta** (secret o service_role).
+
+La clave secreta nunca va en `web/config.js` ni en ningún archivo del repositorio.
+
 ## Pruebas
 
 ```bash
@@ -102,8 +129,11 @@ src/extraer.py            extracción de lugar y día con reglas (se replicará 
 src/clima.py              cliente de Open-Meteo (geocodificación, actual, pronóstico)
 src/asistente.py          asistente por consola que une todo
 src/construir_sitio.py    arma _site/ para GitHub Pages
+src/descargar_revisadas.py  descarga de Supabase las frases revisadas
+src/control_calidad.py    impide publicar un modelo que empeora
+supabase/esquema.sql      tabla, reglas de seguridad y vista de revisión
 web/                      página web (HTML, CSS y JS)
 tests/                    pruebas sin red (Python, paridad con JS y navegador)
-.github/workflows/        publicación en GitHub Pages
+.github/workflows/        publicación en Pages y reentrenamiento semanal
 modelo/                   vocabulario, clases y métricas
 ```

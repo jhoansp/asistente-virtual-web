@@ -6,3 +6,5 @@ modelo/clasificador.joblib
 # Dependencias de Node y sitio generado
 node_modules/
 _site/
+# Frases de visitantes: se descargan en la Action y no se publican
+data/frases_revisadas.csv

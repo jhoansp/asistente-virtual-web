@@ -1,319 +1,349 @@
 texto,intencion
-muchas gracias chao,despedida
-que preguntas puedo hacerte,ayuda
-clima Lisboa,clima_actual
-clima de los proximos dias en Quito,pronostico
-cuanto cuesta un iphone,otro
-pronostico para Francia,pronostico
-que tiempo hace ahora mismo en Los Angeles,clima_actual
-dame el pronostico extendido de Colombia,pronostico
-chao,despedida
-hola asistente,saludo
-me gusta el futbol,otro
-buen dia,saludo
-pronostico para Pekin,pronostico
-hara frio manana en Madrid,pronostico
-listo gracias,despedida
-esta lloviendo en Seul,clima_actual
-como esta el clima en Chile,clima_actual
-lloverá pasado manana en Los Angeles,pronostico
-saludos,saludo
-instrucciones,ayuda
-recomiendame una pelicula,otro
-como te uso,ayuda
-cual es la temperatura actual en Quito,clima_actual
-hace calor en Bangkok ahorita,clima_actual
-hasta manana,despedida
-adios,despedida
-hace frio en Caracas,clima_actual
-dame el pronostico extendido de Tokio,pronostico
-como esta el clima en Santiago,clima_actual
-nos vemos,despedida
-como funcionas,ayuda
-hola,saludo
-cual es la temperatura actual en Paris,clima_actual
-dime el clima de Lisboa,clima_actual
-buenos dias,saludo
-que clima habra el fin de semana en Montevideo,pronostico
-hace calor en Cuenca ahorita,clima_actual
-hace frio en Japon,clima_actual
-temperatura en Madrid,clima_actual
-previsión del tiempo para Chile,pronostico
-como esta el dia en Asuncion,clima_actual
-cuantos grados hay en Sidney,clima_actual
-como va a estar el tiempo en Buenos Aires el lunes,pronostico
-buenas,saludo
-dime el clima de Francia,clima_actual
-que mas,saludo
-buenos dias,saludo
-cuentame un chiste,otro
-cual es la capital de francia,otro
-que puedes hacer,ayuda
-busca restaurantes cerca,otro
-nos vemos,despedida
-necesito ayuda,ayuda
-hasta pronto,despedida
-pronostico del tiempo en La Paz esta semana,pronostico
-cuanto cuesta un iphone,otro
-temperatura en Chile,clima_actual
-dame el pronostico extendido de Canada,pronostico
-buenas,saludo
-dime el clima de Espana,clima_actual
-clima Caracas,clima_actual
-como hago arroz,otro
-eso es todo,despedida
-buen dia,saludo
-adios,despedida
-que tiempo hace ahora mismo en Paris,clima_actual
-hola como estas,saludo
-holi,saludo
-hola que tal,saludo
-que clima hace en Londres,clima_actual
-traduce hola al ingles,otro
-cual es tu nombre,otro
-como hago arroz,otro
-hola como estas,saludo
 me voy,despedida
-pon musica,otro
-pronostico del tiempo en Toronto esta semana,pronostico
-como estara el clima manana en Japon,pronostico
-cual es tu nombre,otro
-traduce hola al ingles,otro
-hey,saludo
-va a llover manana en Toronto,pronostico
-quien gano el partido,otro
-hasta luego,despedida
-chao,despedida
-que clima hace en Paris,clima_actual
-ayuda,ayuda
+buenas tardes,saludo
+me voy,despedida
+saludos,saludo
+como funcionas,ayuda
+escribe un poema,otro
+lloverá pasado manana en Bangkok,pronostico
+temperatura de manana en Moscu,pronostico
 como va a estar el tiempo en Bangkok el lunes,pronostico
-lloverá pasado manana en Berlin,pronostico
-como esta el clima en Moscu,clima_actual
+cuanto cuesta un iphone,otro
+previsión del tiempo para Quito,pronostico
+como esta el tiempo en Barcelona ahora,clima_actual
+recomiendame una pelicula,otro
+como estara el tiempo el viernes en Peru,pronostico
+lloverá pasado manana en Los Angeles,pronostico
+como va a estar el tiempo en Buenos Aires el lunes,pronostico
+que preguntas puedo hacerte,ayuda
+cual es tu nombre,otro
+va a llover manana en Cuenca,pronostico
+buenas noches,saludo
+como estara el clima manana en Berlin,pronostico
+que clima hace en Paris,clima_actual
+pronostico del tiempo en Toronto esta semana,pronostico
+chao,despedida
+explicame que haces,ayuda
+buen dia,saludo
 como esta el clima en Montevideo,clima_actual
-que hora es,otro
-que hora es,otro
-me gusta el futbol,otro
+adios,despedida
+buenas,saludo
+dame el pronostico extendido de Berlin,pronostico
+recomiendame una pelicula,otro
+pronostico para Bogota,pronostico
+holi,saludo
+el sabado hara calor en Berlin,pronostico
+clima Cuenca,clima_actual
+pronostico para Francia,pronostico
+temperatura de manana en La Paz,pronostico
+clima Caracas,clima_actual
+hasta manana,despedida
+como estara el tiempo el viernes en Francia,pronostico
+temperatura en Madrid,clima_actual
+que onda,saludo
+como esta el dia en Chile,clima_actual
+temperatura del jueves en Toronto,pronostico
+el sabado hara calor en Alemania,pronostico
+como esta el dia en Canada,clima_actual
+hace calor en Chile ahorita,clima_actual
+hace calor en Berlin ahorita,clima_actual
 instrucciones,ayuda
+como esta el dia en Asuncion,clima_actual
+pon musica,otro
+buenas,saludo
+cual es tu nombre,otro
+buenas noches,saludo
+busca restaurantes cerca,otro
+como esta el tiempo en Cuenca ahora,clima_actual
+busca restaurantes cerca,otro
+clima Paris,clima_actual
+que tiempo hace ahora mismo en Pekin,clima_actual
+necesito ayuda,ayuda
+como va a estar el tiempo en Moscu el lunes,pronostico
+dame el pronostico extendido de Ciudad de Mexico,pronostico
+el sabado hara calor en Barcelona,pronostico
+hola,saludo
+ayuda,ayuda
+cuentame un chiste,otro
+hola que tal,saludo
+clima de los proximos dias en Seul,pronostico
+que mas,saludo
+hola como estas,saludo
+previsión del tiempo para Asuncion,pronostico
+hasta pronto,despedida
+como funcionas,ayuda
 que tiempo hace ahora mismo en Espana,clima_actual
-va a llover manana en Pekin,pronostico
-pronostico del tiempo en Montevideo esta semana,pronostico
-abre youtube,otro
-pronostico para Barcelona,pronostico
-cual es la temperatura actual en Japon,clima_actual
-como esta el dia en Italia,clima_actual
-me gusta el futbol,otro
-quien gano el partido,otro
+cuantos grados hay en Sidney,clima_actual
+que tiempo hace ahora mismo en Paris,clima_actual
+quiero saber el clima en Nueva York hoy,clima_actual
+va a llover manana en Toronto,pronostico
+cuentame un chiste,otro
+como esta el clima en Chile,clima_actual
+esta lloviendo en Canada,clima_actual
+como estara el clima manana en Japon,pronostico
+dime el clima de Lisboa,clima_actual
+cual es la temperatura actual en Paris,clima_actual
+previsión del tiempo para Peru,pronostico
 muchas gracias chao,despedida
+cuanto es dos mas dos,otro
+que onda,saludo
+hace calor en Cuenca ahorita,clima_actual
+clima Lisboa,clima_actual
+que puedes hacer,ayuda
+cuales son tus funciones,ayuda
+explicame que haces,ayuda
+que clima hace en Londres,clima_actual
+que hora es,otro
+hola que tal,saludo
+no se como usarte,ayuda
+como te uso,ayuda
+abre youtube,otro
+listo gracias,despedida
+como estara el clima manana en Moscu,pronostico
+como hago arroz,otro
+hola,saludo
+que puedes hacer,ayuda
+pronostico del tiempo en Montevideo esta semana,pronostico
+hace calor en Alemania ahorita,clima_actual
+buenas tardes,saludo
+temperatura de manana en Lima,pronostico
+me gusta el futbol,otro
+temperatura de manana en Bogota,pronostico
+temperatura en Chile,clima_actual
+bye,despedida
+como estara el clima manana en Espana,pronostico
+que preguntas puedo hacerte,ayuda
+temperatura del jueves en Dubai,pronostico
+hasta luego,despedida
 ayuda,ayuda
 pronostico para Peru,pronostico
-que clima habra el fin de semana en Colombia,pronostico
-hey,saludo
-previsión del tiempo para Pekin,pronostico
-clima de los proximos dias en Seul,pronostico
-como te uso,ayuda
-cual es la capital de francia,otro
-hola como estas,saludo
-cuantos grados hay en Roma,clima_actual
-gracias adios,despedida
-va a llover manana en Paris,pronostico
-que clima hace en Buenos Aires,clima_actual
-como va a estar el tiempo en Moscu el lunes,pronostico
-que tiempo hace ahora mismo en Pekin,clima_actual
+quien es el presidente,otro
+como estara el tiempo el viernes en Londres,pronostico
 listo gracias,despedida
+hara frio manana en Madrid,pronostico
+no se como usarte,ayuda
+pronostico del tiempo en Berlin esta semana,pronostico
+hace calor en Bangkok ahorita,clima_actual
+va a llover el domingo en Buenos Aires,pronostico
+hasta manana,despedida
+como hago arroz,otro
+como estara el tiempo el viernes en Caracas,pronostico
+pronostico para Barcelona,pronostico
+buen dia,saludo
+pon musica,otro
 que tiempo hace ahora mismo en Bangkok,clima_actual
-hace frio en Los Angeles,clima_actual
-pronostico para Bogota,pronostico
+adios,despedida
+cuanto cuesta un iphone,otro
+que clima habra el fin de semana en Montevideo,pronostico
+hace frio en Caracas,clima_actual
+buenas,saludo
+como esta el clima en Caracas,clima_actual
+temperatura del jueves en Argentina,pronostico
+explicame que haces,ayuda
+temperatura en Guayaquil,clima_actual
+cual es la temperatura actual en Quito,clima_actual
+el sabado hara calor en Chile,pronostico
+dame el pronostico extendido de Tokio,pronostico
+que sabes hacer,ayuda
+el sabado hara calor en Argentina,pronostico
+que clima habra el fin de semana en Caracas,pronostico
+hace frio en Japon,clima_actual
+va a llover el domingo en Lima,pronostico
+buenos dias,saludo
+como te uso,ayuda
+que clima hace en Canada,clima_actual
+como esta el clima en Moscu,clima_actual
+cuantos grados hay en Roma,clima_actual
+que clima habra el fin de semana en Nueva York,pronostico
+temperatura en El Cairo,clima_actual
+como esta el tiempo en Guayaquil ahora,clima_actual
+quiero saber el clima en Bangkok hoy,clima_actual
+lloverá pasado manana en Berlin,pronostico
+buenas tardes,saludo
+nos vemos,despedida
+bye,despedida
+va a llover manana en Pekin,pronostico
+dime el clima de Francia,clima_actual
+previsión del tiempo para Pekin,pronostico
+hola,saludo
 cuantos grados hay en Barcelona,clima_actual
-como estara el clima manana en Moscu,pronostico
-clima Cuenca,clima_actual
-hey,saludo
+hace frio en Australia,clima_actual
+el sabado hara calor en Moscu,pronostico
+quien gano el partido,otro
+muchas gracias chao,despedida
+como funcionas,ayuda
+cual es la capital de francia,otro
+cual es la temperatura actual en Japon,clima_actual
+busca restaurantes cerca,otro
+para que sirves,ayuda
+dame el pronostico extendido de Canada,pronostico
+que clima habra el martes en Canada,pronostico
+hola que tal,saludo
+ayuda,ayuda
+como estara el tiempo el viernes en Bogota,pronostico
+va a llover el domingo en Guayaquil,pronostico
+como esta el dia en Italia,clima_actual
+temperatura del jueves en Madrid,pronostico
+dame el pronostico extendido de Colombia,pronostico
+abre youtube,otro
+para que sirves,ayuda
 como esta el dia en Alemania,clima_actual
 pronostico para Canada,pronostico
 quiero saber el clima en Los Angeles hoy,clima_actual
-buenas noches,saludo
+cuanto es dos mas dos,otro
 va a llover manana en Roma,pronostico
-hara frio manana en Alemania,pronostico
-buenos dias,saludo
+saludos,saludo
+holi,saludo
 clima de los proximos dias en Chile,pronostico
-cuales son tus funciones,ayuda
-ayuda,ayuda
+clima Madrid,clima_actual
+como va a estar el tiempo en Quito el lunes,pronostico
+hey,saludo
+muchas gracias chao,despedida
 que onda,saludo
-necesito ayuda,ayuda
-previsión del tiempo para Peru,pronostico
+va a llover el domingo en Tokio,pronostico
+que mas,saludo
 que clima hace en Guayaquil,clima_actual
 temperatura en Alemania,clima_actual
-previsión del tiempo para Asuncion,pronostico
-quien es el presidente,otro
+buenos dias,saludo
+holi,saludo
+cual es la capital de francia,otro
 como esta el dia en Londres,clima_actual
+como estara el tiempo el viernes en Italia,pronostico
+eso es todo,despedida
 esta lloviendo en La Paz,clima_actual
 pronostico del tiempo en Londres esta semana,pronostico
-chao,despedida
-cual es tu nombre,otro
-previsión del tiempo para Quito,pronostico
+pon musica,otro
+como hago arroz,otro
+nos vemos,despedida
+temperatura del jueves en Nueva York,pronostico
+que clima habra el martes en Ecuador,pronostico
 dime el clima de Nueva York,clima_actual
 cuantos grados hay en Asuncion,clima_actual
-saludos,saludo
+que tiempo hace ahora mismo en Roma,clima_actual
 como va a estar el tiempo en Lisboa el lunes,pronostico
 hara frio manana en Canada,pronostico
-que mas,saludo
+me voy,despedida
+que clima habra el martes en Chile,pronostico
 como estara el clima manana en Toronto,pronostico
-como te uso,ayuda
-hola,saludo
-que hora es,otro
-que onda,saludo
-como hago arroz,otro
-listo gracias,despedida
-hara frio manana en Colombia,pronostico
-cuanto es dos mas dos,otro
-que sabes hacer,ayuda
 eso es todo,despedida
-buenas noches,saludo
+va a llover el domingo en Nueva York,pronostico
+escribe un poema,otro
+gracias adios,despedida
+hara frio manana en La Paz,pronostico
+quiero saber el clima en Roma hoy,clima_actual
+hara frio manana en Colombia,pronostico
+hola como estas,saludo
+que sabes hacer,ayuda
+como estara el clima manana en Chile,pronostico
+quiero saber el clima en Paris hoy,clima_actual
+recomiendame una pelicula,otro
+que clima habra el martes en Espana,pronostico
+gracias adios,despedida
 previsión del tiempo para Argentina,pronostico
 como esta el tiempo en Colombia ahora,clima_actual
-hace calor en Buenos Aires ahorita,clima_actual
+que preguntas puedo hacerte,ayuda
+hola asistente,saludo
 temperatura en Espana,clima_actual
 clima de los proximos dias en Roma,pronostico
-que preguntas puedo hacerte,ayuda
-escribe un poema,otro
-busca restaurantes cerca,otro
-clima de los proximos dias en Buenos Aires,pronostico
-cuanto cuesta un iphone,otro
-hara frio manana en Nueva York,pronostico
-escribe un poema,otro
-que sabes hacer,ayuda
-que tiempo hace ahora mismo en Roma,clima_actual
-muchas gracias chao,despedida
-hasta pronto,despedida
-hara frio manana en La Paz,pronostico
-como esta el tiempo en Caracas ahora,clima_actual
-clima Bogota,clima_actual
-como esta el dia en Chile,clima_actual
-que puedes hacer,ayuda
-hace frio en Australia,clima_actual
-que preguntas puedo hacerte,ayuda
-holi,saludo
-quien gano el partido,otro
-instrucciones,ayuda
-hola asistente,saludo
-que mas,saludo
-hasta manana,despedida
-como esta el dia en Canada,clima_actual
-temperatura de manana en La Paz,pronostico
-adios,despedida
-no se como usarte,ayuda
-pronostico del tiempo en Berlin esta semana,pronostico
-que clima hace en Canada,clima_actual
-cuales son tus funciones,ayuda
-gracias adios,despedida
-para que sirves,ayuda
-quien es el presidente,otro
-clima Madrid,clima_actual
-escribe un poema,otro
-pon musica,otro
-como estara el clima manana en Berlin,pronostico
-hace calor en Alemania ahorita,clima_actual
-quiero saber el clima en Paris hoy,clima_actual
-que onda,saludo
-temperatura en El Cairo,clima_actual
-recomiendame una pelicula,otro
 eso es todo,despedida
-dame el pronostico extendido de Berlin,pronostico
-buenas tardes,saludo
-como esta el tiempo en Cuenca ahora,clima_actual
-para que sirves,ayuda
-dame el pronostico extendido de Ciudad de Mexico,pronostico
-bye,despedida
-como funcionas,ayuda
-hasta luego,despedida
-que clima habra el fin de semana en Caracas,pronostico
-temperatura en Guayaquil,clima_actual
-me voy,despedida
+como esta el tiempo en Caracas ahora,clima_actual
+hace frio en Sidney,clima_actual
 que puedes hacer,ayuda
-temperatura de manana en Moscu,pronostico
-cuantos grados hay en Bogota,clima_actual
-hace calor en Chile ahorita,clima_actual
-quien es el presidente,otro
-abre youtube,otro
-temperatura de manana en Lima,pronostico
-como va a estar el tiempo en Quito el lunes,pronostico
-explicame que haces,ayuda
-explicame que haces,ayuda
-quiero saber el clima en Roma hoy,clima_actual
-cual es la temperatura actual en Roma,clima_actual
-explicame que haces,ayuda
-traduce hola al ingles,otro
-va a llover manana en Cuenca,pronostico
-necesito ayuda,ayuda
-como estara el clima manana en Chile,pronostico
-como esta el tiempo en Barcelona ahora,clima_actual
-cual es la temperatura actual en Dubai,clima_actual
-buenas tardes,saludo
-buenas tardes,saludo
-hola que tal,saludo
-como esta el tiempo en Guayaquil ahora,clima_actual
 hola asistente,saludo
+hasta luego,despedida
+clima de los proximos dias en Buenos Aires,pronostico
+lloverá pasado manana en Alemania,pronostico
+hara frio manana en Nueva York,pronostico
+necesito ayuda,ayuda
+listo gracias,despedida
+va a llover el domingo en Londres,pronostico
+quien gano el partido,otro
+cual es la temperatura actual en Asuncion,clima_actual
+que clima habra el fin de semana en Colombia,pronostico
+previsión del tiempo para Chile,pronostico
+instrucciones,ayuda
+que tiempo hace ahora mismo en Los Angeles,clima_actual
 bye,despedida
-temperatura de manana en Bogota,pronostico
-gracias adios,despedida
-busca restaurantes cerca,otro
+cuales son tus funciones,ayuda
+hara frio manana en Alemania,pronostico
+chao,despedida
+como va a estar el tiempo en Asuncion el lunes,pronostico
+buenas noches,saludo
+que clima hace en Buenos Aires,clima_actual
+buenos dias,saludo
+va a llover manana en Lima,pronostico
+cual es la capital de francia,otro
+hey,saludo
+traduce hola al ingles,otro
+hasta pronto,despedida
+me gusta el futbol,otro
+que hora es,otro
+va a llover manana en Paris,pronostico
+quien es el presidente,otro
+hace calor en Buenos Aires ahorita,clima_actual
+como esta el clima en Santiago,clima_actual
+traduce hola al ingles,otro
+cual es la temperatura actual en Dubai,clima_actual
+quien gano el partido,otro
+como te uso,ayuda
+hola como estas,saludo
+hace frio en Los Angeles,clima_actual
+instrucciones,ayuda
+hasta luego,despedida
+quien es el presidente,otro
+pronostico para Pekin,pronostico
+cuanto es dos mas dos,otro
+cuantos grados hay en Bogota,clima_actual
+adios,despedida
+que sabes hacer,ayuda
+que hora es,otro
+pronostico del tiempo en La Paz esta semana,pronostico
+clima de los proximos dias en Quito,pronostico
+clima Bogota,clima_actual
+cuanto cuesta un iphone,otro
+hey,saludo
+esta lloviendo en Seul,clima_actual
+dime el clima de Espana,clima_actual
+cual es la temperatura actual en Roma,clima_actual
+nos vemos,despedida
 saludos,saludo
-bye,despedida
+hola asistente,saludo
+temperatura del jueves en Tokio,pronostico
+buen dia,saludo
 dime el clima de Caracas,clima_actual
 dime el clima de Los Angeles,clima_actual
 pronostico del tiempo en Bangkok esta semana,pronostico
-nos vemos,despedida
-no se como usarte,ayuda
+que mas,saludo
+cual es tu nombre,otro
 lloverá pasado manana en Argentina,pronostico
-como funcionas,ayuda
+gracias adios,despedida
+no se como usarte,ayuda
+cuales son tus funciones,ayuda
 cuantos grados hay en Nueva York,clima_actual
+para que sirves,ayuda
 que clima habra el fin de semana en Paris,pronostico
-abre youtube,otro
+hasta pronto,despedida
 dame el pronostico extendido de Santiago,pronostico
 lloverá pasado manana en Australia,pronostico
-cuales son tus funciones,ayuda
-cuanto es dos mas dos,otro
-buenas noches,saludo
+hasta manana,despedida
+me gusta el futbol,otro
+que clima habra el martes en Montevideo,pronostico
 como esta el tiempo en Paris ahora,clima_actual
 esta lloviendo en Barcelona,clima_actual
-cual es la capital de francia,otro
+abre youtube,otro
 esta lloviendo en Moscu,clima_actual
+traduce hola al ingles,otro
 hace frio en Santiago,clima_actual
 que clima hace en Roma,clima_actual
 que clima habra el fin de semana en Peru,pronostico
+escribe un poema,otro
 temperatura de manana en Asuncion,pronostico
+necesito ayuda,ayuda
+cuentame un chiste,otro
 como esta el clima en Japon,clima_actual
-hola que tal,saludo
+que clima habra el martes en Asuncion,pronostico
 esta lloviendo en Roma,clima_actual
 temperatura de manana en Buenos Aires,pronostico
 clima de los proximos dias en Espana,pronostico
 quiero saber el clima en Santiago hoy,clima_actual
-hasta manana,despedida
-no se como usarte,ayuda
-me voy,despedida
-buen dia,saludo
-hasta luego,despedida
-buenas,saludo
-como estara el clima manana en Espana,pronostico
-cuanto es dos mas dos,otro
-que clima habra el fin de semana en Nueva York,pronostico
-hasta pronto,despedida
-cuentame un chiste,otro
-como va a estar el tiempo en Asuncion el lunes,pronostico
-va a llover manana en Lima,pronostico
-recomiendame una pelicula,otro
-que sabes hacer,ayuda
-quiero saber el clima en Nueva York hoy,clima_actual
-quiero saber el clima en Bangkok hoy,clima_actual
-cuentame un chiste,otro
-esta lloviendo en Canada,clima_actual
-para que sirves,ayuda
-hace calor en Berlin ahorita,clima_actual
-hace frio en Sidney,clima_actual
-pon musica,otro
-lloverá pasado manana en Bangkok,pronostico
-cual es la temperatura actual en Asuncion,clima_actual
-lloverá pasado manana en Alemania,pronostico
-hola,saludo
-holi,saludo
-clima Paris,clima_actual
-como esta el clima en Caracas,clima_actual
+chao,despedida

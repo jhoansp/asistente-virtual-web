@@ -1,6 +1,7 @@
 // Conecta la interfaz del chat con el asistente.
 
 import { ClasificadorIntenciones, RESPUESTAS_FIJAS, responder } from "./asistente.js";
+import { guardarFrase, registroActivo, UMBRAL_GUARDAR } from "./registro.js";
 
 const mensajes = document.getElementById("mensajes");
 const formulario = document.getElementById("formulario");
@@ -29,6 +30,24 @@ function agregarMensaje(texto, tipo, detalle) {
   return burbuja;
 }
 
+/** Botones "Correcto" / "Incorrecto" bajo una respuesta; cada voto se guarda una vez. */
+function agregarVotos(burbuja, datos) {
+  const caja = document.createElement("div");
+  caja.className = "votos";
+  for (const [etiqueta, voto] of [["Correcto", 1], ["Incorrecto", -1]]) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = etiqueta;
+    boton.addEventListener("click", async () => {
+      for (const b of caja.querySelectorAll("button")) b.disabled = true;
+      const ok = await guardarFrase({ ...datos, voto });
+      caja.textContent = ok ? "Gracias, lo usaré para mejorar." : "No se pudo guardar el voto.";
+    });
+    caja.appendChild(boton);
+  }
+  burbuja.appendChild(caja);
+}
+
 function habilitar(activo) {
   entrada.disabled = !activo;
   enviar.disabled = !activo;
@@ -44,7 +63,13 @@ async function preguntar(texto) {
   try {
     const r = await responder(texto, clasificador);
     pensando.remove();
-    agregarMensaje(r.respuesta, "bot", `${r.intencion} · ${Math.round(r.confianza * 100)}%`);
+    const burbuja = agregarMensaje(r.respuesta, "bot", `${r.intencion} · ${Math.round(r.confianza * 100)}%`);
+    if (registroActivo) {
+      const datos = { texto, intencion: r.intencion, confianza: r.confianza };
+      agregarVotos(burbuja, datos);
+      // Las frases dudosas se guardan solas para revisarlas despues
+      if (r.confianza < UMBRAL_GUARDAR) guardarFrase(datos);
+    }
   } catch (error) {
     pensando.remove();
     agregarMensaje(`Ocurrió un error: ${error.message}`, "bot");
@@ -71,6 +96,8 @@ try {
   clasificador = await ClasificadorIntenciones.cargar();
   agregarMensaje(RESPUESTAS_FIJAS.saludo, "bot");
   entrada.placeholder = "Ej.: clima en Lima";
+  // El aviso de privacidad solo se muestra si de verdad se guardan frases
+  document.getElementById("aviso").hidden = !registroActivo;
   habilitar(true);
   entrada.focus();
   document.body.dataset.listo = "1"; // marca usada por la prueba automatica
