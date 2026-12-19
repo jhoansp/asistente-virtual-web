@@ -45,7 +45,7 @@ class TestExtraerDia(unittest.TestCase):
         ("va a llover mañana en Lima", 1),
         ("pasado mañana en Lima", 2),
         ("el sabado en Lima", 1),       # HOY es viernes
-        ("el viernes en Lima", 7),      # mismo dia de la semana -> el siguiente
+        ("el viernes en Lima", 0),      # mismo dia de la semana -> hoy
         ("el lunes en Lima", 3),
         ("fin de semana en Lima", 1),
         ("pronostico de esta semana en Lima", -1),

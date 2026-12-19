@@ -52,7 +52,7 @@ class TestAsistente(unittest.TestCase):
 
     def test_pronostico_manana(self):
         r = self.preguntar("va a llover mañana en Quito")
-        self.assertIn("manana", r)
+        self.assertIn("mañana", r)
         self.assertIn("10% de probabilidad", r)  # segundo dia de la api falsa
 
     def test_pronostico_semana(self):
@@ -60,10 +60,10 @@ class TestAsistente(unittest.TestCase):
         self.assertEqual(len(r.splitlines()), 1 + 7)
 
     def test_lugar_no_encontrado(self):
-        self.assertIn("No encontre", self.preguntar("que clima hace en Xyzlandia"))
+        self.assertIn("No encontré", self.preguntar("que clima hace en Xyzlandia"))
 
     def test_sin_lugar(self):
-        self.assertIn("De que ciudad", self.preguntar("como esta el clima"))
+        self.assertIn("De qué ciudad", self.preguntar("como esta el clima"))
 
     def test_saludo(self):
         self.assertTrue(self.preguntar("hola").startswith("Hola"))

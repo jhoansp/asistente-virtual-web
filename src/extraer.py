@@ -105,9 +105,8 @@ def extraer_dia(texto, hoy=None):
         return -1
     for indice, dia in enumerate(DIAS_SEMANA):
         if f" {dia} " in t:
-            desplazamiento = (indice - hoy.weekday()) % 7
-            # "el lunes" dicho un lunes se entiende como el lunes siguiente
-            return desplazamiento or 7
+            # "el sabado" dicho un sabado se entiende como hoy (0)
+            return (indice - hoy.weekday()) % 7
     if " manana " in t:
         return 1
     return 0

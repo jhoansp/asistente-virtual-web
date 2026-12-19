@@ -8,7 +8,7 @@ datos del clima vienen de la API de Open-Meteo.
 
 - [x] Paso 1: dataset y clasificador de intenciones
 - [x] Paso 2: exportar a ONNX y verificar que las predicciones coinciden
-- [ ] Paso 3: extraer la ciudad y consultar Open-Meteo
+- [x] Paso 3: extraer la ciudad y consultar Open-Meteo
 - [ ] Paso 4: interfaz web en GitHub Pages
 - [ ] Paso 5: reentrenamiento automático con GitHub Actions y Supabase
 
@@ -39,6 +39,25 @@ python src/predecir.py "que clima hace en Quito" "hola"
 `modelo/clases.json`). Solo usa MatMul, Add y Softmax (opset 13), así que corre también en
 el navegador con onnxruntime-web.
 
+## Asistente por consola
+
+```bash
+python src/asistente.py "que clima hace en Quito" "va a llover mañana en Madrid?"
+python src/asistente.py          # modo conversación
+```
+
+Responde el clima actual, un día concreto ("mañana", "el sábado", "pasado mañana") o un
+resumen de 7 días ("esta semana", "próximos días"). Necesita acceso a
+`api.open-meteo.com` y `geocoding-api.open-meteo.com` (gratis, sin API key).
+
+## Pruebas
+
+```bash
+python -m unittest discover -s tests
+```
+
+No necesitan red: `tests/test_asistente.py` usa respuestas falsas de Open-Meteo.
+
 ## Estructura
 
 ```
@@ -48,5 +67,9 @@ src/features.py           normalización y vectorización del texto (se replicar
 src/entrenar.py           entrenamiento y evaluación
 src/exportar_onnx.py      exportación a ONNX y verificación contra scikit-learn
 src/predecir.py           clasificación usando solo el .onnx
+src/extraer.py            extracción de lugar y día con reglas (se replicará en JS)
+src/clima.py              cliente de Open-Meteo (geocodificación, actual, pronóstico)
+src/asistente.py          asistente por consola que une todo
+tests/                    pruebas sin red
 modelo/                   vocabulario, clases y métricas
 ```
