@@ -25,6 +25,9 @@ python src/entrenar.py           # entrena y guarda el modelo en modelo/
 python src/exportar_onnx.py      # exporta a modelo/clasificador.onnx y verifica que coincide
 ```
 
+`src/entrenar.py` mide la precisión con `data/prueba_manual.csv` (frases escritas a mano
+que no salen de las plantillas) y guarda los resultados en `modelo/metricas.json`.
+
 ## Usar el modelo ONNX
 
 ```bash
@@ -35,9 +38,6 @@ python src/predecir.py "que clima hace en Quito" "hola"
 `src/features.py`) y devuelve `probabilidades` (float32 `[N, clases]`, en el orden de
 `modelo/clases.json`). Solo usa MatMul, Add y Softmax (opset 13), así que corre también en
 el navegador con onnxruntime-web.
-
-`src/entrenar.py` mide la precisión con `data/prueba_manual.csv` (frases escritas a mano
-que no salen de las plantillas) y guarda los resultados en `modelo/metricas.json`.
 
 ## Estructura
 
