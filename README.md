@@ -1,1 +1,38 @@
 # asistente-virtual-web
+
+Asistente virtual básico que entiende preguntas sobre el clima de cualquier ciudad o país.
+Un clasificador de intenciones pequeño (exportado a ONNX) corre en el navegador, y los
+datos del clima vienen de la API de Open-Meteo.
+
+## Estado
+
+- [x] Paso 1: dataset y clasificador de intenciones
+- [ ] Paso 2: exportar a ONNX y verificar que las predicciones coinciden
+- [ ] Paso 3: extraer la ciudad y consultar Open-Meteo
+- [ ] Paso 4: interfaz web en GitHub Pages
+- [ ] Paso 5: reentrenamiento automático con GitHub Actions y Supabase
+
+## Intenciones
+
+`saludo`, `despedida`, `clima_actual`, `pronostico`, `ayuda`, `otro`
+
+## Entrenar el modelo
+
+```bash
+pip install -r requirements.txt
+python data/generar_dataset.py   # genera data/intenciones.csv a partir de plantillas
+python src/entrenar.py           # entrena y guarda el modelo en modelo/
+```
+
+`src/entrenar.py` mide la precisión con `data/prueba_manual.csv` (frases escritas a mano
+que no salen de las plantillas) y guarda los resultados en `modelo/metricas.json`.
+
+## Estructura
+
+```
+data/generar_dataset.py   plantillas y generación del dataset
+data/prueba_manual.csv    frases de prueba escritas a mano
+src/features.py           normalización y vectorización del texto (se replicará en JS)
+src/entrenar.py           entrenamiento y evaluación
+modelo/                   vocabulario, clases y métricas
+```

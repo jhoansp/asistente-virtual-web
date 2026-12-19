@@ -1,0 +1,31 @@
+texto,intencion
+oye y en Medellin como esta el clima,clima_actual
+me puedes decir si hace sol en Valencia,clima_actual
+necesito saber la temperatura de Oslo,clima_actual
+Hace mucho frio ahora en Chicago?,clima_actual
+como anda el clima por Mexico,clima_actual
+llueve en Manta ahorita?,clima_actual
+qué temperatura tiene Ámsterdam,clima_actual
+el clima en Loja por favor,clima_actual
+mañana llueve en Ambato?,pronostico
+que tal estara el tiempo el sabado en Rio de Janeiro,pronostico
+voy a viajar a Cusco la proxima semana que clima habra,pronostico
+pronóstico de Panamá para el viernes,pronostico
+necesito el pronostico de los siguientes dias en Miami,pronostico
+estara soleado mañana en Napoles?,pronostico
+holaaa,saludo
+buenas buenas,saludo
+hola buen dia como va,saludo
+que tal amigo,saludo
+gracias por todo nos vemos,despedida
+chao chao,despedida
+ya no necesito nada adios,despedida
+bueno hasta la proxima,despedida
+no entiendo como funciona esto,ayuda
+que cosas me puedes responder,ayuda
+como se usa este asistente,ayuda
+dime que puedes hacer por mi,ayuda
+cual es la raiz cuadrada de 16,otro
+cuentame algo divertido,otro
+quien escribio don quijote,otro
+reserva un vuelo a Madrid,otro

@@ -1,0 +1,8 @@
+{
+  "ejemplos_entrenamiento": 318,
+  "frases_prueba": 30,
+  "vocabulario": 917,
+  "precision_entrenamiento": 1.0,
+  "precision_prueba_manual": 1.0,
+  "errores": []
+}

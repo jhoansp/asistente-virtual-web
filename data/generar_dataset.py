@@ -1,0 +1,122 @@
+"""
+Genera el dataset de entrenamiento de intenciones a partir de plantillas.
+
+Cada plantilla puede llevar {lugar}, que se reemplaza por ciudades y paises
+de una lista. El resultado se guarda en data/intenciones.csv con columnas
+texto,intencion.
+
+Las frases de prueba (data/prueba_manual.csv) NO se generan aqui: se escriben
+a mano para medir el modelo con frases que nunca vio en forma de plantilla.
+"""
+
+import csv
+import random
+from pathlib import Path
+
+# Semilla fija para que el dataset sea reproducible en cada ejecucion
+random.seed(42)
+
+# Lugares usados para rellenar {lugar}: mezcla de ciudades y paises
+LUGARES = [
+    "Quito", "Guayaquil", "Cuenca", "Lima", "Bogota", "Caracas", "Santiago",
+    "Buenos Aires", "Montevideo", "La Paz", "Asuncion", "Ciudad de Mexico",
+    "Madrid", "Barcelona", "Paris", "Londres", "Berlin", "Roma", "Lisboa",
+    "Tokio", "Pekin", "Seul", "Sidney", "Nueva York", "Los Angeles",
+    "Toronto", "El Cairo", "Moscu", "Dubai", "Bangkok",
+    "Ecuador", "Peru", "Colombia", "Argentina", "Chile", "Espana",
+    "Francia", "Japon", "Alemania", "Italia", "Canada", "Australia",
+]
+
+# Plantillas por intencion. Se buscan formas variadas de pedir lo mismo.
+PLANTILLAS = {
+    "clima_actual": [
+        "que clima hace en {lugar}",
+        "como esta el clima en {lugar}",
+        "como esta el tiempo en {lugar} ahora",
+        "temperatura en {lugar}",
+        "cual es la temperatura actual en {lugar}",
+        "esta lloviendo en {lugar}",
+        "hace frio en {lugar}",
+        "hace calor en {lugar} ahorita",
+        "dime el clima de {lugar}",
+        "clima {lugar}",
+        "quiero saber el clima en {lugar} hoy",
+        "cuantos grados hay en {lugar}",
+        "como esta el dia en {lugar}",
+        "que tiempo hace ahora mismo en {lugar}",
+    ],
+    "pronostico": [
+        "va a llover manana en {lugar}",
+        "pronostico para {lugar}",
+        "pronostico del tiempo en {lugar} esta semana",
+        "como estara el clima manana en {lugar}",
+        "que clima habra el fin de semana en {lugar}",
+        "temperatura de manana en {lugar}",
+        "lloverá pasado manana en {lugar}",
+        "clima de los proximos dias en {lugar}",
+        "como va a estar el tiempo en {lugar} el lunes",
+        "dame el pronostico extendido de {lugar}",
+        "hara frio manana en {lugar}",
+        "previsión del tiempo para {lugar}",
+    ],
+    "saludo": [
+        "hola", "buenas", "buenos dias", "buenas tardes", "buenas noches",
+        "hola que tal", "hey", "que mas", "saludos", "holi",
+        "hola asistente", "buen dia", "que onda", "hola como estas",
+    ],
+    "despedida": [
+        "adios", "chao", "hasta luego", "nos vemos", "gracias adios",
+        "eso es todo", "hasta pronto", "bye", "me voy", "muchas gracias chao",
+        "listo gracias", "hasta manana",
+    ],
+    "ayuda": [
+        "ayuda", "que puedes hacer", "como funcionas", "que sabes hacer",
+        "para que sirves", "como te uso", "necesito ayuda",
+        "que preguntas puedo hacerte", "explicame que haces",
+        "cuales son tus funciones", "no se como usarte", "instrucciones",
+    ],
+    "otro": [
+        "cuentame un chiste", "quien gano el partido", "cuanto es dos mas dos",
+        "recomiendame una pelicula", "que hora es", "cual es tu nombre",
+        "pon musica", "traduce hola al ingles", "quien es el presidente",
+        "busca restaurantes cerca", "cual es la capital de francia",
+        "me gusta el futbol", "abre youtube", "escribe un poema",
+        "cuanto cuesta un iphone", "como hago arroz",
+    ],
+}
+
+# Cuantas frases generar por cada plantilla que lleva {lugar}
+EJEMPLOS_POR_PLANTILLA = 6
+
+
+def generar():
+    """Devuelve una lista de (texto, intencion) a partir de las plantillas."""
+    filas = []
+    for intencion, plantillas in PLANTILLAS.items():
+        for plantilla in plantillas:
+            if "{lugar}" in plantilla:
+                # Rellena con varios lugares distintos elegidos al azar
+                for lugar in random.sample(LUGARES, EJEMPLOS_POR_PLANTILLA):
+                    filas.append((plantilla.format(lugar=lugar), intencion))
+            else:
+                # Plantillas sin lugar se repiten para equilibrar las clases
+                for _ in range(3):
+                    filas.append((plantilla, intencion))
+    random.shuffle(filas)
+    return filas
+
+
+if __name__ == "__main__":
+    salida = Path(__file__).parent / "intenciones.csv"
+    filas = generar()
+    with salida.open("w", newline="", encoding="utf-8") as f:
+        escritor = csv.writer(f)
+        escritor.writerow(["texto", "intencion"])
+        escritor.writerows(filas)
+    # Resumen calculado a partir de los datos generados
+    conteo = {}
+    for _, intencion in filas:
+        conteo[intencion] = conteo.get(intencion, 0) + 1
+    print(f"{len(filas)} ejemplos guardados en {salida}")
+    for intencion, n in sorted(conteo.items()):
+        print(f"  {intencion}: {n}")
