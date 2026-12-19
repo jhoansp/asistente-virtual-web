@@ -30,9 +30,17 @@ create policy "la web solo inserta frases sin revisar"
   on public.frases for insert to anon
   with check (revisada = false and intencion_correcta is null);
 
--- Permisos de tabla para el rol anon: solo insert y solo en estas columnas
+-- Permisos explicitos: funcionan aunque el proyecto tenga desactivado
+-- "Grant API access to new tables automatically".
+grant usage on schema public to anon, service_role;
+
+-- Rol anon (clave publica de la web): solo insert y solo en estas columnas
 revoke all on public.frases from anon;
 grant insert (texto, intencion_predicha, confianza, voto) on public.frases to anon;
+
+-- Rol service_role (clave secreta de la GitHub Action): leer y marcar frases.
+-- Este rol se salta RLS, pero igual necesita permisos sobre la tabla.
+grant select, update on public.frases to service_role;
 
 -- Vista de ayuda para revisar: lo pendiente, primero lo votado como incorrecto
 create or replace view public.frases_pendientes
@@ -43,3 +51,4 @@ create or replace view public.frases_pendientes
   order by voto nulls last, confianza, creada;
 
 revoke all on public.frases_pendientes from anon;
+grant select on public.frases_pendientes to service_role;
