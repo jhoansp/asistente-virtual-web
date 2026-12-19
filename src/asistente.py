@@ -52,8 +52,13 @@ def responder_actual(lugar, obtener_json):
             f"y viento de {c['viento']:.0f} km/h.")
 
 
-def responder_pronostico(lugar, dia, obtener_json, hoy):
+def responder_pronostico(lugar, texto, obtener_json):
     dias = clima.pronostico(lugar, DIAS_PRONOSTICO, obtener_json)
+    # Las fechas vienen en la hora local del lugar: el primer dia es "hoy alli".
+    # "manana" o "el lunes" se calculan desde esa fecha y no desde la del usuario
+    # (en Tokio puede ser ya el dia siguiente).
+    hoy = date.fromisoformat(dias[0]["fecha"])
+    dia = extraer_dia(texto, hoy)
     if dia == -1:
         # Resumen de la semana: una linea por dia
         lineas = [f"Pronóstico para {nombre_completo(lugar)}:"]
@@ -94,7 +99,7 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
         if intencion == "clima_actual" and dia == 0:
             respuesta = responder_actual(lugar, obtener_json)
         else:
-            respuesta = responder_pronostico(lugar, dia, obtener_json, hoy)
+            respuesta = responder_pronostico(lugar, texto, obtener_json)
     except clima.LugarNoEncontrado:
         respuesta = f"No encontré '{nombre}'. Revisa cómo está escrito."
     except (urllib.error.URLError, TimeoutError, KeyError) as error:

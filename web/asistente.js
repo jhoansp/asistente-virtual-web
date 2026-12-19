@@ -78,8 +78,13 @@ async function responderActual(lugar, obtenerJson) {
     `y viento de ${redondear(c.viento)} km/h.`;
 }
 
-async function responderPronostico(lugar, dia, obtenerJson, hoy) {
+async function responderPronostico(lugar, texto, obtenerJson) {
   const dias = await clima.pronostico(lugar, DIAS_PRONOSTICO, obtenerJson);
+  // Las fechas vienen en la hora local del lugar: el primer dia es "hoy alli".
+  // "manana" o "el lunes" se calculan desde esa fecha y no desde la del usuario.
+  const [a, m, d0] = dias[0].fecha.split("-").map(Number);
+  const hoy = new Date(a, m - 1, d0);
+  const dia = extraerDia(texto, hoy);
   if (dia === -1) {
     const lineas = [`Pronóstico para ${nombreCompleto(lugar)}:`];
     for (const d of dias) {
@@ -114,7 +119,7 @@ export async function responder(texto, clasificador,
     const lugar = await clima.geocodificar(nombre, obtenerJson);
     // Un dia distinto de hoy se responde con pronostico aunque el modelo diga clima_actual
     if (intencion === "clima_actual" && dia === 0) return salida(await responderActual(lugar, obtenerJson));
-    return salida(await responderPronostico(lugar, dia, obtenerJson, hoy));
+    return salida(await responderPronostico(lugar, texto, obtenerJson));
   } catch (error) {
     if (error instanceof clima.LugarNoEncontrado) {
       return salida(`No encontré '${nombre}'. Revisa cómo está escrito.`);

@@ -59,6 +59,21 @@ class TestAsistente(unittest.TestCase):
         r = self.preguntar("pronostico de esta semana en Quito")
         self.assertEqual(len(r.splitlines()), 1 + 7)
 
+    def test_lugar_con_otra_fecha(self):
+        # El pronostico empieza el 19 (lugar adelantado) aunque para el usuario es el 18
+        def api_adelantada(url, parametros):
+            datos = api_falsa(url, parametros)
+            if "daily" in datos:
+                datos["daily"]["time"] = [f"2026-12-{19 + i}" for i in range(len(datos["daily"]["time"]))]
+            return datos
+        semana = responder("pronostico de esta semana en Quito", self.clasificador,
+                           obtener_json=api_adelantada, hoy=HOY)[0]
+        self.assertIn("hoy:", semana.splitlines()[1])
+        manana = responder("va a llover mañana en Quito", self.clasificador,
+                           obtener_json=api_adelantada, hoy=HOY)[0]
+        self.assertIn("mañana", manana)
+        self.assertIn("10% de probabilidad", manana)  # segundo dia del pronostico
+
     def test_lugar_no_encontrado(self):
         self.assertIn("No encontré", self.preguntar("que clima hace en Xyzlandia"))
 
