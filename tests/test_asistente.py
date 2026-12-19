@@ -1,0 +1,73 @@
+"""
+Pruebas del asistente completo con respuestas falsas de Open-Meteo,
+asi corren sin red (por ejemplo, en GitHub Actions).
+"""
+
+import sys
+import unittest
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+import clima  # noqa: E402
+from asistente import responder  # noqa: E402
+from predecir import ClasificadorIntenciones  # noqa: E402
+
+HOY = date(2026, 12, 18)  # viernes
+
+
+def api_falsa(url, parametros):
+    """Imita las respuestas de Open-Meteo con datos fijos."""
+    if url == clima.URL_GEOCODIFICACION:
+        if parametros["name"].lower() == "quito":
+            return {"results": [{"name": "Quito", "country": "Ecuador", "latitude": -0.22,
+                                 "longitude": -78.51, "timezone": "America/Guayaquil"}]}
+        return {}
+    if "current" in parametros:
+        return {"current": {"temperature_2m": 14.6, "apparent_temperature": 13.2,
+                            "relative_humidity_2m": 77, "wind_speed_10m": 6.1,
+                            "weather_code": 3}}
+    fechas = [f"2026-12-{18 + i}" for i in range(parametros["forecast_days"])]
+    return {"daily": {"time": fechas,
+                      "temperature_2m_max": [20 + i for i in range(len(fechas))],
+                      "temperature_2m_min": [9 + i for i in range(len(fechas))],
+                      "precipitation_probability_max": [10 * i for i in range(len(fechas))],
+                      "weather_code": [61] * len(fechas)}}
+
+
+class TestAsistente(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.clasificador = ClasificadorIntenciones()
+
+    def preguntar(self, frase):
+        return responder(frase, self.clasificador, obtener_json=api_falsa, hoy=HOY)[0]
+
+    def test_clima_actual(self):
+        r = self.preguntar("que clima hace en Quito")
+        self.assertIn("Quito, Ecuador", r)
+        self.assertIn("nublado", r)
+        self.assertIn("15 °C", r)  # 14.6 redondeado
+
+    def test_pronostico_manana(self):
+        r = self.preguntar("va a llover mañana en Quito")
+        self.assertIn("manana", r)
+        self.assertIn("10% de probabilidad", r)  # segundo dia de la api falsa
+
+    def test_pronostico_semana(self):
+        r = self.preguntar("pronostico de esta semana en Quito")
+        self.assertEqual(len(r.splitlines()), 1 + 7)
+
+    def test_lugar_no_encontrado(self):
+        self.assertIn("No encontre", self.preguntar("que clima hace en Xyzlandia"))
+
+    def test_sin_lugar(self):
+        self.assertIn("De que ciudad", self.preguntar("como esta el clima"))
+
+    def test_saludo(self):
+        self.assertTrue(self.preguntar("hola").startswith("Hola"))
+
+
+if __name__ == "__main__":
+    unittest.main()
