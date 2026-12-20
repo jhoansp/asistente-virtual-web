@@ -5,6 +5,7 @@ lugar/dia y Open-Meteo.
 Uso:
     python src/asistente.py                       # modo conversacion
     python src/asistente.py "clima en Quito"      # una sola pregunta
+    python src/asistente.py --fahrenheit "clima en Miami"   # en °F y mph
 """
 
 import sys
@@ -45,15 +46,35 @@ def nombre_del_dia(fecha_iso, hoy):
     return f"el {NOMBRES_DIA[fecha.weekday()]} {fecha.day}"
 
 
-def responder_actual(lugar, obtener_json):
-    c = clima.clima_actual(lugar, obtener_json)
-    return (f"En {nombre_completo(lugar)} ahora: {c['descripcion']}, {c['temperatura']:.0f} °C "
-            f"(sensación de {c['sensacion']:.0f} °C), humedad {c['humedad']:.0f}% "
-            f"y viento de {c['viento']:.0f} km/h.")
+def texto_uv(indice, etiqueta):
+    """' Indice UV 7 (alto).' o '' si Open-Meteo no lo dio."""
+    if indice is None:
+        return ""
+    return f" {etiqueta} {clima.redondear(indice)} ({clima.nivel_uv(indice)})."
 
 
-def responder_pronostico(lugar, texto, obtener_json):
-    dias = clima.pronostico(lugar, DIAS_PRONOSTICO, obtener_json)
+def texto_sol(d):
+    """' Sale el sol a las 06:12 y se pone a las 18:20.' o '' si no hay datos."""
+    if not d.get("amanecer") or not d.get("atardecer"):
+        return ""
+    # "AAAA-MM-DDTHH:MM" -> "HH:MM" (ya viene en hora local del lugar)
+    return f" Sale el sol a las {d['amanecer'][-5:]} y se pone a las {d['atardecer'][-5:]}."
+
+
+def responder_actual(lugar, obtener_json, unidad="celsius"):
+    c = clima.clima_actual(lugar, obtener_json, unidad)
+    u = clima.UNIDADES[unidad]
+    r = clima.redondear
+    return (f"En {nombre_completo(lugar)} ahora: {c['descripcion']}, {r(c['temperatura'])} {u['temp']} "
+            f"(sensación de {r(c['sensacion'])} {u['temp']}), humedad {r(c['humedad'])}% "
+            f"y viento de {r(c['viento'])} {u['viento']}."
+            + texto_uv(c["uv"], "Índice UV"))
+
+
+def responder_pronostico(lugar, texto, obtener_json, unidad="celsius"):
+    dias = clima.pronostico(lugar, DIAS_PRONOSTICO, obtener_json, unidad)
+    u = clima.UNIDADES[unidad]
+    r = clima.redondear
     # Las fechas vienen en la hora local del lugar: el primer dia es "hoy alli".
     # "manana" o "el lunes" se calculan desde esa fecha y no desde la del usuario
     # (en Tokio puede ser ya el dia siguiente).
@@ -64,19 +85,20 @@ def responder_pronostico(lugar, texto, obtener_json):
         lineas = [f"Pronóstico para {nombre_completo(lugar)}:"]
         for d in dias:
             lineas.append(f"  {nombre_del_dia(d['fecha'], hoy)}: {d['descripcion']}, "
-                          f"{d['minima']:.0f} a {d['maxima']:.0f} °C, "
-                          f"lluvia {d['prob_lluvia']:.0f}%")
+                          f"{r(d['minima'])} a {r(d['maxima'])} {u['temp']}, "
+                          f"lluvia {r(d['prob_lluvia'])}%")
         return "\n".join(lineas)
     if dia >= len(dias):
         return f"Solo tengo pronóstico para los próximos {len(dias)} días."
     d = dias[dia]
     return (f"En {nombre_completo(lugar)} {nombre_del_dia(d['fecha'], hoy)}: {d['descripcion']}, "
-            f"entre {d['minima']:.0f} y {d['maxima']:.0f} °C, "
-            f"con {d['prob_lluvia']:.0f}% de probabilidad de lluvia.")
+            f"entre {r(d['minima'])} y {r(d['maxima'])} {u['temp']}, "
+            f"con {r(d['prob_lluvia'])}% de probabilidad de lluvia."
+            + texto_uv(d["uv_max"], "UV máximo") + texto_sol(d))
 
 
 def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=None,
-              obtener_ubicacion=None):
+              obtener_ubicacion=None, unidad="celsius"):
     """
     Devuelve (respuesta, intencion, confianza) para una frase.
     obtener_ubicacion: funcion sin argumentos que devuelve un lugar (como el de
@@ -107,9 +129,9 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
         # Si pide un dia distinto de hoy se responde con pronostico aunque
         # el modelo haya dicho clima_actual (ej. "temperatura el lunes")
         if intencion == "clima_actual" and dia == 0:
-            respuesta = responder_actual(lugar, obtener_json)
+            respuesta = responder_actual(lugar, obtener_json, unidad)
         else:
-            respuesta = responder_pronostico(lugar, texto, obtener_json)
+            respuesta = responder_pronostico(lugar, texto, obtener_json, unidad)
     except clima.LugarNoEncontrado:
         respuesta = f"No encontré '{nombre}'. Revisa cómo está escrito."
     except (urllib.error.URLError, TimeoutError, KeyError) as error:
@@ -119,10 +141,12 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
 
 def main():
     clasificador = ClasificadorIntenciones()
-    frases = sys.argv[1:]
+    argumentos = sys.argv[1:]
+    unidad = "fahrenheit" if "--fahrenheit" in argumentos else "celsius"
+    frases = [a for a in argumentos if a != "--fahrenheit"]
     if frases:
         for frase in frases:
-            respuesta, intencion, confianza = responder(frase, clasificador)
+            respuesta, intencion, confianza = responder(frase, clasificador, unidad=unidad)
             print(f"> {frase}\n[{intencion} {confianza:.0%}] {respuesta}\n")
         return
     print(RESPUESTAS_FIJAS["saludo"] + " (escribe 'salir' para terminar)")
@@ -134,7 +158,7 @@ def main():
         if frase.lower() in {"salir", "exit", "quit"}:
             break
         if frase:
-            print(responder(frase, clasificador)[0])
+            print(responder(frase, clasificador, unidad=unidad)[0])
 
 
 if __name__ == "__main__":

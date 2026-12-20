@@ -42,8 +42,10 @@ function apiFalsa(url) {
     return lugares[nombre] ? { results: [lugares[nombre]] } : {};
   }
   if (u.searchParams.has("current")) {
-    return { current: { temperature_2m: 16.8, apparent_temperature: 15.9, relative_humidity_2m: 70,
-      wind_speed_10m: 9.6, weather_code: 3 } };
+    // En °F Open-Meteo devuelve valores ya convertidos (y viento en mph)
+    const enF = u.searchParams.get("temperature_unit") === "fahrenheit";
+    return { current: { temperature_2m: enF ? 62.2 : 16.8, apparent_temperature: enF ? 60.6 : 15.9,
+      relative_humidity_2m: 70, wind_speed_10m: enF ? 6.0 : 9.6, weather_code: 3, uv_index: 7.4 } };
   }
   const dias = Number(u.searchParams.get("forecast_days"));
   const hoy = new Date();
@@ -53,7 +55,9 @@ function apiFalsa(url) {
   });
   return { daily: { time, temperature_2m_max: time.map((_, i) => 12 + i),
     temperature_2m_min: time.map((_, i) => 4 + i),
-    precipitation_probability_max: time.map((_, i) => 10 * i), weather_code: time.map(() => 61) } };
+    precipitation_probability_max: time.map((_, i) => 10 * i), weather_code: time.map(() => 61),
+    uv_index_max: time.map(() => 11.2), sunrise: time.map((f) => `${f}T06:05`),
+    sunset: time.map((f) => `${f}T18:21`) } };
 }
 
 function comprobar(condicion, mensaje) {
@@ -110,9 +114,29 @@ function comprobar(condicion, mensaje) {
     comprobar(r.includes("Quito, Ecuador") && r.includes("17\u00a0°C") && r.includes("clima_actual"),
       "clima actual: " + r.split("\n")[0]);
 
+    comprobar(r.includes("Índice UV\u00a07 (muy alto).") === false && r.includes("Índice UV\u00a07 (alto)."),
+      "índice UV en el clima actual (7.4 -> 7, alto)");
+
     r = await preguntar("va a llover mañana en Madrid?");
     comprobar(r.includes("Madrid, España mañana") && r.includes("pronostico"),
       "pronóstico de mañana: " + r.split("\n")[0]);
+    comprobar(r.includes("UV máximo\u00a011 (extremo).") && r.includes("Sale el sol a las 06:05 y se pone a las 18:21."),
+      "UV máximo y salida/puesta del sol en el pronóstico");
+
+    // Selector de unidad: pasa a °F/mph y lo pide asi a Open-Meteo
+    await pagina.click("#unidad");
+    comprobar(await pagina.locator("#unidad").innerText() === "°F" &&
+      await pagina.locator("#unidad").getAttribute("aria-pressed") === "true", "el botón cambia a °F");
+    r = await preguntar("que clima hace en Quito");
+    const pedidoF = new URL(pedidosClima.at(-1));
+    comprobar(r.includes("62\u00a0°F") && r.includes("6\u00a0mph") && !r.includes("°C") &&
+      pedidoF.searchParams.get("temperature_unit") === "fahrenheit" &&
+      pedidoF.searchParams.get("wind_speed_unit") === "mph", "respuesta en °F y mph: " + r.split("\n")[0]);
+    // La eleccion se recuerda al recargar la pagina
+    await pagina.reload();
+    await pagina.waitForSelector("body[data-listo='1']");
+    comprobar(await pagina.locator("#unidad").innerText() === "°F", "la unidad elegida se recuerda al recargar");
+    await pagina.click("#unidad"); // se deja en °C para el resto de la prueba
 
     await pagina.click("text=Pronóstico de esta semana en Tokio");
     await pagina.waitForFunction(() => [...document.querySelectorAll(".mensaje.bot")].some((m) =>

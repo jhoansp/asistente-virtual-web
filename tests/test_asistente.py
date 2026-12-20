@@ -25,15 +25,22 @@ def api_falsa(url, parametros):
                                  "longitude": -78.51, "timezone": "America/Guayaquil"}]}
         return {}
     if "current" in parametros:
+        if parametros.get("temperature_unit") == "fahrenheit":
+            return {"current": {"temperature_2m": 58.3, "apparent_temperature": 55.8,
+                                "relative_humidity_2m": 77, "wind_speed_10m": 3.8,
+                                "weather_code": 3, "uv_index": 2.5}}
         return {"current": {"temperature_2m": 14.6, "apparent_temperature": 13.2,
                             "relative_humidity_2m": 77, "wind_speed_10m": 6.1,
-                            "weather_code": 3}}
+                            "weather_code": 3, "uv_index": 2.5}}
     fechas = [f"2026-12-{18 + i}" for i in range(parametros["forecast_days"])]
     return {"daily": {"time": fechas,
                       "temperature_2m_max": [20 + i for i in range(len(fechas))],
                       "temperature_2m_min": [9 + i for i in range(len(fechas))],
                       "precipitation_probability_max": [10 * i for i in range(len(fechas))],
-                      "weather_code": [61] * len(fechas)}}
+                      "weather_code": [61] * len(fechas),
+                      "uv_index_max": [8.2] * len(fechas),
+                      "sunrise": [f"{f}T06:07" for f in fechas],
+                      "sunset": [f"{f}T18:19" for f in fechas]}}
 
 
 class TestAsistente(unittest.TestCase):
@@ -58,6 +65,22 @@ class TestAsistente(unittest.TestCase):
     def test_pronostico_semana(self):
         r = self.preguntar("pronostico de esta semana en Quito")
         self.assertEqual(len(r.splitlines()), 1 + 7)
+
+    def test_uv_actual(self):
+        # 2.5 se redondea a 3 (como Math.round de JS) -> nivel moderado
+        self.assertIn("Índice UV 3 (moderado).", self.preguntar("que clima hace en Quito"))
+
+    def test_uv_y_sol_en_pronostico(self):
+        r = self.preguntar("va a llover mañana en Quito")
+        self.assertIn("UV máximo 8 (muy alto).", r)
+        self.assertIn("Sale el sol a las 06:07 y se pone a las 18:19.", r)
+
+    def test_fahrenheit(self):
+        r = responder("que clima hace en Quito", self.clasificador, obtener_json=api_falsa,
+                      hoy=HOY, unidad="fahrenheit")[0]
+        self.assertIn("58 °F", r)
+        self.assertIn("4 mph", r)
+        self.assertNotIn("°C", r)
 
     def test_lugar_con_otra_fecha(self):
         # El pronostico empieza el 19 (lugar adelantado) aunque para el usuario es el 18

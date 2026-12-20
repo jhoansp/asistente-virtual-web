@@ -12,7 +12,12 @@
 <body>
   <main class="app">
     <header class="cabecera">
-      <h1>Asistente del clima</h1>
+      <div class="titulo">
+        <h1>Asistente del clima</h1>
+        <!-- Cambia entre °C/km/h y °F/mph; aria-pressed indica si esta en °F -->
+        <button id="unidad" type="button" class="unidad" aria-pressed="false"
+                aria-label="Cambiar a grados Fahrenheit">°C</button>
+      </div>
       <p class="subtitulo">El modelo corre en tu navegador. Datos de
         <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
     </header>

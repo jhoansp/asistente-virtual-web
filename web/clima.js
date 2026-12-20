@@ -17,6 +17,28 @@ const CODIGOS_WMO = {
   95: "tormenta", 96: "tormenta con granizo", 99: "tormenta con granizo fuerte",
 };
 
+// Unidades: Open-Meteo convierte; aqui solo se guardan los parametros y simbolos
+export const UNIDADES = {
+  celsius: { temperature_unit: "celsius", wind_speed_unit: "kmh", temp: "°C", viento: "km/h" },
+  fahrenheit: { temperature_unit: "fahrenheit", wind_speed_unit: "mph", temp: "°F", viento: "mph" },
+};
+
+// Niveles del indice UV segun la OMS: [limite inferior, nombre]
+const NIVELES_UV = [[11, "extremo"], [8, "muy alto"], [6, "alto"], [3, "moderado"], [0, "bajo"]];
+
+/** Redondeo .5 hacia arriba (Math.round), igual que clima.redondear de Python. */
+export const redondear = (x) => Math.round(x);
+
+export function nivelUv(indice) {
+  const valor = redondear(indice);
+  return NIVELES_UV.find(([limite]) => valor >= limite)[1];
+}
+
+function parametrosUnidad(unidad) {
+  const u = UNIDADES[unidad];
+  return { temperature_unit: u.temperature_unit, wind_speed_unit: u.wind_speed_unit };
+}
+
 export class LugarNoEncontrado extends Error {}
 export class UbicacionNoDisponible extends Error {}
 
@@ -78,29 +100,33 @@ export async function geocodificar(nombre, obtenerJson = obtenerJsonHttp) {
   throw new LugarNoEncontrado(nombre);
 }
 
-export async function climaActual(lugar, obtenerJson = obtenerJsonHttp) {
+export async function climaActual(lugar, obtenerJson = obtenerJsonHttp, unidad = "celsius") {
   const datos = await obtenerJson(URL_CLIMA, {
     latitude: lugar.latitud, longitude: lugar.longitud,
-    current: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code",
-    timezone: lugar.zona_horaria,
+    current: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,uv_index",
+    timezone: lugar.zona_horaria, ...parametrosUnidad(unidad),
   });
   const a = datos.current;
   return {
     temperatura: a.temperature_2m, sensacion: a.apparent_temperature,
     humedad: a.relative_humidity_2m, viento: a.wind_speed_10m,
-    descripcion: describir(a.weather_code),
+    descripcion: describir(a.weather_code), uv: a.uv_index ?? null,
   };
 }
 
-export async function pronostico(lugar, dias = 7, obtenerJson = obtenerJsonHttp) {
+export async function pronostico(lugar, dias = 7, obtenerJson = obtenerJsonHttp, unidad = "celsius") {
   const datos = await obtenerJson(URL_CLIMA, {
     latitude: lugar.latitud, longitude: lugar.longitud,
-    daily: "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code",
-    forecast_days: dias, timezone: lugar.zona_horaria,
+    daily: "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code," +
+      "uv_index_max,sunrise,sunset",
+    forecast_days: dias, timezone: lugar.zona_horaria, ...parametrosUnidad(unidad),
   });
   const d = datos.daily;
   return d.time.map((fecha, i) => ({
     fecha, maxima: d.temperature_2m_max[i], minima: d.temperature_2m_min[i],
     prob_lluvia: d.precipitation_probability_max[i], descripcion: describir(d.weather_code[i]),
+    uv_max: d.uv_index_max?.[i] ?? null,
+    // Open-Meteo da "AAAA-MM-DDTHH:MM" en hora local del lugar
+    amanecer: d.sunrise?.[i] ?? null, atardecer: d.sunset?.[i] ?? null,
   }));
 }

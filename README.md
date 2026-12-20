@@ -44,10 +44,13 @@ el navegador con onnxruntime-web.
 ```bash
 python src/asistente.py "que clima hace en Quito" "va a llover mañana en Madrid?"
 python src/asistente.py          # modo conversación
+python src/asistente.py --fahrenheit "clima en Miami"   # en °F y mph
 ```
 
 Responde el clima actual, un día concreto ("mañana", "el sábado", "pasado mañana") o un
-resumen de 7 días ("esta semana", "próximos días"). Necesita acceso a
+resumen de 7 días ("esta semana", "próximos días"). El clima actual incluye el índice UV,
+y el pronóstico de un día, el UV máximo y la hora de salida y puesta del sol. En la web, el
+botón °C/°F cambia la unidad (en °F el viento va en mph) y se recuerda en el navegador. Necesita acceso a
 `api.open-meteo.com` y `geocoding-api.open-meteo.com` (gratis, sin API key).
 
 ## Versión web

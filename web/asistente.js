@@ -69,17 +69,31 @@ function nombreDelDia(iso, hoy) {
   return `el ${NOMBRES_DIA[(fecha.getDay() + 6) % 7]} ${d}`;
 }
 
-const redondear = (x) => Math.round(x);
+const redondear = clima.redondear;
 
-async function responderActual(lugar, obtenerJson) {
-  const c = await clima.climaActual(lugar, obtenerJson);
-  return `En ${nombreCompleto(lugar)} ahora: ${c.descripcion}, ${redondear(c.temperatura)} °C ` +
-    `(sensación de ${redondear(c.sensacion)} °C), humedad ${redondear(c.humedad)}% ` +
-    `y viento de ${redondear(c.viento)} km/h.`;
+/** " Indice UV 7 (alto)." o "" si Open-Meteo no lo dio. */
+function textoUv(indice, etiqueta) {
+  if (indice === null || indice === undefined) return "";
+  return ` ${etiqueta} ${redondear(indice)} (${clima.nivelUv(indice)}).`;
 }
 
-async function responderPronostico(lugar, texto, obtenerJson) {
-  const dias = await clima.pronostico(lugar, DIAS_PRONOSTICO, obtenerJson);
+/** " Sale el sol a las 06:12 y se pone a las 18:20." o "" si no hay datos. */
+function textoSol(d) {
+  if (!d.amanecer || !d.atardecer) return "";
+  return ` Sale el sol a las ${d.amanecer.slice(-5)} y se pone a las ${d.atardecer.slice(-5)}.`;
+}
+
+async function responderActual(lugar, obtenerJson, unidad) {
+  const c = await clima.climaActual(lugar, obtenerJson, unidad);
+  const u = clima.UNIDADES[unidad];
+  return `En ${nombreCompleto(lugar)} ahora: ${c.descripcion}, ${redondear(c.temperatura)} ${u.temp} ` +
+    `(sensación de ${redondear(c.sensacion)} ${u.temp}), humedad ${redondear(c.humedad)}% ` +
+    `y viento de ${redondear(c.viento)} ${u.viento}.` + textoUv(c.uv, "Índice UV");
+}
+
+async function responderPronostico(lugar, texto, obtenerJson, unidad) {
+  const dias = await clima.pronostico(lugar, DIAS_PRONOSTICO, obtenerJson, unidad);
+  const u = clima.UNIDADES[unidad];
   // Las fechas vienen en la hora local del lugar: el primer dia es "hoy alli".
   // "manana" o "el lunes" se calculan desde esa fecha y no desde la del usuario.
   const [a, m, d0] = dias[0].fecha.split("-").map(Number);
@@ -89,21 +103,22 @@ async function responderPronostico(lugar, texto, obtenerJson) {
     const lineas = [`Pronóstico para ${nombreCompleto(lugar)}:`];
     for (const d of dias) {
       lineas.push(`  ${nombreDelDia(d.fecha, hoy)}: ${d.descripcion}, ` +
-        `${redondear(d.minima)} a ${redondear(d.maxima)} °C, lluvia ${redondear(d.prob_lluvia)}%`);
+        `${redondear(d.minima)} a ${redondear(d.maxima)} ${u.temp}, lluvia ${redondear(d.prob_lluvia)}%`);
     }
     return lineas.join("\n");
   }
   if (dia >= dias.length) return `Solo tengo pronóstico para los próximos ${dias.length} días.`;
   const d = dias[dia];
   return `En ${nombreCompleto(lugar)} ${nombreDelDia(d.fecha, hoy)}: ${d.descripcion}, ` +
-    `entre ${redondear(d.minima)} y ${redondear(d.maxima)} °C, ` +
-    `con ${redondear(d.prob_lluvia)}% de probabilidad de lluvia.`;
+    `entre ${redondear(d.minima)} y ${redondear(d.maxima)} ${u.temp}, ` +
+    `con ${redondear(d.prob_lluvia)}% de probabilidad de lluvia.` +
+    textoUv(d.uv_max, "UV máximo") + textoSol(d);
 }
 
 /** Devuelve {respuesta, intencion, confianza} para una frase. */
 export async function responder(texto, clasificador,
   { obtenerJson = clima.obtenerJsonHttp, hoy = new Date(),
-    obtenerUbicacion = clima.ubicacionDelNavegador } = {}) {
+    obtenerUbicacion = clima.ubicacionDelNavegador, unidad = "celsius" } = {}) {
   const { intencion, confianza } = await clasificador.predecir(texto);
   const salida = (respuesta) => ({ respuesta, intencion, confianza });
 
@@ -124,8 +139,8 @@ export async function responder(texto, clasificador,
   try {
     const lugar = usarUbicacion ? await obtenerUbicacion() : await clima.geocodificar(nombre, obtenerJson);
     // Un dia distinto de hoy se responde con pronostico aunque el modelo diga clima_actual
-    if (intencion === "clima_actual" && dia === 0) return salida(await responderActual(lugar, obtenerJson));
-    return salida(await responderPronostico(lugar, texto, obtenerJson));
+    if (intencion === "clima_actual" && dia === 0) return salida(await responderActual(lugar, obtenerJson, unidad));
+    return salida(await responderPronostico(lugar, texto, obtenerJson, unidad));
   } catch (error) {
     if (error instanceof clima.UbicacionNoDisponible) {
       return salida(`No pude obtener tu ubicación (${error.message}). Dime la ciudad, ` +

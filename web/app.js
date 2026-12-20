@@ -8,6 +8,28 @@ const formulario = document.getElementById("formulario");
 const entrada = document.getElementById("entrada");
 const enviar = document.getElementById("enviar");
 const sugerencias = document.getElementById("sugerencias");
+const botonUnidad = document.getElementById("unidad");
+
+// Unidad elegida: se recuerda en este navegador si el almacenamiento esta disponible
+const CLAVE_UNIDAD = "asistente-clima-unidad";
+let unidad = "celsius";
+try {
+  if (localStorage.getItem(CLAVE_UNIDAD) === "fahrenheit") unidad = "fahrenheit";
+} catch { /* almacenamiento bloqueado: se usa °C */ }
+
+function mostrarUnidad() {
+  const enF = unidad === "fahrenheit";
+  botonUnidad.textContent = enF ? "°F" : "°C";
+  botonUnidad.setAttribute("aria-pressed", String(enF));
+  botonUnidad.setAttribute("aria-label", enF ? "Cambiar a grados Celsius" : "Cambiar a grados Fahrenheit");
+}
+
+botonUnidad.addEventListener("click", () => {
+  unidad = unidad === "celsius" ? "fahrenheit" : "celsius";
+  try { localStorage.setItem(CLAVE_UNIDAD, unidad); } catch { /* sin almacenamiento */ }
+  mostrarUnidad();
+});
+mostrarUnidad();
 
 // Un solo hilo: GitHub Pages no envia las cabeceras que exige el modo multihilo
 ort.env.wasm.numThreads = 1;
@@ -61,7 +83,7 @@ async function preguntar(texto) {
   habilitar(false);
   const pensando = agregarMensaje("Consultando...", "bot pensando");
   try {
-    const r = await responder(texto, clasificador);
+    const r = await responder(texto, clasificador, { unidad });
     pensando.remove();
     const burbuja = agregarMensaje(r.respuesta, "bot", `${r.intencion} · ${Math.round(r.confianza * 100)}%`);
     if (registroActivo) {

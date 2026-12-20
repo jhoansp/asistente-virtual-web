@@ -50,6 +50,21 @@ body {
 }
 
 .cabecera h1 { margin: 0; font-size: 1.4rem; }
+.titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* Boton de unidad de temperatura */
+.unidad {
+  min-width: 52px;
+  padding: 6px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.unidad:hover { border-color: var(--acento); }
 .subtitulo { margin: 4px 0 0; color: var(--texto-suave); font-size: 0.9rem; }
 .subtitulo a { color: var(--acento); }
 

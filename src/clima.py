@@ -10,6 +10,7 @@ reemplazar (parametro obtener_json) para probar sin red.
 """
 
 import json
+import math
 import urllib.parse
 import urllib.request
 
@@ -30,6 +31,33 @@ CODIGOS_WMO = {
     85: "chubascos de nieve", 86: "chubascos de nieve intensos",
     95: "tormenta", 96: "tormenta con granizo", 99: "tormenta con granizo fuerte",
 }
+
+
+# Unidades: Open-Meteo convierte; aqui solo se guardan los parametros y simbolos
+UNIDADES = {
+    "celsius": {"temperature_unit": "celsius", "wind_speed_unit": "kmh", "temp": "°C", "viento": "km/h"},
+    "fahrenheit": {"temperature_unit": "fahrenheit", "wind_speed_unit": "mph", "temp": "°F", "viento": "mph"},
+}
+
+# Niveles del indice UV segun la OMS: (limite inferior, nombre)
+NIVELES_UV = [(11, "extremo"), (8, "muy alto"), (6, "alto"), (3, "moderado"), (0, "bajo")]
+
+
+def redondear(x):
+    """Redondeo .5 hacia arriba, igual que Math.round de JavaScript (round() de Python no)."""
+    return math.floor(x + 0.5)
+
+
+def nivel_uv(indice):
+    """Nombre del nivel de un indice UV (se redondea como lo hace la OMS)."""
+    valor = redondear(indice)
+    return next(nombre for limite, nombre in NIVELES_UV if valor >= limite)
+
+
+def parametros_unidad(unidad):
+    """Parametros de Open-Meteo para la unidad pedida ('celsius' o 'fahrenheit')."""
+    u = UNIDADES[unidad]
+    return {"temperature_unit": u["temperature_unit"], "wind_speed_unit": u["wind_speed_unit"]}
 
 
 class LugarNoEncontrado(Exception):
@@ -72,14 +100,15 @@ def geocodificar(nombre, obtener_json=obtener_json_http):
     raise LugarNoEncontrado(nombre)
 
 
-def clima_actual(lugar, obtener_json=obtener_json_http):
+def clima_actual(lugar, obtener_json=obtener_json_http, unidad="celsius"):
     """Condiciones actuales del lugar geocodificado."""
     datos = obtener_json(URL_CLIMA, {
         "latitude": lugar["latitud"],
         "longitude": lugar["longitud"],
         "current": "temperature_2m,apparent_temperature,relative_humidity_2m,"
-                   "wind_speed_10m,weather_code",
+                   "wind_speed_10m,weather_code,uv_index",
         "timezone": lugar["zona_horaria"],
+        **parametros_unidad(unidad),
     })
     actual = datos["current"]
     return {
@@ -88,18 +117,20 @@ def clima_actual(lugar, obtener_json=obtener_json_http):
         "humedad": actual["relative_humidity_2m"],
         "viento": actual["wind_speed_10m"],
         "descripcion": describir(actual["weather_code"]),
+        "uv": actual.get("uv_index"),
     }
 
 
-def pronostico(lugar, dias=7, obtener_json=obtener_json_http):
+def pronostico(lugar, dias=7, obtener_json=obtener_json_http, unidad="celsius"):
     """Pronostico diario (hoy incluido) para los proximos `dias` dias."""
     datos = obtener_json(URL_CLIMA, {
         "latitude": lugar["latitud"],
         "longitude": lugar["longitud"],
         "daily": "temperature_2m_max,temperature_2m_min,"
-                 "precipitation_probability_max,weather_code",
+                 "precipitation_probability_max,weather_code,uv_index_max,sunrise,sunset",
         "forecast_days": dias,
         "timezone": lugar["zona_horaria"],
+        **parametros_unidad(unidad),
     })
     d = datos["daily"]
     return [
@@ -109,6 +140,10 @@ def pronostico(lugar, dias=7, obtener_json=obtener_json_http):
             "minima": d["temperature_2m_min"][i],
             "prob_lluvia": d["precipitation_probability_max"][i],
             "descripcion": describir(d["weather_code"][i]),
+            "uv_max": d.get("uv_index_max", [None] * len(d["time"]))[i],
+            # Open-Meteo da "AAAA-MM-DDTHH:MM" en hora local del lugar: se deja HH:MM
+            "amanecer": (d.get("sunrise") or [None] * len(d["time"]))[i],
+            "atardecer": (d.get("sunset") or [None] * len(d["time"]))[i],
         }
         for i in range(len(d["time"]))
     ]
