@@ -30,7 +30,8 @@ from features import normalizar
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "data" / "frases_revisadas.csv"
 HUELLA = RAIZ / "modelo" / "revisadas_huella.txt"
-INTENCIONES = {"saludo", "despedida", "clima_actual", "pronostico", "ayuda", "otro"}
+INTENCIONES = {"saludo", "despedida", "clima_actual", "pronostico", "paraguas", "ropa",
+               "ayuda", "otro"}
 TAMANO_PAGINA = 1000
 
 

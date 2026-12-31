@@ -15,7 +15,8 @@ create table if not exists public.frases (
   voto                smallint    check (voto in (-1, 1)),
   -- Lo llena quien revisa; debe ser una de las intenciones del modelo
   intencion_correcta  text        check (intencion_correcta in
-                        ('saludo', 'despedida', 'clima_actual', 'pronostico', 'ayuda', 'otro')),
+                        ('saludo', 'despedida', 'clima_actual', 'pronostico', 'paraguas', 'ropa',
+                         'ayuda', 'otro')),
   revisada            boolean     not null default false,
   creada              timestamptz not null default now()
 );

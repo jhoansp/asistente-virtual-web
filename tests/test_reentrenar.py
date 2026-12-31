@@ -69,6 +69,16 @@ class TestControlCalidad(unittest.TestCase):
     def test_rechaza_si_empeora(self):
         self.assertFalse(comparar(self.metricas(1.0), self.metricas(0.9667))[0])
 
+    def test_rechaza_si_suben_las_dudosas(self):
+        anterior = dict(self.metricas(1.0), dudosas_prueba_manual=0.07)
+        self.assertFalse(comparar(anterior, dict(self.metricas(1.0), dudosas_prueba_manual=0.2))[0])
+        self.assertTrue(comparar(anterior, dict(self.metricas(1.0), dudosas_prueba_manual=0.05))[0])
+
+    def test_sin_dudosas_en_metricas_antiguas(self):
+        # Las metricas de antes de este campo no lo traen: solo se compara la precision
+        nueva = dict(self.metricas(1.0), dudosas_prueba_manual=0.5)
+        self.assertTrue(comparar(self.metricas(1.0), nueva)[0])
+
 
 if __name__ == "__main__":
     unittest.main()

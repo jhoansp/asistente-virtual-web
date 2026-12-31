@@ -17,6 +17,7 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report
 
+from asistente import UMBRAL_CONFIANZA
 from features import normalizar, rasgos, vectorizar
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -62,21 +63,28 @@ def main():
     X_prueba = np.array([vectorizar(t, vocabulario) for t in textos_prueba], dtype=np.float32)
 
     # Regresion logistica: pequena, rapida en CPU y facil de exportar a ONNX
-    # alpha = 1/C; un alpha bajo regulariza poco porque el dataset es pequeno
-    modelo = LogisticRegression(max_iter=2000, alpha=0.1)
+    # alpha = 1/C; un alpha bajo regulariza poco porque el dataset es pequeno.
+    # Con 8 intenciones, alpha=0.1 repartia demasiado la probabilidad y frases
+    # bien clasificadas quedaban bajo el umbral de confianza; 0.02 lo corrige.
+    modelo = LogisticRegression(max_iter=4000, alpha=0.02)
     modelo.fit(X, etiquetas)
 
     pred_entreno = modelo.predict(X)
     pred_prueba = modelo.predict(X_prueba)
     acc_entreno = accuracy_score(etiquetas, pred_entreno)
     acc_prueba = accuracy_score(etiquetas_prueba, pred_prueba)
+    # Fraccion de frases de prueba con confianza bajo el umbral: el asistente
+    # no las responde aunque la intencion sea correcta
+    confianzas = modelo.predict_proba(X_prueba).max(axis=1)
+    dudosas = float((confianzas < UMBRAL_CONFIANZA).mean())
 
     # Resumen con valores calculados, no fijos
     print(f"Ejemplos de entrenamiento: {len(textos)} ({n_revisadas} revisadas de Supabase)")
     print(f"Frases de prueba manual:   {len(textos_prueba)}")
     print(f"Tamano del vocabulario:    {len(vocabulario)}")
     print(f"Precision entrenamiento:   {acc_entreno:.1%}")
-    print(f"Precision prueba manual:   {acc_prueba:.1%}\n")
+    print(f"Precision prueba manual:   {acc_prueba:.1%}")
+    print(f"Bajo el umbral ({UMBRAL_CONFIANZA:.0%}):      {dudosas:.1%} de la prueba manual\n")
     print(classification_report(etiquetas_prueba, pred_prueba, zero_division=0))
 
     # Muestra los errores para saber que mejorar en el dataset
@@ -102,6 +110,7 @@ def main():
         "vocabulario": len(vocabulario),
         "precision_entrenamiento": round(acc_entreno, 4),
         "precision_prueba_manual": round(acc_prueba, 4),
+        "dudosas_prueba_manual": round(dudosas, 4),
         "errores": [{"texto": t, "esperado": e, "predijo": p} for t, e, p in errores],
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 

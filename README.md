@@ -14,7 +14,13 @@ datos del clima vienen de la API de Open-Meteo.
 
 ## Intenciones
 
-`saludo`, `despedida`, `clima_actual`, `pronostico`, `ayuda`, `otro`
+`saludo`, `despedida`, `clima_actual`, `pronostico`, `paraguas`, `ropa`, `ayuda`, `otro`
+
+- `paraguas` ("¿llevo paraguas mañana en Quito?"): según la probabilidad de lluvia del día
+  pedido: 50% o más, sí; de 20% a 49%, por si acaso; menos de 20%, no hace falta.
+- `ropa` ("¿qué me pongo hoy en Madrid?"): según la máxima del día (abrigo, chaqueta,
+  ropa ligera o fresca), con chaqueta extra si la noche es fría, paraguas si llueve y
+  protector solar si el UV es alto. Los umbrales están en °C y se convierten si usas °F.
 
 ## Entrenar el modelo
 
@@ -87,7 +93,8 @@ cada push a `main` que toque la web, el modelo o el código. Para que funcione:
    `frases_pendientes`): llenas `intencion_correcta` y marcas `revisada = true`.
 3. Cada lunes, `.github/workflows/reentrenar.yml` descarga solo las frases revisadas,
    reentrena, exporta a ONNX y pasa un control de calidad: si la precisión en
-   `data/prueba_manual.csv` baja, el modelo nuevo **no** se publica. Si pasa, hace commit
+   `data/prueba_manual.csv` baja, o sube la fracción de esas frases con confianza bajo
+   el umbral (45%, el asistente no las responde), el modelo nuevo **no** se publica. Si pasa, hace commit
    del modelo y vuelve a publicar la página. También se puede lanzar a mano en *Actions*.
 
 Las frases de los visitantes no se suben al repositorio (es público): el workflow las
@@ -96,7 +103,8 @@ descarga en cada ejecución y solo guarda su huella en `modelo/revisadas_huella.
 ### Configurar Supabase (una sola vez)
 
 1. Crear un proyecto gratis en [supabase.com](https://supabase.com).
-2. En *SQL Editor*, pegar y ejecutar `supabase/esquema.sql`.
+2. En *SQL Editor*, pegar y ejecutar `supabase/esquema.sql`. Si la tabla ya existía con
+   las 6 intenciones originales, ejecutar además `supabase/agregar_paraguas_ropa.sql`.
 3. En *Project Settings > API Keys*, copiar la URL del proyecto y la clave **pública**
    (publishable o anon) en `web/config.js`.
 4. En GitHub, *Settings > Secrets and variables > Actions*:

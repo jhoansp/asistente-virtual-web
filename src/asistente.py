@@ -26,7 +26,9 @@ RESPUESTAS_FIJAS = {
               "'qué clima hace en Quito' o 'va a llover mañana en Madrid'.",
     "despedida": "Hasta luego.",
     "ayuda": "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto "
-             "('el sábado en Tokio') o por la semana ('pronóstico de esta semana en París').",
+             "('el sábado en Tokio'), por la semana ('pronóstico de esta semana en París'), "
+             "si necesitas paraguas ('¿llevo paraguas mañana en Quito?') o qué ropa ponerte "
+             "('¿qué me pongo hoy en Madrid?').",
     "otro": "Solo sé responder sobre el clima. Prueba con 'qué clima hace en Bogotá'.",
 }
 
@@ -97,6 +99,79 @@ def responder_pronostico(lugar, texto, obtener_json, unidad="celsius"):
             + texto_uv(d["uv_max"], "UV máximo") + texto_sol(d))
 
 
+# Umbrales de los consejos (probabilidad de lluvia en %, temperaturas en °C)
+LLUVIA_SEGURA = 50
+LLUVIA_POSIBLE = 20
+UV_PROTECCION = 6  # desde "alto"
+ROPA = [  # (maxima por debajo de la cual aplica, consejo)
+    (10, "ropa de abrigo: chaqueta gruesa, bufanda y guantes"),
+    (18, "un abrigo o chaqueta y ropa de manga larga"),
+    (25, "ropa ligera"),
+    (float("inf"), "ropa fresca, de manga corta"),
+]
+NOCHE_FRESCA = 15  # minima por debajo de la cual se sugiere algo para la noche
+
+
+def a_celsius(valor, unidad):
+    """Los umbrales estan en °C: convierte si el pronostico vino en °F."""
+    return (valor - 32) * 5 / 9 if unidad == "fahrenheit" else valor
+
+
+def dia_pedido(lugar, texto, obtener_json, unidad):
+    """
+    Devuelve (dia, etiqueta) con el pronostico del dia que pide la frase,
+    o (None, mensaje) si esta fuera de rango. Sin dia (o "esta semana") es hoy.
+    """
+    dias = clima.pronostico(lugar, DIAS_PRONOSTICO, obtener_json, unidad)
+    hoy = date.fromisoformat(dias[0]["fecha"])  # hoy en la hora local del lugar
+    indice = max(extraer_dia(texto, hoy), 0)
+    if indice >= len(dias):
+        return None, f"Solo tengo pronóstico para los próximos {len(dias)} días."
+    d = dias[indice]
+    return d, nombre_del_dia(d["fecha"], hoy)
+
+
+def responder_paraguas(lugar, texto, obtener_json, unidad="celsius"):
+    d, etiqueta = dia_pedido(lugar, texto, obtener_json, unidad)
+    if d is None:
+        return etiqueta
+    p = clima.redondear(d["prob_lluvia"])
+    if p >= LLUVIA_SEGURA:
+        inicio = "Sí, lleva paraguas"
+    elif p >= LLUVIA_POSIBLE:
+        inicio = "Por si acaso, lleva paraguas"
+    else:
+        inicio = "No hace falta paraguas"
+    return (f"{inicio}: en {nombre_completo(lugar)} {etiqueta} hay {p}% de probabilidad "
+            f"de lluvia ({d['descripcion']}).")
+
+
+def responder_ropa(lugar, texto, obtener_json, unidad="celsius"):
+    d, etiqueta = dia_pedido(lugar, texto, obtener_json, unidad)
+    if d is None:
+        return etiqueta
+    r = clima.redondear
+    u = clima.UNIDADES[unidad]
+    maxima = a_celsius(d["maxima"], unidad)
+    consejo = next(texto_ropa for limite, texto_ropa in ROPA if maxima < limite)
+    # Dia templado pero noche fria: algo de abrigo para la manana y la noche
+    if maxima >= 18 and a_celsius(d["minima"], unidad) < NOCHE_FRESCA:
+        consejo += " y una chaqueta para la mañana y la noche"
+    respuesta = (f"En {nombre_completo(lugar)} {etiqueta} habrá entre {r(d['minima'])} y "
+                 f"{r(d['maxima'])} {u['temp']} ({d['descripcion']}): te recomiendo {consejo}.")
+    p = r(d["prob_lluvia"])
+    if p >= LLUVIA_SEGURA:
+        respuesta += f" Lleva paraguas o impermeable ({p}% de lluvia)."
+    uv = d.get("uv_max")
+    if uv is not None and r(uv) >= UV_PROTECCION:
+        respuesta += f" Usa gorra y protector solar (UV máximo\u00a0{r(uv)}, {clima.nivel_uv(uv)})."
+    return respuesta
+
+
+# Intenciones que se responden con un consejo sobre el pronostico
+CONSEJOS = {"paraguas": responder_paraguas, "ropa": responder_ropa}
+
+
 def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=None,
               obtener_ubicacion=None, unidad="celsius"):
     """
@@ -113,7 +188,7 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
     if intencion in RESPUESTAS_FIJAS:
         return RESPUESTAS_FIJAS[intencion], intencion, confianza
 
-    # clima_actual o pronostico: hace falta un lugar.
+    # clima_actual, pronostico, paraguas o ropa: hace falta un lugar.
     # "aqui"/"mi ubicacion" se revisa antes: "en mi ubicacion" no es una ciudad
     usar_ubicacion = pide_ubicacion(texto)
     nombre = None if usar_ubicacion else extraer_lugar(texto)
@@ -128,7 +203,9 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
         lugar = obtener_ubicacion() if usar_ubicacion else clima.geocodificar(nombre, obtener_json)
         # Si pide un dia distinto de hoy se responde con pronostico aunque
         # el modelo haya dicho clima_actual (ej. "temperatura el lunes")
-        if intencion == "clima_actual" and dia == 0:
+        if intencion in CONSEJOS:
+            respuesta = CONSEJOS[intencion](lugar, texto, obtener_json, unidad)
+        elif intencion == "clima_actual" and dia == 0:
             respuesta = responder_actual(lugar, obtener_json, unidad)
         else:
             respuesta = responder_pronostico(lugar, texto, obtener_json, unidad)

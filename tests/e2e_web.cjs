@@ -144,6 +144,14 @@ function comprobar(condicion, mensaje) {
     r = await pagina.locator(".mensaje.bot").last().innerText();
     comprobar(r.split("\n").filter((l) => l.includes("°C")).length === 7, "botón de sugerencia y resumen de 7 días");
 
+    // Consejos: en la api falsa el dia i tiene lluvia 10*i %, maxima 12+i y UV 11.2
+    r = await preguntar("llevo paraguas mañana en Madrid?");
+    comprobar(r.startsWith("No hace falta paraguas: en Madrid, España mañana hay 10%") && r.includes("paraguas"),
+      "paraguas: " + r.split("\n")[0]);
+    r = await preguntar("que ropa me pongo hoy en Madrid");
+    comprobar(r.includes("un abrigo o chaqueta y ropa de manga larga") && r.includes("protector solar") &&
+      r.includes("UV máximo\u00a011") && r.includes("ropa"), "ropa: " + r.split("\n")[0]);
+
     r = await preguntar("clima en Xyzlandia");
     comprobar(r.includes("No encontré"), "lugar inexistente: " + r.split("\n")[0]);
 

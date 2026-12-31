@@ -15,7 +15,9 @@ export const RESPUESTAS_FIJAS = {
           "'qué clima hace en Quito' o 'va a llover mañana en Madrid'.",
   despedida: "Hasta luego.",
   ayuda: "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto " +
-         "('el sábado en Tokio') o por la semana ('pronóstico de esta semana en París').",
+         "('el sábado en Tokio'), por la semana ('pronóstico de esta semana en París'), " +
+         "si necesitas paraguas ('¿llevo paraguas mañana en Quito?') o qué ropa ponerte " +
+         "('¿qué me pongo hoy en Madrid?').",
   otro: "Solo sé responder sobre el clima. Prueba con 'qué clima hace en Bogotá'.",
 };
 
@@ -115,6 +117,67 @@ async function responderPronostico(lugar, texto, obtenerJson, unidad) {
     textoUv(d.uv_max, "UV máximo") + textoSol(d);
 }
 
+// Umbrales de los consejos (probabilidad de lluvia en %, temperaturas en °C), igual que en Python
+const LLUVIA_SEGURA = 50;
+const LLUVIA_POSIBLE = 20;
+const UV_PROTECCION = 6; // desde "alto"
+const ROPA = [ // [maxima por debajo de la cual aplica, consejo]
+  [10, "ropa de abrigo: chaqueta gruesa, bufanda y guantes"],
+  [18, "un abrigo o chaqueta y ropa de manga larga"],
+  [25, "ropa ligera"],
+  [Infinity, "ropa fresca, de manga corta"],
+];
+const NOCHE_FRESCA = 15; // minima por debajo de la cual se sugiere algo para la noche
+
+/** Los umbrales estan en °C: convierte si el pronostico vino en °F. */
+function aCelsius(valor, unidad) {
+  return unidad === "fahrenheit" ? (valor - 32) * 5 / 9 : valor;
+}
+
+/** {d, etiqueta} con el pronostico del dia que pide la frase, o {mensaje} si esta fuera de rango. */
+async function diaPedido(lugar, texto, obtenerJson, unidad) {
+  const dias = await clima.pronostico(lugar, DIAS_PRONOSTICO, obtenerJson, unidad);
+  const [a, m, d0] = dias[0].fecha.split("-").map(Number);
+  const hoy = new Date(a, m - 1, d0); // hoy en la hora local del lugar
+  const indice = Math.max(extraerDia(texto, hoy), 0); // sin dia o "esta semana" = hoy
+  if (indice >= dias.length) return { mensaje: `Solo tengo pronóstico para los próximos ${dias.length} días.` };
+  return { d: dias[indice], etiqueta: nombreDelDia(dias[indice].fecha, hoy) };
+}
+
+async function responderParaguas(lugar, texto, obtenerJson, unidad) {
+  const { d, etiqueta, mensaje } = await diaPedido(lugar, texto, obtenerJson, unidad);
+  if (!d) return mensaje;
+  const p = redondear(d.prob_lluvia);
+  const inicio = p >= LLUVIA_SEGURA ? "Sí, lleva paraguas"
+    : p >= LLUVIA_POSIBLE ? "Por si acaso, lleva paraguas" : "No hace falta paraguas";
+  return `${inicio}: en ${nombreCompleto(lugar)} ${etiqueta} hay ${p}% de probabilidad ` +
+    `de lluvia (${d.descripcion}).`;
+}
+
+async function responderRopa(lugar, texto, obtenerJson, unidad) {
+  const { d, etiqueta, mensaje } = await diaPedido(lugar, texto, obtenerJson, unidad);
+  if (!d) return mensaje;
+  const u = clima.UNIDADES[unidad];
+  const maxima = aCelsius(d.maxima, unidad);
+  let consejo = ROPA.find(([limite]) => maxima < limite)[1];
+  // Dia templado pero noche fria: algo de abrigo para la manana y la noche
+  if (maxima >= 18 && aCelsius(d.minima, unidad) < NOCHE_FRESCA) {
+    consejo += " y una chaqueta para la mañana y la noche";
+  }
+  let respuesta = `En ${nombreCompleto(lugar)} ${etiqueta} habrá entre ${redondear(d.minima)} y ` +
+    `${redondear(d.maxima)} ${u.temp} (${d.descripcion}): te recomiendo ${consejo}.`;
+  const p = redondear(d.prob_lluvia);
+  if (p >= LLUVIA_SEGURA) respuesta += ` Lleva paraguas o impermeable (${p}% de lluvia).`;
+  const uv = d.uv_max;
+  if (uv !== null && uv !== undefined && redondear(uv) >= UV_PROTECCION) {
+    respuesta += ` Usa gorra y protector solar (UV máximo\u00a0${redondear(uv)}, ${clima.nivelUv(uv)}).`;
+  }
+  return respuesta;
+}
+
+// Intenciones que se responden con un consejo sobre el pronostico
+const CONSEJOS = { paraguas: responderParaguas, ropa: responderRopa };
+
 /** Devuelve {respuesta, intencion, confianza} para una frase. */
 export async function responder(texto, clasificador,
   { obtenerJson = clima.obtenerJsonHttp, hoy = new Date(),
@@ -138,6 +201,7 @@ export async function responder(texto, clasificador,
 
   try {
     const lugar = usarUbicacion ? await obtenerUbicacion() : await clima.geocodificar(nombre, obtenerJson);
+    if (intencion in CONSEJOS) return salida(await CONSEJOS[intencion](lugar, texto, obtenerJson, unidad));
     // Un dia distinto de hoy se responde con pronostico aunque el modelo diga clima_actual
     if (intencion === "clima_actual" && dia === 0) return salida(await responderActual(lugar, obtenerJson, unidad));
     return salida(await responderPronostico(lugar, texto, obtenerJson, unidad));

@@ -118,6 +118,38 @@ class TestAsistente(unittest.TestCase):
                       obtener_json=api_falsa, hoy=HOY, obtener_ubicacion=lambda: lugar)[0]
         self.assertIn("tu ubicación mañana", r)
 
+    # En la api falsa el dia i tiene lluvia 10*i %, maxima 20+i, minima 9+i y UV 8.2
+    def test_paraguas_hoy_no_hace_falta(self):
+        r = self.preguntar("necesito paraguas en Quito")
+        self.assertTrue(r.startswith("No hace falta paraguas"), r)
+        self.assertIn("hoy hay 0%", r)
+
+    def test_paraguas_por_si_acaso(self):
+        r = self.preguntar("llevo paraguas el domingo en Quito")  # dia 2: 20%
+        self.assertTrue(r.startswith("Por si acaso"), r)
+
+    def test_paraguas_si(self):
+        r = self.preguntar("debo llevar paraguas el jueves en Quito")  # dia 6: 60%
+        self.assertTrue(r.startswith("Sí, lleva paraguas"), r)
+        self.assertIn("el jueves 24", r)
+
+    def test_ropa_hoy(self):
+        r = self.preguntar("que ropa me pongo en Quito")  # 9 a 20 °C, UV 8
+        self.assertIn("ropa ligera y una chaqueta para la mañana y la noche", r)
+        self.assertIn("protector solar", r)
+        self.assertNotIn("paraguas", r)
+
+    def test_ropa_con_lluvia(self):
+        r = self.preguntar("como me visto el jueves en Quito")  # 15 a 26 °C, 60%
+        self.assertIn("ropa fresca", r)
+        self.assertIn("Lleva paraguas o impermeable (60% de lluvia)", r)
+
+    def test_ropa_en_fahrenheit(self):
+        # 20 °F son unos -7 °C: el consejo se calcula en °C
+        r = responder("que ropa me pongo en Quito", self.clasificador,
+                      obtener_json=api_falsa, hoy=HOY, unidad="fahrenheit")[0]
+        self.assertIn("ropa de abrigo", r)
+
     def test_saludo(self):
         self.assertTrue(self.preguntar("hola").startswith("Hola"))
 
