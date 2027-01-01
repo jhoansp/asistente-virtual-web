@@ -173,6 +173,18 @@ olvida la sugerencia. La comparación usa la distancia de edición con letras ca
 lugar (1 error hasta 5 letras, 2 hasta 9, 3 en nombres más largos), y la misma regla está en
 `src/corregir.py` y `web/corregir.js`.
 
+### Respaldo del clima
+
+Si Open-Meteo falla (caída o límite de pedidos), el clima actual y el pronóstico
+salen de MET Norway (`api.met.no`, gratis, sin key, cobertura mundial), y la respuesta
+termina con "Fuente: MET Norway (respaldo)." Diferencias del respaldo:
+- El pronóstico diario se arma con la serie horaria de MET, agrupada por día local.
+- La sensación térmica se calcula con la fórmula de Steadman (la misma idea que usa
+  Open-Meteo); el UV es el de cielo despejado, es decir, el máximo posible.
+- MET no da amanecer ni atardecer, y en muchas regiones tampoco probabilidad de lluvia:
+  entonces Orbi da la lluvia prevista en mm y decide el paraguas por esa cantidad
+  (desde 2 mm "sí", desde 0,5 mm "por si acaso").
+
 ### Preguntas de seguimiento
 
 Orbi recuerda el tema de la última respuesta (intención, lugar, día, equipo o activo)
@@ -192,7 +204,7 @@ la web, el pie de la respuesta muestra cómo se entendió ("entendí: ...").
 ### Monitor diario de fuentes
 
 `.github/workflows/monitor.yml` corre cada día `src/monitor_fuentes.py`, sin API keys:
-- Hace una consulta pequeña a cada servicio (Open-Meteo, Nominatim, los tres
+- Hace una consulta pequeña a cada servicio (Open-Meteo, MET Norway, Nominatim, los tres
   servidores de Overpass, ESPN, TheSportsDB, CoinGecko, Kitsu y Jikan) y comprueba
   que la respuesta traiga los datos esperados, no solo que conteste. Un fallo se
   reintenta una vez a los 10 segundos.
@@ -213,6 +225,7 @@ atribuciones que piden las fuentes:
 | Fuente | Uso | Licencia o condición |
 |---|---|---|
 | Open-Meteo | clima y geocodificación | datos CC BY 4.0 (atribución visible) |
+| MET Norway | clima de respaldo | datos CC BY 4.0 (atribución visible) |
 | OpenStreetMap (Nominatim, Overpass) | lugares y paradas | ODbL (atribución visible) |
 | GeoNames (world-cities) | sugerencias de ciudades | CC BY 4.0 |
 | OurAirports | aeropuertos | dominio público |

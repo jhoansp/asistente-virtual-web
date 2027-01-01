@@ -100,12 +100,39 @@ function textoSol(d) {
   return ` Sale el sol a las ${d.amanecer.slice(-5)} y se pone a las ${d.atardecer.slice(-5)}.`;
 }
 
+// Sin probabilidad de lluvia (respaldo MET Norway en muchas regiones), se decide con los mm del dia
+const LLUVIA_SEGURA_MM = 2.0;
+const LLUVIA_POSIBLE_MM = 0.5;
+
+/** " Fuente: MET Norway (respaldo)." cuando Open-Meteo fallo; si no, "". */
+const textoFuente = (d) => (d.fuente ? ` Fuente: ${d.fuente} (respaldo).` : "");
+
+/** 'con 40% de probabilidad de lluvia' / 'lluvia 40%', o en mm si no hay probabilidad. */
+function textoLluvia(d, corto = false) {
+  if (d.prob_lluvia === null || d.prob_lluvia === undefined) {
+    const mm = String(d.lluvia_mm ?? 0).replace(".", ",");
+    return corto ? `lluvia ${mm} mm` : `con ${mm} mm de lluvia prevista`;
+  }
+  const p = redondear(d.prob_lluvia);
+  return corto ? `lluvia ${p}%` : `con ${p}% de probabilidad de lluvia`;
+}
+
+/** 'segura', 'posible' o 'no', por probabilidad o, si no la hay, por mm. */
+function nivelLluvia(d) {
+  if (d.prob_lluvia === null || d.prob_lluvia === undefined) {
+    const mm = d.lluvia_mm ?? 0;
+    return mm >= LLUVIA_SEGURA_MM ? "segura" : mm >= LLUVIA_POSIBLE_MM ? "posible" : "no";
+  }
+  const p = redondear(d.prob_lluvia);
+  return p >= LLUVIA_SEGURA ? "segura" : p >= LLUVIA_POSIBLE ? "posible" : "no";
+}
+
 async function responderActual(lugar, obtenerJson, unidad) {
   const c = await clima.climaActual(lugar, obtenerJson, unidad);
   const u = clima.UNIDADES[unidad];
   return `En ${nombreCompleto(lugar)} ahora: ${c.descripcion}, ${redondear(c.temperatura)} ${u.temp} ` +
     `(sensación de ${redondear(c.sensacion)} ${u.temp}), humedad ${redondear(c.humedad)}% ` +
-    `y viento de ${redondear(c.viento)} ${u.viento}.` + textoUv(c.uv, "Índice UV");
+    `y viento de ${redondear(c.viento)} ${u.viento}.` + textoUv(c.uv, "Índice UV") + textoFuente(c);
 }
 
 async function responderPronostico(lugar, texto, obtenerJson, unidad) {
@@ -120,16 +147,16 @@ async function responderPronostico(lugar, texto, obtenerJson, unidad) {
     const lineas = [`Pronóstico para ${nombreCompleto(lugar)}:`];
     for (const d of dias) {
       lineas.push(`  ${nombreDelDia(d.fecha, hoy)}: ${d.descripcion}, ` +
-        `${redondear(d.minima)} a ${redondear(d.maxima)} ${u.temp}, lluvia ${redondear(d.prob_lluvia)}%`);
+        `${redondear(d.minima)} a ${redondear(d.maxima)} ${u.temp}, ${textoLluvia(d, true)}`);
     }
+    if (dias[0].fuente) lineas.push(`Fuente: ${dias[0].fuente} (respaldo).`);
     return lineas.join("\n");
   }
   if (dia >= dias.length) return `Solo tengo pronóstico para los próximos ${dias.length} días.`;
   const d = dias[dia];
   return `En ${nombreCompleto(lugar)} ${nombreDelDia(d.fecha, hoy)}: ${d.descripcion}, ` +
     `entre ${redondear(d.minima)} y ${redondear(d.maxima)} ${u.temp}, ` +
-    `con ${redondear(d.prob_lluvia)}% de probabilidad de lluvia.` +
-    textoUv(d.uv_max, "UV máximo") + textoSol(d);
+    `${textoLluvia(d)}.` + textoUv(d.uv_max, "UV máximo") + textoSol(d) + textoFuente(d);
 }
 
 // Umbrales de los consejos (probabilidad de lluvia en %, temperaturas en °C), igual que en Python
@@ -162,11 +189,12 @@ async function diaPedido(lugar, texto, obtenerJson, unidad) {
 async function responderParaguas(lugar, texto, obtenerJson, unidad) {
   const { d, etiqueta, mensaje } = await diaPedido(lugar, texto, obtenerJson, unidad);
   if (!d) return mensaje;
-  const p = redondear(d.prob_lluvia);
-  const inicio = p >= LLUVIA_SEGURA ? "Sí, lleva paraguas"
-    : p >= LLUVIA_POSIBLE ? "Por si acaso, lleva paraguas" : "No hace falta paraguas";
-  return `${inicio}: en ${nombreCompleto(lugar)} ${etiqueta} hay ${p}% de probabilidad ` +
-    `de lluvia (${d.descripcion}).`;
+  const inicio = { segura: "Sí, lleva paraguas", posible: "Por si acaso, lleva paraguas",
+    no: "No hace falta paraguas" }[nivelLluvia(d)];
+  const detalle = d.prob_lluvia === null || d.prob_lluvia === undefined
+    ? `se esperan ${textoLluvia(d, true).replace(/^lluvia /, "")} de lluvia`
+    : `hay ${redondear(d.prob_lluvia)}% de probabilidad de lluvia`;
+  return `${inicio}: en ${nombreCompleto(lugar)} ${etiqueta} ${detalle} (${d.descripcion}).` + textoFuente(d);
 }
 
 async function responderRopa(lugar, texto, obtenerJson, unidad) {
@@ -181,13 +209,14 @@ async function responderRopa(lugar, texto, obtenerJson, unidad) {
   }
   let respuesta = `En ${nombreCompleto(lugar)} ${etiqueta} habrá entre ${redondear(d.minima)} y ` +
     `${redondear(d.maxima)} ${u.temp} (${d.descripcion}): te recomiendo ${consejo}.`;
-  const p = redondear(d.prob_lluvia);
-  if (p >= LLUVIA_SEGURA) respuesta += ` Lleva paraguas o impermeable (${p}% de lluvia).`;
+  if (nivelLluvia(d) === "segura") {
+    respuesta += ` Lleva paraguas o impermeable (${textoLluvia(d, true).replace(/^lluvia /, "")} de lluvia).`;
+  }
   const uv = d.uv_max;
   if (uv !== null && uv !== undefined && redondear(uv) >= UV_PROTECCION) {
     respuesta += ` Usa gorra y protector solar (UV máximo\u00a0${redondear(uv)}, ${clima.nivelUv(uv)}).`;
   }
-  return respuesta;
+  return respuesta + textoFuente(d);
 }
 
 // Intenciones que se responden con un consejo sobre el pronostico

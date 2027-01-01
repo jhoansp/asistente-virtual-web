@@ -43,6 +43,8 @@ def _tiene(*claves):
 FUENTES = [
     ("Clima", "Open-Meteo pronóstico", "https://api.open-meteo.com/v1/forecast",
      {"latitude": -0.22, "longitude": -78.51, "current": "temperature_2m"}, _tiene("current", "temperature_2m")),
+    ("Clima", "MET Norway (respaldo)", "https://api.met.no/weatherapi/locationforecast/2.0/complete",
+     {"lat": -0.22, "lon": -78.51}, _tiene("properties", "timeseries")),
     ("Geocodificación", "Open-Meteo geocoding", "https://geocoding-api.open-meteo.com/v1/search",
      {"name": "Quito", "count": 1, "language": "es"}, _tiene("results")),
     ("Geocodificación", "Nominatim (OpenStreetMap)", "https://nominatim.openstreetmap.org/search",

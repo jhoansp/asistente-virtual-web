@@ -83,11 +83,27 @@ function comprobar(condicion, mensaje) {
     ruta.fulfill({ path: archivo, contentType: TIPOS[path.extname(archivo)] });
   });
   const pedidosClima = []; // URLs pedidas a Open-Meteo, para revisar las coordenadas
+  // openMeteoCaido: el pronostico de Open-Meteo responde 429 para probar el respaldo MET Norway
+  let openMeteoCaido = false;
   const rutaClima = (ruta) => {
     pedidosClima.push(ruta.request().url());
+    if (openMeteoCaido && ruta.request().url().includes("api.open-meteo.com/v1/forecast")) {
+      return ruta.fulfill({ status: 429, body: "Too Many Requests", headers: { "Access-Control-Allow-Origin": "*" } });
+    }
     ruta.fulfill({ json: apiFalsa(ruta.request().url()), headers: { "Access-Control-Allow-Origin": "*" } });
   };
   await pagina.route(/open-meteo\.com/, rutaClima);
+  // MET Norway falso: 3 dias de pasos horarios desde ahora, con lluvia de 1 mm cada hora
+  await pagina.route(/api\.met\.no/, (ruta) => {
+    const inicio = Date.now() - (Date.now() % 3600000);
+    const timeseries = Array.from({ length: 72 }, (_, h) => ({
+      time: new Date(inicio + h * 3600000).toISOString().replace(".000", ""),
+      data: { instant: { details: { air_temperature: 10 + (h % 24) / 3, relative_humidity: 80, wind_speed: 2,
+        ultraviolet_index_clear_sky: 2 } },
+        next_1_hours: { summary: { symbol_code: "lightrain" }, details: { precipitation_amount: 1 } } },
+    }));
+    ruta.fulfill({ json: { properties: { timeseries } }, headers: { "Access-Control-Allow-Origin": "*" } });
+  });
   // OpenStreetMap falso: Nominatim no conoce nada (como Open-Meteo con lugares
   // inventados) y Overpass responde con dos paradas; el primer servidor de
   // Overpass esta "caido" para probar que se usa el siguiente
@@ -171,6 +187,16 @@ function comprobar(condicion, mensaje) {
     r = await preguntar("¿y hoy?");
     comprobar(r.includes("Tokio, Japón ahora") && r.includes("clima_actual"),
       "'¿y hoy?' vuelve al clima de ahora: " + r.split("\n")[0].slice(0, 60));
+
+    // Respaldo del clima: con Open-Meteo "caido" (429) responde MET Norway y lo dice
+    openMeteoCaido = true;
+    r = await preguntar("que clima hace en Tokio");
+    comprobar(r.includes("Tokio, Japón ahora: lluvia ligera") && r.includes("Fuente: MET Norway (respaldo)."),
+      "con Open-Meteo caído responde MET Norway: " + r.split("\n")[0].slice(0, 70));
+    r = await preguntar("necesito paraguas mañana en Tokio");
+    comprobar(r.includes("Sí, lleva paraguas") && r.includes("mm de lluvia"), "paraguas con MET usa los mm: " +
+      r.split("\n")[0].slice(0, 90));
+    openMeteoCaido = false;
 
     // Selector de unidad: pasa a °F/mph y lo pide asi a Open-Meteo
     await pagina.click("#unidad");

@@ -1,10 +1,30 @@
-// Copia en JavaScript de src/clima.py: cliente minimo de Open-Meteo (sin API key).
+// Copia en JavaScript de src/clima.py: cliente minimo de Open-Meteo (sin API key),
+// con MET Norway (api.met.no, sin key, CC BY 4.0) de respaldo si Open-Meteo falla.
 
 export const URL_GEOCODIFICACION = "https://geocoding-api.open-meteo.com/v1/search";
 export const URL_CLIMA = "https://api.open-meteo.com/v1/forecast";
 // Alternativa para buscar lugares si Open-Meteo falla o no encuentra el nombre
 // (OpenStreetMap; tambien encuentra barrios y direcciones). Sin API key.
 export const URL_NOMINATIM = "https://nominatim.openstreetmap.org/search";
+// Respaldo del clima: MET Norway (Instituto Meteorologico de Noruega), cobertura mundial
+export const URL_MET = "https://api.met.no/weatherapi/locationforecast/2.0/complete";
+
+// Simbolos de MET Norway (sin _day/_night) en espanol, del mas leve al mas fuerte
+const SIMBOLOS_MET = [
+  ["clearsky", "despejado"], ["fair", "mayormente despejado"], ["partlycloudy", "parcialmente nublado"],
+  ["cloudy", "nublado"], ["fog", "niebla"],
+  ["lightrainshowers", "chubascos ligeros"], ["lightrain", "lluvia ligera"],
+  ["rainshowers", "chubascos"], ["rain", "lluvia"],
+  ["heavyrainshowers", "chubascos violentos"], ["heavyrain", "lluvia intensa"],
+  ["lightsleetshowers", "chubascos de aguanieve"], ["lightsleet", "aguanieve ligera"],
+  ["sleetshowers", "chubascos de aguanieve"], ["sleet", "aguanieve"],
+  ["heavysleetshowers", "chubascos de aguanieve intensos"], ["heavysleet", "aguanieve intensa"],
+  ["lightsnowshowers", "chubascos de nieve"], ["lightsnow", "nevada ligera"],
+  ["snowshowers", "chubascos de nieve"], ["snow", "nevada"],
+  ["heavysnowshowers", "chubascos de nieve intensos"], ["heavysnow", "nevada intensa"],
+];
+const ORDEN_MET = Object.fromEntries(SIMBOLOS_MET.map(([c], i) => [c, i]));
+const TEXTO_MET = Object.fromEntries(SIMBOLOS_MET);
 
 // Codigos de tiempo WMO que usa Open-Meteo, traducidos al espanol
 const CODIGOS_WMO = {
@@ -156,7 +176,124 @@ export async function geocodificar(nombre, obtenerJson = obtenerJsonHttp) {
   throw new LugarNoEncontrado(nombre);
 }
 
-export async function climaActual(lugar, obtenerJson = obtenerJsonHttp, unidad = "celsius") {
+// ---------------- Respaldo: MET Norway ----------------
+
+const baseMet = (simbolo) => (simbolo || "").split("_")[0];
+
+/** 'lightrainshowersandthunder_day' -> 'chubascos ligeros con tormenta'. */
+export function describirMet(simbolo) {
+  const base = baseMet(simbolo);
+  const tormenta = base.endsWith("andthunder");
+  const texto = TEXTO_MET[base.replace(/andthunder$/, "")] ?? "condición desconocida";
+  return tormenta ? `${texto} con tormenta` : texto;
+}
+
+/** Posicion del simbolo en la escala (la tormenta suma): para elegir el mas fuerte del dia. */
+function fuerzaMet(simbolo) {
+  const base = baseMet(simbolo);
+  return (ORDEN_MET[base.replace(/andthunder$/, "")] ?? -1) + (base.endsWith("andthunder") ? 100 : 0);
+}
+
+/** Temperatura aparente (formula de Steadman que usa la oficina australiana BOM), en °C. */
+export function sensacionTermica(temperatura, humedad, vientoMs) {
+  const vapor = humedad / 100 * 6.105 * Math.exp(17.27 * temperatura / (237.7 + temperatura));
+  return temperatura + 0.33 * vapor - 0.70 * vientoMs - 4.00;
+}
+
+/** MET da °C y m/s: se pasa a la unidad pedida. */
+function convertir(celsius, vientoMs, unidad) {
+  if (unidad === "fahrenheit") return [celsius * 9 / 5 + 32, vientoMs * 2.23694];
+  return [celsius, vientoMs * 3.6];
+}
+
+/** Funcion que da la fecha local 'AAAA-MM-DD' del lugar para una hora UTC. */
+export function fechaLocal(lugar) {
+  const zona = lugar.zona_horaria;
+  if (zona && zona !== "auto") {
+    try {
+      const f = new Intl.DateTimeFormat("en-CA", { timeZone: zona, year: "numeric", month: "2-digit", day: "2-digit" });
+      return (t) => f.format(t);
+    } catch { /* zona desconocida: se usa la longitud */ }
+  }
+  // Sin zona conocida: una hora por cada 15 grados de longitud (aproximado)
+  const desfase = Math.round(lugar.longitud / 15) * 3600000;
+  return (t) => new Date(t.getTime() + desfase).toISOString().slice(0, 10);
+}
+
+async function pedirMet(lugar, obtenerJson) {
+  const redondo = (x) => Math.round(x * 10000) / 10000; // MET pide 4 decimales
+  const datos = await obtenerJson(URL_MET, { lat: redondo(lugar.latitud), lon: redondo(lugar.longitud) });
+  const serie = datos?.properties?.timeseries;
+  if (!serie?.length) throw new Error("MET Norway sin datos");
+  return serie;
+}
+
+/** El bloque de pronostico del paso: el de 1 hora si existe, si no el de 6 o 12 horas. */
+function periodo(paso) {
+  for (const clave of ["next_1_hours", "next_6_hours", "next_12_hours"]) {
+    if (paso.data[clave]) return [clave, paso.data[clave]];
+  }
+  return [null, {}];
+}
+
+export async function climaActualMet(lugar, obtenerJson = obtenerJsonHttp, unidad = "celsius") {
+  const paso = (await pedirMet(lugar, obtenerJson))[0];
+  const ahora = paso.data.instant.details;
+  const [, bloque] = periodo(paso);
+  const vientoMs = ahora.wind_speed ?? 0;
+  const [temperatura, viento] = convertir(ahora.air_temperature, vientoMs, unidad);
+  const [sensacion] = convertir(sensacionTermica(ahora.air_temperature, ahora.relative_humidity ?? 50, vientoMs), 0, unidad);
+  return {
+    temperatura, sensacion, humedad: ahora.relative_humidity ?? null, viento,
+    descripcion: describirMet(bloque.summary?.symbol_code),
+    uv: ahora.ultraviolet_index_clear_sky ?? null, // UV con cielo despejado (el maximo posible)
+    fuente: "MET Norway",
+  };
+}
+
+export async function pronosticoMet(lugar, dias = 7, obtenerJson = obtenerJsonHttp, unidad = "celsius") {
+  const local = fechaLocal(lugar);
+  const porDia = new Map();
+  for (const paso of await pedirMet(lugar, obtenerJson)) {
+    const fecha = local(new Date(paso.time));
+    if (!porDia.has(fecha)) porDia.set(fecha, { temps: [], simbolos: [], probs: [], mm: 0, uv: [] });
+    const d = porDia.get(fecha);
+    const ahora = paso.data.instant.details;
+    d.temps.push(ahora.air_temperature);
+    if (ahora.ultraviolet_index_clear_sky != null) d.uv.push(ahora.ultraviolet_index_clear_sky);
+    const [clave, bloque] = periodo(paso);
+    if (bloque.summary?.symbol_code) d.simbolos.push(bloque.summary.symbol_code);
+    const detalles = bloque.details || {};
+    if (detalles.probability_of_precipitation != null) d.probs.push(detalles.probability_of_precipitation);
+    // Cada paso cubre su propio bloque (1 h al principio, luego 6 h): se suman sin repetir
+    if (clave !== "next_12_hours") d.mm += detalles.precipitation_amount || 0;
+  }
+  return [...porDia].slice(0, dias).map(([fecha, d]) => ({
+    fecha,
+    maxima: convertir(Math.max(...d.temps), 0, unidad)[0],
+    minima: convertir(Math.min(...d.temps), 0, unidad)[0],
+    prob_lluvia: d.probs.length ? Math.max(...d.probs) : null, // sin probabilidad: se usan los mm
+    lluvia_mm: Math.floor(d.mm * 10 + 0.5) / 10,
+    descripcion: d.simbolos.length ? describirMet(d.simbolos.reduce((a, b) => (fuerzaMet(b) > fuerzaMet(a) ? b : a)))
+      : "sin datos",
+    uv_max: d.uv.length ? Math.max(...d.uv) : null,
+    amanecer: null, atardecer: null, fuente: "MET Norway",
+  }));
+}
+
+// ---------------- Open-Meteo, con MET de respaldo ----------------
+
+export function climaActual(lugar, obtenerJson = obtenerJsonHttp, unidad = "celsius") {
+  return conAlternativas([() => climaActualOpenMeteo(lugar, obtenerJson, unidad),
+    () => climaActualMet(lugar, obtenerJson, unidad)]);
+}
+
+export function pronostico(lugar, dias = 7, obtenerJson = obtenerJsonHttp, unidad = "celsius") {
+  return conAlternativas([() => pronosticoOpenMeteo(lugar, dias, obtenerJson, unidad),
+    () => pronosticoMet(lugar, dias, obtenerJson, unidad)]);
+}
+
+export async function climaActualOpenMeteo(lugar, obtenerJson = obtenerJsonHttp, unidad = "celsius") {
   const datos = await obtenerJson(URL_CLIMA, {
     latitude: lugar.latitud, longitude: lugar.longitud,
     current: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,uv_index",
@@ -170,7 +307,7 @@ export async function climaActual(lugar, obtenerJson = obtenerJsonHttp, unidad =
   };
 }
 
-export async function pronostico(lugar, dias = 7, obtenerJson = obtenerJsonHttp, unidad = "celsius") {
+export async function pronosticoOpenMeteo(lugar, dias = 7, obtenerJson = obtenerJsonHttp, unidad = "celsius") {
   const datos = await obtenerJson(URL_CLIMA, {
     latitude: lugar.latitud, longitude: lugar.longitud,
     daily: "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code," +

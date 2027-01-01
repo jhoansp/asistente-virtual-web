@@ -1,9 +1,14 @@
 """
-Cliente minimo de Open-Meteo (gratis, sin API key).
+Cliente minimo de Open-Meteo (gratis, sin API key), con MET Norway de respaldo.
 
   - geocodificar("Quito")      -> nombre, pais, latitud, longitud, zona horaria
   - clima_actual(lugar)        -> temperatura, sensacion, viento, descripcion
   - pronostico(lugar, dias)    -> lista de dias con max/min, lluvia, descripcion
+
+Si Open-Meteo falla (caida, limite de pedidos), el clima y el pronostico salen
+de MET Norway (api.met.no, gratis, sin key, datos CC BY 4.0); esas respuestas
+llevan "fuente": "MET Norway". MET no da amanecer ni atardecer, y en muchas
+regiones tampoco probabilidad de lluvia: entonces se da la lluvia en mm.
 
 Usa solo la libreria estandar. La funcion que hace la peticion HTTP se puede
 reemplazar (parametro obtener_json) para probar sin red.
@@ -13,12 +18,20 @@ import json
 import math
 import urllib.parse
 import urllib.request
+from datetime import datetime, timedelta, timezone
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:  # Python sin zoneinfo: se usa la hora aproximada por longitud
+    ZoneInfo = None
 
 URL_GEOCODIFICACION = "https://geocoding-api.open-meteo.com/v1/search"
 URL_CLIMA = "https://api.open-meteo.com/v1/forecast"
 # Alternativa para buscar lugares si Open-Meteo falla o no encuentra el nombre
 # (OpenStreetMap; tambien encuentra barrios y direcciones). Sin API key.
 URL_NOMINATIM = "https://nominatim.openstreetmap.org/search"
+# Respaldo del clima: MET Norway (Instituto Meteorologico de Noruega), cobertura mundial
+URL_MET = "https://api.met.no/weatherapi/locationforecast/2.0/complete"
 TIEMPO_ESPERA = 10  # segundos
 # Nominatim y Overpass piden que cada programa se identifique (sin datos personales)
 AGENTE = "asistente-virtual-web (+https://github.com/jhoansp/asistente-virtual-web)"
@@ -40,6 +53,24 @@ CODIGOS_WMO = {
     95: "tormenta", 96: "tormenta con granizo", 99: "tormenta con granizo fuerte",
 }
 
+
+# Simbolos de MET Norway (sin _day/_night) en espanol, del mas leve al mas fuerte.
+# El orden sirve para el resumen del dia: gana el simbolo mas fuerte, como en Open-Meteo.
+SIMBOLOS_MET = [
+    ("clearsky", "despejado"), ("fair", "mayormente despejado"), ("partlycloudy", "parcialmente nublado"),
+    ("cloudy", "nublado"), ("fog", "niebla"),
+    ("lightrainshowers", "chubascos ligeros"), ("lightrain", "lluvia ligera"),
+    ("rainshowers", "chubascos"), ("rain", "lluvia"),
+    ("heavyrainshowers", "chubascos violentos"), ("heavyrain", "lluvia intensa"),
+    ("lightsleetshowers", "chubascos de aguanieve"), ("lightsleet", "aguanieve ligera"),
+    ("sleetshowers", "chubascos de aguanieve"), ("sleet", "aguanieve"),
+    ("heavysleetshowers", "chubascos de aguanieve intensos"), ("heavysleet", "aguanieve intensa"),
+    ("lightsnowshowers", "chubascos de nieve"), ("lightsnow", "nevada ligera"),
+    ("snowshowers", "chubascos de nieve"), ("snow", "nevada"),
+    ("heavysnowshowers", "chubascos de nieve intensos"), ("heavysnow", "nevada intensa"),
+]
+ORDEN_MET = {codigo: i for i, (codigo, _) in enumerate(SIMBOLOS_MET)}
+TEXTO_MET = dict(SIMBOLOS_MET)
 
 # Unidades: Open-Meteo convierte; aqui solo se guardan los parametros y simbolos
 UNIDADES = {
@@ -164,7 +195,148 @@ def geocodificar(nombre, obtener_json=obtener_json_http):
     raise LugarNoEncontrado(nombre)
 
 
+# ---------------- Respaldo: MET Norway ----------------
+
+def describir_met(simbolo):
+    """'lightrainshowersandthunder_day' -> 'chubascos ligeros con tormenta'."""
+    base = (simbolo or "").split("_")[0]
+    tormenta = base.endswith("andthunder")
+    base = base.removesuffix("andthunder")
+    texto = TEXTO_MET.get(base, "condición desconocida")
+    return f"{texto} con tormenta" if tormenta else texto
+
+
+def _fuerza_met(simbolo):
+    """Posicion del simbolo en la escala (la tormenta suma): para elegir el mas fuerte del dia."""
+    base = (simbolo or "").split("_")[0]
+    return ORDEN_MET.get(base.removesuffix("andthunder"), -1) + (100 if base.endswith("andthunder") else 0)
+
+
+def sensacion_termica(temperatura, humedad, viento_ms):
+    """Temperatura aparente (formula de Steadman que usa la oficina australiana BOM), en °C."""
+    vapor = humedad / 100 * 6.105 * math.exp(17.27 * temperatura / (237.7 + temperatura))
+    return temperatura + 0.33 * vapor - 0.70 * viento_ms - 4.00
+
+
+def convertir(celsius, viento_ms, unidad):
+    """MET da °C y m/s: se pasa a la unidad pedida (°C y km/h, o °F y mph)."""
+    if unidad == "fahrenheit":
+        return (None if celsius is None else celsius * 9 / 5 + 32), viento_ms * 2.23694
+    return celsius, viento_ms * 3.6
+
+
+def hora_local(lugar):
+    """Funcion que pasa una hora UTC a la hora local del lugar."""
+    zona = lugar.get("zona_horaria")
+    if ZoneInfo and zona and zona != "auto":
+        try:
+            tz = ZoneInfo(zona)
+            return lambda t: t.astimezone(tz)
+        except (KeyError, ValueError, OSError):
+            pass
+    # Sin zona conocida: una hora por cada 15 grados de longitud (aproximado)
+    desfase = timedelta(hours=round(lugar["longitud"] / 15))
+    return lambda t: (t + desfase).replace(tzinfo=None)
+
+
+def _pedir_met(lugar, obtener_json):
+    """Serie horaria de MET (coordenadas con 4 decimales, como pide MET)."""
+    datos = obtener_json(URL_MET, {"lat": round(lugar["latitud"], 4), "lon": round(lugar["longitud"], 4)})
+    try:
+        serie = datos["properties"]["timeseries"]
+    except (KeyError, TypeError) as error:  # la respuesta cambio de forma
+        raise ValueError("MET Norway respondio en otro formato") from error
+    if not serie:
+        raise ValueError("MET Norway sin datos")
+    return serie
+
+
+def _periodo(paso):
+    """El bloque de pronostico del paso: el de 1 hora si existe, si no el de 6 o 12 horas."""
+    datos = paso["data"]
+    for clave in ("next_1_hours", "next_6_hours", "next_12_hours"):
+        if clave in datos:
+            return clave, datos[clave]
+    return None, {}
+
+
+def clima_actual_met(lugar, obtener_json=obtener_json_http, unidad="celsius"):
+    """Condiciones de la hora mas cercana segun MET Norway."""
+    paso = _pedir_met(lugar, obtener_json)[0]
+    ahora = paso["data"]["instant"]["details"]
+    _, bloque = _periodo(paso)
+    viento_ms = ahora.get("wind_speed", 0)
+    temperatura, viento = convertir(ahora["air_temperature"], viento_ms, unidad)
+    sensacion, _ = convertir(sensacion_termica(ahora["air_temperature"], ahora.get("relative_humidity", 50),
+                                               viento_ms), 0, unidad)
+    return {
+        "temperatura": temperatura,
+        "sensacion": sensacion,
+        "humedad": ahora.get("relative_humidity"),
+        "viento": viento,
+        "descripcion": describir_met(bloque.get("summary", {}).get("symbol_code")),
+        # MET da el UV con cielo despejado (el maximo posible), no el real
+        "uv": ahora.get("ultraviolet_index_clear_sky"),
+        "fuente": "MET Norway",
+    }
+
+
+def pronostico_met(lugar, dias=7, obtener_json=obtener_json_http, unidad="celsius"):
+    """Pronostico diario armado con la serie horaria de MET Norway, por dia local."""
+    local = hora_local(lugar)
+    por_dia = {}
+    for paso in _pedir_met(lugar, obtener_json):
+        cuando = local(datetime.fromisoformat(paso["time"].replace("Z", "+00:00")))
+        d = por_dia.setdefault(cuando.date().isoformat(), {"temps": [], "simbolos": [], "probs": [], "mm": 0.0,
+                                                           "uv": []})
+        ahora = paso["data"]["instant"]["details"]
+        d["temps"].append(ahora["air_temperature"])
+        if ahora.get("ultraviolet_index_clear_sky") is not None:
+            d["uv"].append(ahora["ultraviolet_index_clear_sky"])
+        clave, bloque = _periodo(paso)
+        if bloque.get("summary", {}).get("symbol_code"):
+            d["simbolos"].append(bloque["summary"]["symbol_code"])
+        detalles = bloque.get("details", {})
+        if detalles.get("probability_of_precipitation") is not None:
+            d["probs"].append(detalles["probability_of_precipitation"])
+        # Cada paso cubre su propio bloque (1 h al principio, luego 6 h): se suman sin repetir
+        if clave != "next_12_hours":
+            d["mm"] += detalles.get("precipitation_amount", 0) or 0
+    resultado = []
+    for fecha, d in list(por_dia.items())[:dias]:
+        maxima, _ = convertir(max(d["temps"]), 0, unidad)
+        minima, _ = convertir(min(d["temps"]), 0, unidad)
+        resultado.append({
+            "fecha": fecha,
+            "maxima": maxima,
+            "minima": minima,
+            # Sin probabilidad en la region: None, y se usa la lluvia en mm
+            "prob_lluvia": max(d["probs"]) if d["probs"] else None,
+            "lluvia_mm": math.floor(d["mm"] * 10 + 0.5) / 10,  # 1 decimal, .5 hacia arriba (como JS)
+            "descripcion": describir_met(max(d["simbolos"], key=_fuerza_met)) if d["simbolos"] else "sin datos",
+            "uv_max": max(d["uv"]) if d["uv"] else None,
+            "amanecer": None,
+            "atardecer": None,
+            "fuente": "MET Norway",
+        })
+    return resultado
+
+
+# ---------------- Open-Meteo, con MET de respaldo ----------------
+
 def clima_actual(lugar, obtener_json=obtener_json_http, unidad="celsius"):
+    """Condiciones actuales: Open-Meteo y, si falla, MET Norway."""
+    return con_alternativas([lambda: clima_actual_open_meteo(lugar, obtener_json, unidad),
+                             lambda: clima_actual_met(lugar, obtener_json, unidad)])
+
+
+def pronostico(lugar, dias=7, obtener_json=obtener_json_http, unidad="celsius"):
+    """Pronostico diario (hoy incluido): Open-Meteo y, si falla, MET Norway."""
+    return con_alternativas([lambda: pronostico_open_meteo(lugar, dias, obtener_json, unidad),
+                             lambda: pronostico_met(lugar, dias, obtener_json, unidad)])
+
+
+def clima_actual_open_meteo(lugar, obtener_json=obtener_json_http, unidad="celsius"):
     """Condiciones actuales del lugar geocodificado."""
     datos = obtener_json(URL_CLIMA, {
         "latitude": lugar["latitud"],
@@ -185,7 +357,7 @@ def clima_actual(lugar, obtener_json=obtener_json_http, unidad="celsius"):
     }
 
 
-def pronostico(lugar, dias=7, obtener_json=obtener_json_http, unidad="celsius"):
+def pronostico_open_meteo(lugar, dias=7, obtener_json=obtener_json_http, unidad="celsius"):
     """Pronostico diario (hoy incluido) para los proximos `dias` dias."""
     datos = obtener_json(URL_CLIMA, {
         "latitude": lugar["latitud"],

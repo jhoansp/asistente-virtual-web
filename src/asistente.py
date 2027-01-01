@@ -78,6 +78,34 @@ def texto_sol(d):
     return f" Sale el sol a las {d['amanecer'][-5:]} y se pone a las {d['atardecer'][-5:]}."
 
 
+# Sin probabilidad de lluvia (respaldo MET Norway en muchas regiones), se decide con los mm del dia
+LLUVIA_SEGURA_MM = 2.0
+LLUVIA_POSIBLE_MM = 0.5
+
+
+def texto_fuente(d):
+    """' Fuente: MET Norway (respaldo).' cuando Open-Meteo fallo; si no, ''."""
+    return f" Fuente: {d['fuente']} (respaldo)." if d.get("fuente") else ""
+
+
+def texto_lluvia(d, corto=False):
+    """'con 40% de probabilidad de lluvia' / 'lluvia 40%', o en mm si no hay probabilidad."""
+    if d.get("prob_lluvia") is None:
+        mm = f"{d.get('lluvia_mm', 0):g}".replace(".", ",")
+        return f"lluvia {mm} mm" if corto else f"con {mm} mm de lluvia prevista"
+    p = clima.redondear(d["prob_lluvia"])
+    return f"lluvia {p}%" if corto else f"con {p}% de probabilidad de lluvia"
+
+
+def nivel_lluvia(d):
+    """'segura', 'posible' o 'no', por probabilidad o, si no la hay, por mm."""
+    if d.get("prob_lluvia") is None:
+        mm = d.get("lluvia_mm", 0)
+        return "segura" if mm >= LLUVIA_SEGURA_MM else "posible" if mm >= LLUVIA_POSIBLE_MM else "no"
+    p = clima.redondear(d["prob_lluvia"])
+    return "segura" if p >= LLUVIA_SEGURA else "posible" if p >= LLUVIA_POSIBLE else "no"
+
+
 def responder_actual(lugar, obtener_json, unidad="celsius"):
     c = clima.clima_actual(lugar, obtener_json, unidad)
     u = clima.UNIDADES[unidad]
@@ -85,7 +113,7 @@ def responder_actual(lugar, obtener_json, unidad="celsius"):
     return (f"En {nombre_completo(lugar)} ahora: {c['descripcion']}, {r(c['temperatura'])} {u['temp']} "
             f"(sensación de {r(c['sensacion'])} {u['temp']}), humedad {r(c['humedad'])}% "
             f"y viento de {r(c['viento'])} {u['viento']}."
-            + texto_uv(c["uv"], "Índice UV"))
+            + texto_uv(c["uv"], "Índice UV") + texto_fuente(c))
 
 
 def responder_pronostico(lugar, texto, obtener_json, unidad="celsius"):
@@ -103,15 +131,17 @@ def responder_pronostico(lugar, texto, obtener_json, unidad="celsius"):
         for d in dias:
             lineas.append(f"  {nombre_del_dia(d['fecha'], hoy)}: {d['descripcion']}, "
                           f"{r(d['minima'])} a {r(d['maxima'])} {u['temp']}, "
-                          f"lluvia {r(d['prob_lluvia'])}%")
+                          f"{texto_lluvia(d, corto=True)}")
+        if dias[0].get("fuente"):
+            lineas.append(f"Fuente: {dias[0]['fuente']} (respaldo).")
         return "\n".join(lineas)
     if dia >= len(dias):
         return f"Solo tengo pronóstico para los próximos {len(dias)} días."
     d = dias[dia]
     return (f"En {nombre_completo(lugar)} {nombre_del_dia(d['fecha'], hoy)}: {d['descripcion']}, "
             f"entre {r(d['minima'])} y {r(d['maxima'])} {u['temp']}, "
-            f"con {r(d['prob_lluvia'])}% de probabilidad de lluvia."
-            + texto_uv(d["uv_max"], "UV máximo") + texto_sol(d))
+            f"{texto_lluvia(d)}."
+            + texto_uv(d["uv_max"], "UV máximo") + texto_sol(d) + texto_fuente(d))
 
 
 # Umbrales de los consejos (probabilidad de lluvia en %, temperaturas en °C)
@@ -150,15 +180,14 @@ def responder_paraguas(lugar, texto, obtener_json, unidad="celsius"):
     d, etiqueta = dia_pedido(lugar, texto, obtener_json, unidad)
     if d is None:
         return etiqueta
-    p = clima.redondear(d["prob_lluvia"])
-    if p >= LLUVIA_SEGURA:
-        inicio = "Sí, lleva paraguas"
-    elif p >= LLUVIA_POSIBLE:
-        inicio = "Por si acaso, lleva paraguas"
+    inicio = {"segura": "Sí, lleva paraguas", "posible": "Por si acaso, lleva paraguas",
+              "no": "No hace falta paraguas"}[nivel_lluvia(d)]
+    if d.get("prob_lluvia") is None:
+        detalle = f"se esperan {texto_lluvia(d, corto=True).removeprefix('lluvia ')} de lluvia"
     else:
-        inicio = "No hace falta paraguas"
-    return (f"{inicio}: en {nombre_completo(lugar)} {etiqueta} hay {p}% de probabilidad "
-            f"de lluvia ({d['descripcion']}).")
+        detalle = f"hay {clima.redondear(d['prob_lluvia'])}% de probabilidad de lluvia"
+    return (f"{inicio}: en {nombre_completo(lugar)} {etiqueta} {detalle} ({d['descripcion']})."
+            + texto_fuente(d))
 
 
 def responder_ropa(lugar, texto, obtener_json, unidad="celsius"):
@@ -174,13 +203,12 @@ def responder_ropa(lugar, texto, obtener_json, unidad="celsius"):
         consejo += " y una chaqueta para la mañana y la noche"
     respuesta = (f"En {nombre_completo(lugar)} {etiqueta} habrá entre {r(d['minima'])} y "
                  f"{r(d['maxima'])} {u['temp']} ({d['descripcion']}): te recomiendo {consejo}.")
-    p = r(d["prob_lluvia"])
-    if p >= LLUVIA_SEGURA:
-        respuesta += f" Lleva paraguas o impermeable ({p}% de lluvia)."
+    if nivel_lluvia(d) == "segura":
+        respuesta += f" Lleva paraguas o impermeable ({texto_lluvia(d, corto=True).removeprefix('lluvia ')} de lluvia)."
     uv = d.get("uv_max")
     if uv is not None and r(uv) >= UV_PROTECCION:
         respuesta += f" Usa gorra y protector solar (UV máximo\u00a0{r(uv)}, {clima.nivel_uv(uv)})."
-    return respuesta
+    return respuesta + texto_fuente(d)
 
 
 # Intenciones que se responden con un consejo sobre el pronostico
