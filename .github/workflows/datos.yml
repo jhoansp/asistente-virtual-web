@@ -1,0 +1,81 @@
+# Actualiza los datos que se publican junto al sitio y los publica:
+#   web/datos/bolsa.json     cierres y estadisticas de bolsa (Yahoo no deja
+#                            pedirlos desde el navegador)
+#   web/datos/deportes.json  copia de tablas y jornadas de ESPN, respaldo por si
+#                            ESPN niega el acceso desde el navegador
+# No necesita ninguna API key.
+#
+# Pasos: actualizar cada archivo (si falla el 20% o mas de sus pedidos, ese
+# archivo no se toca y el paso falla) -> pruebas -> commit si cambio -> lanza
+# la publicacion en Pages.
+name: Actualizar datos
+
+on:
+  schedule:
+    - cron: "47 22 * * *" # 22:47 UTC, despues del cierre de Nueva York (las criptos no cierran)
+    - cron: "17 11 * * *" # 11:17 UTC, para tener los resultados de la noche
+  workflow_dispatch: # permite lanzarlo a mano desde la pestana Actions
+
+permissions:
+  contents: write # para hacer commit de bolsa.json
+  actions: write  # para lanzar el workflow de Pages
+
+concurrency:
+  group: datos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      # continue-on-error: si una fuente falla, el otro archivo igual se actualiza
+      - name: Actualizar bolsa.json
+        id: bolsa
+        continue-on-error: true
+        run: python src/actualizar_bolsa.py
+
+      - name: Actualizar deportes.json
+        id: deportes
+        continue-on-error: true
+        run: python src/actualizar_deportes.py
+
+      - name: Pruebas
+        run: python -m unittest discover -s tests -v
+
+      - name: Commit y publicacion
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/datos/bolsa.json web/datos/deportes.json
+          if git diff --cached --quiet; then
+            echo "Los datos no cambiaron."
+            exit 0
+          fi
+          git commit -m "Datos de bolsa y deportes al $(date -u +%Y-%m-%d\ %H:%M) UTC"
+          # Si alguien subio algo mientras tanto, se pone encima
+          git pull --rebase origin main
+          git push
+          # Un push hecho con GITHUB_TOKEN no dispara otros workflows: se lanza Pages a mano
+          gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # Si algun archivo no se pudo actualizar, el workflow queda en rojo para que se note
+      - name: Revisar fallos
+        if: steps.bolsa.outcome == 'failure' || steps.deportes.outcome == 'failure'
+        run: |
+          echo "bolsa: ${{ steps.bolsa.outcome }}, deportes: ${{ steps.deportes.outcome }}"
+          exit 1

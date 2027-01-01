@@ -10,7 +10,9 @@ a mano para medir el modelo con frases que nunca vio en forma de plantilla.
 """
 
 import csv
+import json
 import random
+import sys
 from pathlib import Path
 
 # Semilla fija para que el dataset sea reproducible en cada ejecucion
@@ -156,6 +158,49 @@ PLANTILLAS = {
         "calcula la utilidad de costo 40 y venta 55", "ayudame con contabilidad",
         "calculadora de intereses", "como calculo el iva",
     ],
+    # Deportes: ESPN y TheSportsDB
+    "deportes": [
+        "quien gano el partido", "como quedo el barcelona", "resultado del real madrid", "cuando juega liga de quito",
+        "proximo partido del barcelona", "como le fue al emelec", "tabla de la liga espanola",
+        "tabla de posiciones de la premier", "en que puesto va el atletico", "resultados de la champions",
+        "partidos de hoy de la liga", "quien gano el partido del boca", "como van los lakers",
+        "marcador del partido de river", "como va la liga ecuatoriana", "resultados de futbol",
+        "quien va primero en la nba", "partidos de la nfl", "ultimo partido del manchester united",
+        "a que hora juega el psg", "gano el bayern", "clasificacion de la serie a", "lider de la bundesliga",
+        "como quedo el partido de anoche", "cuando es el proximo partido de independiente del valle",
+        "resultados de la libertadores", "marcador de los yankees", "como quedo el clasico",
+        "como quedo el {equipo}", "cuando juega {equipo}", "resultado del {equipo}",
+        "como salio el {equipo} ayer", "quien gano el {equipo} o el rival", "en que lugar va el {equipo}",
+        "proximo partido de {equipo}", "como le fue a {equipo} anoche",
+    ],
+    # Bolsa y criptomonedas: copia diaria de Yahoo Finance y CoinGecko en vivo
+    "bolsa": [
+        "como esta la bolsa hoy", "como va la bolsa", "a cuanto esta el bitcoin hoy",
+        "como esta el ethereum", "cuanto esta la accion de apple", "en cuanto esta el dogecoin", "precio del bitcoin", "cuanto vale el bitcoin",
+        "cotizacion de apple", "como van las acciones de tesla", "acciones de nvidia", "en que invertir",
+        "mejores inversiones", "que acciones subieron hoy", "que acciones bajaron hoy",
+        "como esta el mercado de valores", "precio de ethereum", "como estan las criptomonedas",
+        "como va el s&p 500", "el nasdaq subio o bajo", "dow jones hoy",
+        "me conviene comprar acciones de amazon", "cual es la mejor accion para invertir",
+        "rendimiento de microsoft", "wall street hoy", "cripto hoy", "vale la pena invertir en bitcoin",
+        "cuanto cotiza el etf del oro", "acciones de coca cola", "resumen de la bolsa de valores",
+        "como va el mercado", "como esta el mercado hoy", "que tal los mercados",
+        "precio de {activo}", "como va {activo}", "cuanto vale {activo} hoy", "cotizacion de {activo}",
+        "subio o bajo {activo}", "conviene invertir en {activo}",
+    ],
+    # Compras: busquedas en tiendas y comparacion de precios que da el usuario
+    "compras": [
+        "donde compro un iphone", "donde puedo comprar una laptop barata", "precio de un iphone 15",
+        "cuanto cuesta un iphone", "cuanto cuesta una playstation 5", "ofertas de televisores", "busca audifonos baratos",
+        "donde venden zapatillas nike", "quiero comprar una bicicleta", "me conviene comprar en amazon",
+        "comparar precios de un celular", "el iphone cuesta 1200 aqui y 900 en amazon",
+        "vale 500 aca y 400 en ebay me conviene", "tienda donde comprar una nevera", "descuentos en laptops",
+        "donde consigo una tablet", "compras en aliexpress", "me sale mas barato traerlo de afuera",
+        "cuanto cuesta traer un celular de amazon", "precio de una refrigeradora", "comprar un reloj samsung",
+        "ofertas de celulares", "donde encuentro una consola barata", "quiero un televisor de 55 pulgadas",
+        "donde compro {producto}", "precio de {producto}", "ofertas de {producto}",
+        "cuanto cuesta {producto} en amazon", "busco {producto} barato", "{producto} cuesta 500 aqui y 400 afuera",
+    ],
     # Anime: Kitsu y Jikan (MyAnimeList), sin API key
     "anime": [
         "de que trata naruto", "informacion del anime one piece", "cuantos episodios tiene bleach",
@@ -169,7 +214,8 @@ PLANTILLAS = {
     "saludo": [
         "hola", "buenas", "buenos dias", "buenas tardes", "buenas noches",
         "hola que tal", "hey", "que mas", "saludos", "holi",
-        "hola asistente", "buen dia", "que onda", "hola como estas",
+        "hola asistente", "buen dia", "que onda", "hola como estas", "que tal", "que tal todo",
+        "hola amigo",
     ],
     "despedida": [
         "adios", "chao", "hasta luego", "nos vemos", "gracias adios",
@@ -182,17 +228,19 @@ PLANTILLAS = {
         "para que sirves", "como te uso", "necesito ayuda",
         "que preguntas puedo hacerte", "explicame que haces",
         "cuales son tus funciones", "no se como usarte", "instrucciones",
+        "como se usa esta app", "como se usa orbi",
         # Orbi hace mas cosas: formas generales de preguntar que sabe hacer
         "en que me puedes ayudar", "que temas conoces", "que otras cosas haces",
         "que mas sabes hacer", "que tipo de preguntas respondes", "como funciona esta app",
     ],
     "otro": [
-        "cuentame un chiste", "quien gano el partido", "cuanto es dos mas dos",
+        "cuentame un chiste", "cuanto es dos mas dos", "raiz cuadrada de 81", "quien descubrio america",
+        "que significa resiliencia", "resuelve esta ecuacion",
         "recomiendame una pelicula", "que hora es", "cual es tu nombre",
         "pon musica", "traduce hola al ingles", "quien es el presidente",
         "busca restaurantes cerca", "cual es la capital de francia",
         "me gusta el futbol", "abre youtube", "escribe un poema",
-        "cuanto cuesta un iphone", "como hago arroz",
+        "como hago arroz",
     ],
 }
 
@@ -200,12 +248,41 @@ PLANTILLAS = {
 EJEMPLOS_POR_PLANTILLA = 6
 
 
+def _equipos():
+    """Nombres de equipos reales (web/datos/equipos.json), en minusculas."""
+    ruta = Path(__file__).resolve().parent.parent / "web" / "datos" / "equipos.json"
+    equipos = json.loads(ruta.read_text(encoding="utf-8"))
+    return sorted({n.lower() for e in equipos for n in (e[2], e[3]) if len(n) > 3})
+
+
+def _activos():
+    """Nombres con que se pregunta por acciones, indices y criptos (src/actualizar_bolsa.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    import actualizar_bolsa
+    return sorted({alias for a in actualizar_bolsa.ACTIVOS for alias in a[3] if len(alias) > 3})
+
+
+PRODUCTOS = [
+    "iphone 15", "laptop lenovo", "playstation 5", "audifonos sony", "televisor samsung", "zapatillas nike",
+    "tablet", "reloj inteligente", "bicicleta", "refrigeradora", "silla gamer", "camara canon", "airpods",
+    "nintendo switch", "impresora", "licuadora", "xiaomi redmi", "macbook air", "monitor de 27 pulgadas",
+    "teclado mecanico", "parlante jbl", "aspiradora", "microondas", "celular motorola", "tenis adidas",
+]
+# Otros comodines (ademas de {lugar}) y la lista con que se rellenan
+COMODINES = {"equipo": _equipos, "activo": _activos, "producto": lambda: PRODUCTOS}
+
+
 def generar():
     """Devuelve una lista de (texto, intencion) a partir de las plantillas."""
     filas = []
     for intencion, plantillas in PLANTILLAS.items():
         for plantilla in plantillas:
-            if "{lugar}" in plantilla:
+            comodin = next((c for c in COMODINES if "{" + c + "}" in plantilla), None)
+            if comodin:
+                # {equipo}, {activo} o {producto}: varios valores al azar de su lista
+                for valor in random.sample(COMODINES[comodin](), EJEMPLOS_POR_PLANTILLA):
+                    filas.append((plantilla.format(**{comodin: valor}), intencion))
+            elif "{lugar}" in plantilla:
                 # Rellena con varios lugares distintos elegidos al azar;
                 # {destino} recibe otro lugar para que la ruta no sea X a X
                 for lugar in random.sample(LUGARES, EJEMPLOS_POR_PLANTILLA):

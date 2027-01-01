@@ -71,7 +71,8 @@ function comprobar(condicion, mensaje) {
   const navegador = await chromium.launch();
   const captura = process.argv[2];
   // Ubicacion simulada con permiso concedido (para "clima aqui")
-  const pagina = await navegador.newPage({ viewport: { width: 420, height: 860 },
+  // Zona horaria fija para que las horas de los partidos no dependan de la maquina
+  const pagina = await navegador.newPage({ viewport: { width: 420, height: 860 }, timezoneId: "America/Guayaquil",
     deviceScaleFactor: captura ? 2 : 1,
     geolocation: { latitude: -0.2201234, longitude: -78.5123456 }, permissions: ["geolocation"] });
   const erroresConsola = [];
@@ -100,6 +101,29 @@ function comprobar(condicion, mensaje) {
       title: "Sousou no Frieren", title_english: "Frieren: Beyond Journey's End", year: 2023, episodes: 28,
       score: 9.29, status: "Finished Airing", synopsis: "An elf mage.", url: "https://myanimelist.net/anime/52991" }] } });
   });
+  // Deportes: ESPN responde con datos reales grabados (tests/datos/deportes_espn.json),
+  // salvo el calendario de equipos, "caido" para probar el respaldo de TheSportsDB
+  const espn = JSON.parse(fs.readFileSync(path.join(RAIZ, "tests", "datos", "deportes_espn.json"), "utf8"));
+  const cors = { "Access-Control-Allow-Origin": "*" };
+  await pagina.route(/site\.api\.espn\.com/, (ruta) => {
+    const u = ruta.request().url();
+    if (u.includes("/schedule") || u.includes("nba/standings")) return ruta.abort();
+    const clave = Object.keys(espn).find((k) => k === u || k === u + "?");
+    return clave ? ruta.fulfill({ headers: cors, json: espn[clave] }) : ruta.abort();
+  });
+  await pagina.route(/thesportsdb\.com/, (ruta) => {
+    const u = ruta.request().url();
+    if (u.includes("Liga+de+Quito")) return ruta.abort(); // caido: se usa la copia publicada
+    const json = u.includes("searchteams") ? { teams: [{ idTeam: "133739" }] }
+      : u.includes("eventslast") ? { results: [{ strHomeTeam: "Barcelona", strAwayTeam: "Real Sociedad",
+        intHomeScore: "3", intAwayScore: "0", strTimestamp: "2026-12-19T20:00:00" }] }
+      : { events: [{ strHomeTeam: "Espanyol", strAwayTeam: "Barcelona", intHomeScore: null,
+        strTimestamp: "2027-01-02T20:00:00" }] };
+    ruta.fulfill({ headers: cors, json });
+  });
+  // Criptomonedas: CoinGecko falso con un precio fijo
+  await pagina.route(/api\.coingecko\.com/, (ruta) =>
+    ruta.fulfill({ headers: cors, json: { bitcoin: { usd: 50000.5, usd_24h_change: 1.234 } } }));
   await pagina.route(/overpass/, (ruta) => {
     const u = ruta.request().url();
     pedidosOverpass.push(u);
@@ -213,6 +237,41 @@ function comprobar(condicion, mensaje) {
     comprobar(r.includes("Sousou no Frieren (Frieren: Beyond Journey's End): 2023, 28 episodios, terminado.") &&
       r.includes("9,3/10 en MyAnimeList") && r.includes("anime") && e[0].url === "https://myanimelist.net/anime/52991",
       "anime con Jikan de respaldo: " + r.split("\n")[0]);
+
+    // Deportes: respaldo de TheSportsDB (ESPN caido) y tabla real de ESPN
+    r = await preguntar("¿Cómo quedó el Barcelona?");
+    comprobar(r.includes("Barcelona 3-0 Real Sociedad, ganó Barcelona.") &&
+      r.includes("Próximo: Espanyol vs Barcelona, sáb 2 ene 15:00.") && r.includes("Fuente: TheSportsDB.") &&
+      r.includes("deportes"), "deportes con TheSportsDB de respaldo: " + r.split("\n")[1]);
+    r = await preguntar("tabla de la liga española");
+    comprobar(r.includes("1. Barcelona, 51 pts (18 PJ)") && r.includes("Fuente: ESPN."),
+      "tabla de posiciones: " + r.split("\n")[1]);
+
+    r = await preguntar("cuando juega Liga de Quito");
+    comprobar(r.includes("Liga de Quito (LigaPro Ecuador):") && r.includes("Fuente: copia de ESPN del"),
+      "partidos de un equipo con la copia si ESPN y TheSportsDB fallan: " + r.split("\n")[1]);
+
+    r = await preguntar("tabla de la NBA");
+    comprobar(r.includes("Conferencia Este:") && r.includes("Fuente: copia de ESPN del"),
+      "tabla con la copia publicada si ESPN no responde: " + r.split("\n")[1]);
+
+    // Bolsa: copia diaria publicada (datos/bolsa.json) y CoinGecko en vivo, siempre con el aviso
+    r = await preguntar("¿Cómo está la bolsa hoy?");
+    comprobar(r.includes("Índices: S&P 500") && r.includes("no es 100% certero ni asesoría financiera") &&
+      r.includes("bolsa"), "bolsa: " + r.split("\n")[1]);
+    r = await preguntar("precio del bitcoin");
+    comprobar(r.includes("Bitcoin: 50.000,50 USD (24 h: +1,23%).") && r.includes("asesoría financiera"),
+      "bitcoin en vivo: " + r.split("\n")[0]);
+
+    // Compras: comparacion sin red y enlaces a tiendas
+    r = await preguntar("El iPhone 15 cuesta 1200 aquí y 900 en Amazon con envío de 60");
+    e = await enlaces();
+    comprobar(r.includes("te ahorrarías unos 96,00 (8% menos)") && r.includes("compras") &&
+      e.some((x) => x.url === "https://www.amazon.com/s?k=iphone+15"),
+      "compras con el ahorro estimado: " + r.split("\n")[3]);
+    const paisColombia = await pagina.evaluate(async () =>
+      (await import("./compras.js")).paisDelNavegador("es-CO"));
+    comprobar(paisColombia === "colombia", "país de compras según el idioma del navegador (es-CO)");
 
     r = await preguntar("clima en Xyzlandia");
     comprobar(r.includes("No encontré"), "lugar inexistente: " + r.split("\n")[0]);

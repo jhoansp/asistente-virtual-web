@@ -1,916 +1,1312 @@
 texto,intencion
+aeropuerto mas cercano a Montevideo,vuelo
+cuota de un prestamo de 10000 al 12% a 24 meses,contabilidad
 precio con iva de 80,contabilidad
-como me visto hoy,ropa
-ranking de anime,anime
-me hace falta el paraguas,paraguas
-llevo paraguas hoy,paraguas
-nos vemos luego,despedida
-cuanto cuesta un taxi de Moscu a Australia,taxi
-como esta el clima en Guayaquil,clima_actual
-hasta luego,despedida
-como estara el tiempo el viernes en Espana,pronostico
-cuando salio dragon ball z,anime
-saco el paraguas el sabado en Seul,paraguas
-transporte publico cerca,transporte
-que preguntas puedo hacerte,ayuda
-quiero un vuelo de Francia a Australia,vuelo
-como funcionas,ayuda
-hola asistente,saludo
+precio de una refrigeradora,compras
+como funciona esta app,ayuda
+dime sobre el anime frieren,anime
+donde encuentro una consola barata,compras
+temperatura de manana en Madrid,pronostico
+subio o bajo ripple,bolsa
+como esta el dia en Australia,clima_actual
+resultado del raiders,deportes
+vuelos de Santiago a Nueva York,vuelo
+hara frio manana en Nueva York,pronostico
+buenas,saludo
+cuanto cuesta volar de Ciudad de Mexico a Dubai,vuelo
+ofertas de monitor de 27 pulgadas,compras
+temperatura en Sidney,clima_actual
+quien gano el partido del boca,deportes
+vuelo a Paris manana,vuelo
+hace falta paraguas en Quito,paraguas
+que me pongo manana en Los Angeles,ropa
+como voy en metro de Cuenca a Montevideo,transporte
+resultados de la libertadores,deportes
 depreciacion lineal de un carro de 20000 en 10 anos,contabilidad
-como estara el tiempo el viernes en Montevideo,pronostico
-dame el pronostico extendido de Francia,pronostico
-temperatura del jueves en El Cairo,pronostico
-buenas tardes,saludo
-necesito sombrilla en Francia,paraguas
-que ropa llevo para Bangkok el viernes,ropa
 quiero comprar un vuelo,vuelo
+cuanto vale berkshire hoy,bolsa
+ofertas de televisores,compras
+cuidate chao,despedida
+ruta en transporte publico hasta Nueva York,transporte
+partidos de hoy de la liga,deportes
+precio de ethereum,bolsa
+podrias decirme la temperatura en Bogota,clima_actual
+necesito un uber de Paris a Alemania,taxi
+me pongo manga corta en Los Angeles,ropa
+como esta el mercado hoy,bolsa
+que ropa me pongo,ropa
+instrucciones,ayuda
+cuando juega liga de quito,deportes
+pide un uber,taxi
+necesito paraguas en Australia,paraguas
+pronostico para Lima,pronostico
+iva en espana de 1200,contabilidad
+aeropuerto mas cercano a Chile,vuelo
+calcula la utilidad de costo 40 y venta 55,contabilidad
+llevo impermeable manana en Espana,paraguas
+que clima hace en Guayaquil,clima_actual
+me hace falta el paraguas,paraguas
+hola amigo,saludo
+me hace falta el paraguas,paraguas
+quiero viajar en avion a Peru,vuelo
+como salio el atlanta falcons ayer,deportes
+me voy,despedida
+estacion de tren cerca de mi,transporte
+que aeropuerto hay cerca de mi,vuelo
+que clima hace en Roma,clima_actual
+pronostico para Bangkok,pronostico
+cuales son tus funciones,ayuda
+vuelos baratos a Roma,vuelo
+buen dia,saludo
+transporte publico cerca,transporte
+impresora cuesta 500 aqui y 400 afuera,compras
+que preguntas puedo hacerte,ayuda
+como quedo el texas rangers,deportes
+en que puesto va el atletico,deportes
+donde compro xiaomi redmi,compras
+cuanto pago con 25% de descuento en 60,contabilidad
+que clima hace en Canada,clima_actual
+va a llover manana en Francia,pronostico
+como quedo el clasico,deportes
+taxi desde Lima al aeropuerto,taxi
+transporte publico cerca,transporte
+necesito ayuda,ayuda
+sinopsis de jujutsu kaisen,anime
+como va apple,bolsa
+cual es la temperatura actual en Francia,clima_actual
 llevo paraguas o no en Santiago,paraguas
-necesito abrigo,ropa
+taxi desde Roma al aeropuerto,taxi
+vale 500 aca y 400 en ebay me conviene,compras
+datos del anime chainsaw man,anime
+de que trata naruto,anime
+cripto hoy,bolsa
+llevo paraguas hoy en Roma,paraguas
+hara frio manana en Dubai,pronostico
+como esta el tiempo en Asuncion ahora,clima_actual
+aeropuerto mas cercano a Cuenca,vuelo
+marcador de los yankees,deportes
+esta lloviendo en Bangkok,clima_actual
+ayudame con contabilidad,contabilidad
+raiz cuadrada de 81,otro
+tabla de la liga espanola,deportes
+como hago arroz,otro
+me llevo el paraguas en Pekin,paraguas
+como me visto hoy en Dubai,ropa
+precio de tenis adidas,compras
+que tal todo,saludo
+resuelve esta ecuacion,otro
+me puedes decir el clima de Alemania,clima_actual
+como funcionas,ayuda
+calculadora de intereses,contabilidad
+que me pongo manana en Paris,ropa
+tengo que llevar impermeable en Japon,paraguas
+que hora es,otro
+a que hora juega el psg,deportes
+donde puedo comprar una laptop barata,compras
+cuanto cuesta volar de Argentina a Alemania,vuelo
+llevame en taxi hasta Asuncion,taxi
+pideme un carro a Tokio,taxi
+que onda,saludo
+hola que tal,saludo
+animes populares,anime
+hace falta sueter en Nueva York,ropa
+calcula el iva de 250,contabilidad
+hasta luego,despedida
+hasta otra,despedida
+que anime me recomiendas,anime
+quiero saber el clima en Asuncion hoy,clima_actual
+acciones de nvidia,bolsa
+que vuelos hay a Londres el viernes,vuelo
+como llego en bus a Cuenca,transporte
+que mas,saludo
+hola asistente,saludo
+hola,saludo
+cuanto cuesta un taxi de Francia a Berlin,taxi
+escribe un poema,otro
+busco refrigeradora barato,compras
+informacion del anime one piece,anime
+animes populares,anime
+cuanto es dos mas dos,otro
+como llegar a Colombia en transporte publico,transporte
+necesito sombrilla en El Cairo,paraguas
+bueno adios,despedida
+comparar precios de un celular,compras
+llevo paraguas hoy,paraguas
+taxi desde Paris al aeropuerto,taxi
+busca audifonos baratos,compras
+descuentos en laptops,compras
+comparar precios de un celular,compras
+cual es el aeropuerto de Roma,vuelo
+vuelo a Bangkok manana,vuelo
+como esta el ethereum,bolsa
+cuales son tus funciones,ayuda
+como quedo el partido de anoche,deportes
+como me visto hoy,ropa
+llevo paraguas o no en Moscu,paraguas
+marcador del partido de river,deportes
+busca restaurantes cerca,otro
+temperatura del jueves en Australia,pronostico
+de que va attack on titan,anime
+pronostico del tiempo en Madrid esta semana,pronostico
+debo llevar paraguas manana en Berlin,paraguas
+previsión del tiempo para Espana,pronostico
+quien es el presidente,otro
+que ganancia tengo si compro a 15 y vendo a 22,contabilidad
+como va la bolsa,bolsa
+hola,saludo
+de que trata naruto,anime
+va a llover manana en Alemania,pronostico
+cuanto es dos mas dos,otro
+que mas,saludo
+llevame en taxi hasta Bogota,taxi
+busca el anime spy x family,anime
+como esta el clima en Caracas,clima_actual
+como me visto hoy en Lisboa,ropa
+debo llevar chompa en Bangkok,ropa
+que me pongo manana en Australia,ropa
+como van las acciones de tesla,bolsa
+necesito paraguas,paraguas
+como se usa esta app,ayuda
+ruta en transporte publico hasta El Cairo,transporte
+donde encuentro una consola barata,compras
+va a llover el domingo en Peru,pronostico
+como va amazon,bolsa
+cuanto cobra un uber hasta Alemania,taxi
+buenos dias,saludo
+que vuelos hay desde aqui a Japon,vuelo
+cuanto vale el bitcoin,bolsa
+cuanto esta la accion de apple,bolsa
+necesito un taxi aqui,taxi
+cuota de un prestamo de 10000 al 12% a 24 meses,contabilidad
+como esta el clima en Cuenca,clima_actual
+como va a estar el tiempo en Montevideo el lunes,pronostico
+necesito abrigo en El Cairo,ropa
+hasta luego,despedida
+como salio el lazio ayer,deportes
+busco zapatillas nike barato,compras
+pasajes de avion a Colombia desde Londres,vuelo
+como estan las criptomonedas,bolsa
+que mas sabes hacer,ayuda
+me puedes decir el clima de Chile,clima_actual
+que sabes hacer,ayuda
+precio de intel,bolsa
+el sabado hara calor en Londres,pronostico
+interes simple de 1000 al 5% por 3 anos,contabilidad
+como va nflx,bolsa
+que ropa llevo para Ciudad de Mexico el viernes,ropa
+quien va primero en la nba,deportes
+debo llevar paraguas manana en Santiago,paraguas
+iva 12% de 50,contabilidad
+adios,despedida
+cotizacion de s p 500,bolsa
+busco impresora barato,compras
+cuando es el proximo partido de independiente del valle,deportes
+que bus me lleva a El Cairo,transporte
+llevo paraguas hoy,paraguas
+precio de mercado libre,bolsa
+explicame que haces,ayuda
+estaciones de metro en Lisboa,transporte
+cuando juega liga de quito,deportes
+abre youtube,otro
+como estara el clima manana en Caracas,pronostico
+como calculo el iva,contabilidad
+como quedo el clasico,deportes
+conviene invertir en ethereum,bolsa
+precio de exxonmobil,bolsa
+depreciacion de 5000 en 5 anos,contabilidad
+que tal los mercados,bolsa
+partidos de hoy de la liga,deportes
+va a llover el domingo en Colombia,pronostico
+que bus me lleva a Sidney,transporte
+como esta el clima en Barcelona,clima_actual
+cuanto esta la accion de apple,bolsa
+como esta el clima en Paris,clima_actual
+hola amigo,saludo
+ruta en transporte publico hasta Argentina,transporte
+quien gano el charlotte fc o el rival,deportes
+hola que tal,saludo
+dime el clima de Toronto,clima_actual
+hace frio en Alemania,clima_actual
+que clima habra el martes en Cuenca,pronostico
+taxi al aeropuerto,taxi
+animes populares,anime
+hay tren de El Cairo a La Paz,transporte
+vuelo a Buenos Aires manana,vuelo
+necesito un taxi aqui,taxi
+datos del anime chainsaw man,anime
+pide un uber,taxi
+hasta luego,despedida
+transporte publico cerca,transporte
+cuanto vale ethereum hoy,bolsa
+me pongo manga corta en Caracas,ropa
+como va a estar el tiempo en Berlin el lunes,pronostico
+necesito paraguas en Madrid,paraguas
+que vuelos hay desde aqui a Ecuador,vuelo
+en que lugar va el rams,deportes
+donde esta la parada de bus,transporte
+de que va attack on titan,anime
+mejores inversiones,bolsa
+podrias decirme la temperatura en Paris,clima_actual
+cuantos episodios tiene bleach,anime
+me gusta el futbol,otro
+cuantos episodios tiene bleach,anime
+me conviene comprar acciones de amazon,bolsa
+comparar precios de un celular,compras
+temperatura de manana en Chile,pronostico
+busca vuelos desde Quito hasta Australia,vuelo
+cual es la temperatura actual en Espana,clima_actual
+temperatura del jueves en Guayaquil,pronostico
+credito de 3000 al 15% a 18 meses,contabilidad
+ayuda,ayuda
+que tal los mercados,bolsa
+llama un taxi,taxi
+cuanto esta la accion de apple,bolsa
+como llego en bus a Roma,transporte
+conviene invertir en googl,bolsa
+clima Japon,clima_actual
+que clima hace en Londres,clima_actual
+donde venden zapatillas nike,compras
+necesito sombrilla en Montevideo,paraguas
+buen dia,saludo
+donde compro reloj inteligente,compras
+como quedo el clasico,deportes
+cual es la temperatura actual en Los Angeles,clima_actual
+va a llover el domingo en Canada,pronostico
+va a llover manana en Montevideo,pronostico
+paradas de bus en El Cairo,transporte
+buenas noches,saludo
+subio o bajo amazon,bolsa
+el sabado hara calor en Santiago,pronostico
+precio de aspiradora,compras
+como esta el clima en Colombia,clima_actual
+calculadora de intereses,contabilidad
+listo gracias,despedida
+necesito impermeable hoy,paraguas
+aeropuerto mas cercano a Quito,vuelo
+que me pongo manana en Barcelona,ropa
+estacion de tren cerca de mi,transporte
+hay tren de Japon a Madrid,transporte
+podrias decirme la temperatura en Londres,clima_actual
+cual es el aeropuerto de Japon,vuelo
+parlante jbl cuesta 500 aqui y 400 afuera,compras
+precio del bitcoin,bolsa
+cuanto cobra un uber hasta Berlin,taxi
+necesito paraguas en Tokio,paraguas
+cuando juega toronto fc,deportes
+cuanto cobra un uber hasta Caracas,taxi
+cual es la temperatura actual en Caracas,clima_actual
+dime el clima de Peru,clima_actual
+como esta el dia en Colombia,clima_actual
+como estara el clima manana en Espana,pronostico
+vale la pena invertir en bitcoin,bolsa
+iva en espana de 1200,contabilidad
+como va microsoft,bolsa
+quiero viajar en avion a Espana,vuelo
+pronostico del tiempo en Dubai esta semana,pronostico
+datos del anime chainsaw man,anime
+como le fue al emelec,deportes
+el iphone cuesta 1200 aqui y 900 en amazon,compras
+sera necesario el paraguas en El Cairo manana,paraguas
+necesito un taxi aqui,taxi
+comprar un reloj samsung,compras
+cuanto es el iva de 100,contabilidad
+como llegar a Bogota en transporte publico,transporte
+que tal,saludo
+partidos de la nfl,deportes
+compras en aliexpress,compras
+cuanto cotiza el etf del oro,bolsa
+que anime me recomiendas,anime
+cuantos grados tiene Lima hoy,clima_actual
+necesito ayuda,ayuda
+subio o bajo coca cola,bolsa
+que animes se estrenan ahora,anime
+precio de airpods,compras
+busca vuelos baratos,vuelo
+nos vemos,despedida
+quiero viajar en avion a Ecuador,vuelo
+adios,despedida
+clima de los proximos dias en Londres,pronostico
+temperatura del jueves en Seul,pronostico
+pronostico del tiempo en Moscu esta semana,pronostico
+precio de una refrigeradora,compras
+cuidate chao,despedida
+hace falta sueter en Buenos Aires,ropa
+cuanto cuesta una playstation 5,compras
+en cuanto esta el dogecoin,bolsa
+debo llevar chompa en Seul,ropa
+saco el paraguas el sabado en Colombia,paraguas
+como esta el tiempo en Roma ahora,clima_actual
+cuanto pago al mes por un prestamo de 5000,contabilidad
+a que hora juega el psg,deportes
+necesito paraguas en Sidney,paraguas
+nos vemos luego,despedida
+de que trata naruto,anime
+me pongo manga corta en Seul,ropa
+que clima habra el fin de semana en Los Angeles,pronostico
+margen si compro a 80 y vendo a 100,contabilidad
+traduce hola al ingles,otro
+temperatura en Japon,clima_actual
+hace frio en Italia,clima_actual
+como esta el tiempo en Japon ahora,clima_actual
+me conviene comprar en amazon,compras
+donde venden zapatillas nike,compras
+eso es todo,despedida
+quiero un didi,taxi
+llevo chaqueta a Paris,ropa
+como esta el ethereum,bolsa
+cuanto gano si invierto 2000 al 6% por 5 anos,contabilidad
+como estan las criptomonedas,bolsa
+como me visto hoy en Londres,ropa
+saludos,saludo
+en que lugar va el stuttgart,deportes
+proximo partido de once caldas,deportes
+pasajes de avion a Pekin desde Bangkok,vuelo
+hace calor en Toronto ahorita,clima_actual
+cuanto cuesta traer un celular de amazon,compras
+necesito abrigo en Guayaquil,ropa
+saca el 15 por ciento de 300,contabilidad
+tienda donde comprar una nevera,compras
+que vuelos hay a Tokio el viernes,vuelo
+cual es la mejor accion para invertir,bolsa
+como esta el ethereum,bolsa
+debo llevar chompa en Montevideo,ropa
+quien es el presidente,otro
+como estara el clima manana en Lima,pronostico
+en que invertir,bolsa
+lloverá pasado manana en Argentina,pronostico
+pasajes de avion a Sidney desde Roma,vuelo
+partidos de la nfl,deportes
+pronostico para Sidney,pronostico
+busca vuelos baratos,vuelo
+quien gano el necaxa o el rival,deportes
+que tiempo hace ahora mismo en Peru,clima_actual
+top anime,anime
+clima de los proximos dias en Caracas,pronostico
+uber al aeropuerto,taxi
+quien gano el partido,deportes
+que acciones bajaron hoy,bolsa
+que mas,saludo
+me gusta el futbol,otro
+muchas gracias chao,despedida
+el nasdaq subio o bajo,bolsa
+tabla de posiciones de la premier,deportes
+paradas de bus en Quito,transporte
+que ropa llevo para Australia el viernes,ropa
+cual es el aeropuerto de Lisboa,vuelo
+quiero saber el clima en Los Angeles hoy,clima_actual
+en que invertir,bolsa
+llevo paraguas o no en Londres,paraguas
+hace falta sueter en Bangkok,ropa
+explicame que haces,ayuda
+uber al aeropuerto,taxi
+resultados de futbol,deportes
+pon musica,otro
+cuanto cotiza el etf del oro,bolsa
+precio con iva de 80,contabilidad
+mejores animes de la historia,anime
+que ropa me pongo en Ecuador,ropa
+donde compro zapatillas nike,compras
+quien descubrio america,otro
+necesito paraguas en Paris,paraguas
+gracias adios,despedida
+necesito sombrilla en Francia,paraguas
+vuelos de Alemania a Moscu,vuelo
+vuelos de Tokio a Espana,vuelo
+llama un taxi,taxi
+resuelve esta ecuacion,otro
+acciones de nvidia,bolsa
+ruta en transporte publico hasta Lima,transporte
+quien va primero en la nba,deportes
+cuantos grados hay en Quito,clima_actual
+llevo impermeable manana en Canada,paraguas
+quien descubrio america,otro
+recomiendame un anime,anime
+como estara el tiempo el viernes en Berlin,pronostico
+cuando juega tigres uanl,deportes
+llevo impermeable manana en Argentina,paraguas
+conviene invertir en amzn,bolsa
+cuales son tus funciones,ayuda
+saco el paraguas el sabado en Caracas,paraguas
+precio de teclado mecanico,compras
+pronostico del tiempo en Australia esta semana,pronostico
+cuantos grados hay en Canada,clima_actual
+como le fue al emelec,deportes
+como funciona esta app,ayuda
+llevame en taxi hasta Quito,taxi
+pronostico para Moscu,pronostico
+sera necesario el paraguas en Italia manana,paraguas
+que acciones subieron hoy,bolsa
+compras en aliexpress,compras
+hace sol en Chile,clima_actual
+informacion del anime one piece,anime
+como le fue a los angeles chargers anoche,deportes
+mejores animes de la historia,anime
+quiero un vuelo de Francia a Australia,vuelo
+precio de una refrigeradora,compras
+que animes se estrenan ahora,anime
+calcula la utilidad de costo 40 y venta 55,contabilidad
+lloverá pasado manana en Australia,pronostico
+como te uso,ayuda
+cuentame un chiste,otro
+esta lloviendo en Roma,clima_actual
+quiero un vuelo de Tokio a Alemania,vuelo
+cuanto vale solana hoy,bolsa
+como esta la bolsa hoy,bolsa
+que bus me lleva a Santiago,transporte
+aeropuerto mas cercano,vuelo
+recomiendame un anime,anime
+me conviene comprar en amazon,compras
+precio de nike,bolsa
+taxi al aeropuerto,taxi
+donde esta la parada de bus,transporte
+me sale mas barato traerlo de afuera,compras
+hola como estas,saludo
 que otras cosas haces,ayuda
+ofertas de televisor samsung,compras
+estaciones de metro en Roma,transporte
+cuanto es el 20% de 150,contabilidad
+puntuacion de kimetsu no yaiba,anime
+cuantos grados tiene Bogota hoy,clima_actual
+tengo que llevar impermeable en Bangkok,paraguas
+quiero un uber para ir a Australia,taxi
+como me visto hoy,ropa
+me conviene comprar acciones de amazon,bolsa
+interes compuesto de 5000 al 8% por 10 anos,contabilidad
+va a llover manana en Chile,pronostico
+hace falta paraguas en Francia,paraguas
+quitale el iva a 345,contabilidad
+que clima habra el fin de semana en Lima,pronostico
+saca el 15 por ciento de 300,contabilidad
+marcador de los yankees,deportes
+quiero saber el clima en Canada hoy,clima_actual
+necesito impermeable hoy,paraguas
+buenas tardes,saludo
+ultimo partido del manchester united,deportes
+llevo paraguas o no en La Paz,paraguas
+saco el paraguas el sabado en Seul,paraguas
+de que va attack on titan,anime
+hay tren de Ecuador a Los Angeles,transporte
+como esta el tiempo en Dubai ahora,clima_actual
+ofertas de reloj inteligente,compras
+paradas de bus cerca,transporte
+precio del bitcoin,bolsa
+me conviene comprar en amazon,compras
+como va a estar el tiempo en Toronto el lunes,pronostico
+hola que tal,saludo
+puntuacion de kimetsu no yaiba,anime
+necesito paraguas,paraguas
+cuantos grados hay en Seul,clima_actual
+en que lugar va el warriors,deportes
+holi,saludo
+vuelos baratos a Barcelona,vuelo
+como le fue a bills anoche,deportes
+cuantas temporadas tiene haikyuu,anime
+como estara el tiempo el viernes en Asuncion,pronostico
+abre youtube,otro
+hace falta paraguas en Berlin,paraguas
+como llegar a Montevideo en transporte publico,transporte
+cual es la mejor accion para invertir,bolsa
+necesito abrigo en Lima,ropa
+cuanto es el 20% de 150,contabilidad
+como te uso,ayuda
+cuanto cobra un uber hasta Moscu,taxi
+vuelos baratos a Berlin,vuelo
+ayuda,ayuda
+busca vuelos desde El Cairo hasta Ecuador,vuelo
+proximo partido del barcelona,deportes
+recomiendame una pelicula,otro
+no se como usarte,ayuda
+esta lloviendo en Nueva York,clima_actual
+como quedo el partido de anoche,deportes
+lloverá pasado manana en Asuncion,pronostico
+esta lloviendo en Santiago,clima_actual
+dame el pronostico extendido de Francia,pronostico
+cotizacion de apple,bolsa
+cual es el aeropuerto de Ecuador,vuelo
+que preguntas puedo hacerte,ayuda
+rendimiento de microsoft,bolsa
+cuanto cotiza el etf del oro,bolsa
+pide un taxi a Bogota,taxi
+ahorro 500 al 4% anual durante 24 meses,contabilidad
+donde consigo una tablet,compras
+cuanto cuesta un taxi de Tokio a Barcelona,taxi
+subio o bajo exxon,bolsa
+pon musica,otro
+hara frio manana en Asuncion,pronostico
+que aeropuerto hay cerca de mi,vuelo
+cuanto cuesta un taxi de Moscu a Australia,taxi
+necesito abrigo en Japon,ropa
+como quedo el psv eindhoven,deportes
+donde encuentro una consola barata,compras
+calculadora de intereses,contabilidad
+quien gano el partido del boca,deportes
+que ropa llevo para Moscu el viernes,ropa
+calcula el iva de 250,contabilidad
+en que me puedes ayudar,ayuda
+animes de esta temporada,anime
+cuanto cuesta un iphone,compras
+hasta la vista,despedida
+hace sol en Francia,clima_actual
 llevo paraguas hoy,paraguas
 ruta en transporte publico hasta Madrid,transporte
-pasajes de avion a Pekin desde Bangkok,vuelo
-saco el paraguas el sabado en Lisboa,paraguas
-buenas noches,saludo
+vale 500 aca y 400 en ebay me conviene,compras
+escribe un poema,otro
+quiero un didi,taxi
 recomiendame una pelicula,otro
-tengo que llevar impermeable en Moscu,paraguas
-cuantos grados tiene Canada hoy,clima_actual
-pide un taxi a Canada,taxi
-llevo paraguas o no en Quito,paraguas
-paradas de bus cerca,transporte
-que clima habra el fin de semana en Alemania,pronostico
-como me visto hoy,ropa
-buen dia,saludo
-vuelo a Paris manana,vuelo
-quitale el iva a 345,contabilidad
-cual es tu nombre,otro
-de que va attack on titan,anime
-llevo paraguas o no en Londres,paraguas
-cuantas temporadas tiene haikyuu,anime
-mejores animes de la historia,anime
-cual es la temperatura actual en Los Angeles,clima_actual
-que clima hace en Buenos Aires,clima_actual
-cuando salio dragon ball z,anime
-datos del anime chainsaw man,anime
-traduce hola al ingles,otro
-iva en espana de 1200,contabilidad
-quiero viajar en avion a Canada,vuelo
-interes compuesto de 5000 al 8% por 10 anos,contabilidad
-cuantos grados tiene Australia hoy,clima_actual
-pide un taxi a Francia,taxi
-va a llover el domingo en Peru,pronostico
-que clima hace en Paris,clima_actual
-estacion de tren cerca de mi,transporte
-cuanto cobra un uber hasta Moscu,taxi
-que ropa me pongo en Dubai,ropa
-dame el pronostico extendido de Italia,pronostico
-cuantos grados hay en Canada,clima_actual
-que ropa me pongo,ropa
-debo llevar paraguas manana en Sidney,paraguas
-el sabado hara calor en Londres,pronostico
-que bus me lleva a Santiago,transporte
-quiero un vuelo de Los Angeles a Londres,vuelo
-hasta luego,despedida
-precio con iva de 80,contabilidad
-cual es el aeropuerto de Ecuador,vuelo
-ruta en transporte publico hasta Bangkok,transporte
-quiero saber el clima en Alemania hoy,clima_actual
-precio con iva de 80,contabilidad
-holi,saludo
-me pongo manga corta en Seul,ropa
-hipoteca de 80000 al 9% a 20 anos,contabilidad
-pasajes de avion a Guayaquil desde Dubai,vuelo
-que bus me lleva a El Cairo,transporte
-metro mas cercano,transporte
-hola como estas,saludo
-pronostico del tiempo en Australia esta semana,pronostico
-hara frio manana en Chile,pronostico
-quiero un uber para ir a Berlin,taxi
-el sabado hara calor en Santiago,pronostico
 buenos dias,saludo
-me hace falta el paraguas,paraguas
-vuelos baratos a Roma,vuelo
-busca restaurantes cerca,otro
-cual es la temperatura actual en Lisboa,clima_actual
-me gusta el futbol,otro
-cuentame un chiste,otro
-como hago arroz,otro
-que clima hace en Canada,clima_actual
-como llego en bus a Ecuador,transporte
-el sabado hara calor en Barcelona,pronostico
-quiero viajar en avion a Espana,vuelo
-llevo chaqueta a Chile,ropa
-quien es el presidente,otro
-llevo paraguas o no en La Paz,paraguas
-clima de los proximos dias en Japon,pronostico
-que vuelos hay desde aqui a Santiago,vuelo
-llevo chaqueta a Los Angeles,ropa
-que vuelos hay desde aqui a Ecuador,vuelo
-como esta el tiempo en Asuncion ahora,clima_actual
-temperatura en Santiago,clima_actual
-debo llevar chompa en Toronto,ropa
-quiero un vuelo de Japon a Madrid,vuelo
-que tiempo hace ahora mismo en Guayaquil,clima_actual
-me puedes decir el clima de Alemania,clima_actual
-paradas de bus cerca,transporte
-como esta el tiempo en Paris ahora,clima_actual
-como debo vestirme en Londres manana,ropa
-pasajes de avion a Ciudad de Mexico desde Francia,vuelo
-ranking de anime,anime
-pronostico del tiempo en Chile esta semana,pronostico
-necesito abrigo,ropa
-hipoteca de 80000 al 9% a 20 anos,contabilidad
-esta lloviendo en Paris,clima_actual
-ayuda,ayuda
-que mas sabes hacer,ayuda
-saludos,saludo
-como estara el clima manana en Santiago,pronostico
-como llego en bus a Cuenca,transporte
-como esta el clima en Cuenca,clima_actual
-gracias adios,despedida
-va a llover el domingo en Colombia,pronostico
-cuanto cobra un uber hasta Caracas,taxi
-necesito paraguas en Madrid,paraguas
-cuanto es el iva de 100,contabilidad
-como me visto hoy en Roma,ropa
-debo llevar chompa en Asuncion,ropa
-llama un taxi,taxi
-cuantos grados hay en Roma,clima_actual
-clima de los proximos dias en Buenos Aires,pronostico
-que me pongo manana en Paris,ropa
+que significa resiliencia,otro
+resumen de la bolsa de valores,bolsa
 vuelo a Roma manana,vuelo
-me hace falta el paraguas,paraguas
-que clima habra el fin de semana en Toronto,pronostico
-cual es tu nombre,otro
-temperatura de manana en Barcelona,pronostico
-interes compuesto de 5000 al 8% por 10 anos,contabilidad
-pronostico del tiempo en Dubai esta semana,pronostico
-que temas conoces,ayuda
-bueno adios,despedida
-que clima habra el martes en Japon,pronostico
-ahorro 500 al 4% anual durante 24 meses,contabilidad
-llevo paraguas hoy en Bogota,paraguas
-cuantos grados tiene Cuenca hoy,clima_actual
-cuantas temporadas tiene haikyuu,anime
-cuanto gano si invierto 2000 al 6% por 5 anos,contabilidad
-estaciones de metro en Montevideo,transporte
-paradas de bus en Quito,transporte
-de que trata naruto,anime
-pide un taxi a Toronto,taxi
-que ropa me pongo en Espana,ropa
-me puedes decir el clima de Chile,clima_actual
-que clima habra el martes en La Paz,pronostico
-debo llevar chompa en Chile,ropa
-hola,saludo
-cuales son tus funciones,ayuda
-taxi desde Paris al aeropuerto,taxi
-clima Montevideo,clima_actual
-necesito un taxi aqui,taxi
-tengo que llevar impermeable en Bangkok,paraguas
-ruta en transporte publico hasta Lima,transporte
-cuentame un chiste,otro
-quiero saber el clima en Canada hoy,clima_actual
-como voy en metro de Berlin a Espana,transporte
-cuantos grados tiene Paris hoy,clima_actual
-como esta el clima en Colombia,clima_actual
-que vuelos hay a Tokio el viernes,vuelo
-hace calor en Pekin ahorita,clima_actual
-busca vuelos baratos,vuelo
-previsión del tiempo para Santiago,pronostico
-cuanto pago con 25% de descuento en 60,contabilidad
-que sabes hacer,ayuda
-instrucciones,ayuda
-llevo impermeable manana en Bangkok,paraguas
-hace falta paraguas en Francia,paraguas
-necesito abrigo en Los Angeles,ropa
-como me visto hoy en Londres,ropa
-que bus me lleva a Seul,transporte
-listo gracias,despedida
-holi,saludo
-necesito paraguas en Australia,paraguas
-dime sobre el anime frieren,anime
-me gusta el futbol,otro
-hola como estas,saludo
-que bus me lleva a Ecuador,transporte
-cual es tu nombre,otro
-quiero comprar un vuelo,vuelo
-cuanto cuesta un taxi de Francia a Berlin,taxi
-cuidate chao,despedida
-dime el clima de Peru,clima_actual
-hace falta sueter en Bangkok,ropa
-cuanto cobra un uber hasta Alemania,taxi
-taxi desde Bogota al aeropuerto,taxi
-hace falta sueter en Berlin,ropa
-estrenos de anime,anime
-que me pongo manana en Barcelona,ropa
-temperatura del jueves en Ciudad de Mexico,pronostico
-que clima hace en Londres,clima_actual
-estaciones de metro en Peru,transporte
-que hora es,otro
-quiero viajar en avion a El Cairo,vuelo
-estaciones de metro en Lisboa,transporte
-paradas de bus en Espana,transporte
-recomiendame un anime,anime
-iva 12% de 50,contabilidad
-llevo paraguas hoy,paraguas
-para que sirves,ayuda
-bueno adios,despedida
-que ropa llevo para Moscu el viernes,ropa
-como voy en metro de Espana a Pekin,transporte
-esta lloviendo en Los Angeles,clima_actual
-temperatura del jueves en Australia,pronostico
-hace sol en Francia,clima_actual
-cuanto pago al mes por un prestamo de 5000,contabilidad
-como llegar a Bogota en transporte publico,transporte
-credito de 3000 al 15% a 18 meses,contabilidad
-informacion del anime one piece,anime
-top anime,anime
-taxi al aeropuerto,taxi
-busca vuelos desde El Cairo hasta Ecuador,vuelo
-escribe un poema,otro
-saco el paraguas el sabado en Londres,paraguas
-que sabes hacer,ayuda
-cuanto pago con 25% de descuento en 60,contabilidad
-sinopsis de jujutsu kaisen,anime
-buenas noches,saludo
-que aeropuerto hay cerca de mi,vuelo
-pasajes de avion a Sidney desde Roma,vuelo
-me llevo el paraguas en Seul,paraguas
-eso es todo,despedida
-hara frio manana en Lisboa,pronostico
-hasta otra,despedida
-mejores animes de la historia,anime
-hace sol en Caracas,clima_actual
-ruta en transporte publico hasta El Cairo,transporte
-vuelo a Tokio manana,vuelo
-paradas de bus en El Cairo,transporte
-pide un taxi a Peru,taxi
-de que trata naruto,anime
-busca el anime spy x family,anime
-llevo paraguas hoy en Sidney,paraguas
-que ropa me pongo,ropa
-puntuacion de kimetsu no yaiba,anime
-escribe un poema,otro
-como voy en metro de Cuenca a Montevideo,transporte
-me voy,despedida
-adios,despedida
-dime el clima de Australia,clima_actual
-animes populares,anime
-margen si compro a 80 y vendo a 100,contabilidad
-hara frio manana en Dubai,pronostico
-me gusta el futbol,otro
-abre youtube,otro
-temperatura del jueves en Londres,pronostico
-el sabado hara calor en Sidney,pronostico
-traduce hola al ingles,otro
-como estara el tiempo el viernes en Dubai,pronostico
-como estara el tiempo el viernes en Seul,pronostico
-que tiempo hace ahora mismo en Pekin,clima_actual
-como debo vestirme en Madrid manana,ropa
-que mas sabes hacer,ayuda
-mejores animes de la historia,anime
-temperatura en Los Angeles,clima_actual
-debo llevar chompa en Seul,ropa
-sera necesario el paraguas en Londres manana,paraguas
-estaciones de metro en Roma,transporte
-previsión del tiempo para Berlin,pronostico
-pon musica,otro
-pideme un carro a Bangkok,taxi
-estacion de tren cerca de mi,transporte
-que bus pasa por aqui,transporte
-cuanto cuesta volar de Ciudad de Mexico a Dubai,vuelo
-iva en espana de 1200,contabilidad
-dame el pronostico extendido de Santiago,pronostico
-podrias decirme la temperatura en Buenos Aires,clima_actual
-hace falta paraguas en Berlin,paraguas
-busca vuelos desde Australia hasta Moscu,vuelo
-descuento del 30% en 90,contabilidad
-necesito abrigo en Japon,ropa
-que clima habra el martes en Espana,pronostico
-como me visto hoy en Dubai,ropa
-necesito un uber de Espana a Dubai,taxi
-cuanto cuesta un taxi de Santiago a Ciudad de Mexico,taxi
-muchas gracias chao,despedida
-pide un uber,taxi
-ayuda,ayuda
-temperatura en Caracas,clima_actual
-nos vemos luego,despedida
-me llevo el paraguas en Pekin,paraguas
-animes de esta temporada,anime
-quien gano el partido,otro
-saludos,saludo
-va a llover el domingo en Canada,pronostico
-quiero viajar en avion a Ecuador,vuelo
-buenas tardes,saludo
-cuanto es dos mas dos,otro
-aeropuerto mas cercano a Chile,vuelo
-como calculo el iva,contabilidad
-buenas,saludo
-debo llevar paraguas manana en Alemania,paraguas
-que hora es,otro
-explicame que haces,ayuda
-dame el pronostico extendido de Bogota,pronostico
-cuanto cuesta un taxi de Barcelona a Berlin,taxi
-hace falta paraguas en Madrid,paraguas
-que ropa me pongo en Berlin,ropa
-me pongo el impermeable,paraguas
-muchas gracias chao,despedida
-saco el paraguas el sabado en Caracas,paraguas
-me puedes decir el clima de Argentina,clima_actual
-informacion del anime one piece,anime
-que tiempo hace ahora mismo en Argentina,clima_actual
-que bus pasa por aqui,transporte
-hace sol en Bogota,clima_actual
-hay tren de Colombia a Bangkok,transporte
-como estara el clima manana en Caracas,pronostico
-como esta el dia en Australia,clima_actual
-quien gano el partido,otro
-pronostico del tiempo en Madrid esta semana,pronostico
-metro mas cercano,transporte
-cual es la capital de francia,otro
-quitale el iva a 345,contabilidad
-como calculo el iva,contabilidad
-es bueno el anime death note,anime
-buenas,saludo
-bye,despedida
-hola que tal,saludo
-ruta en transporte publico hasta Argentina,transporte
-vuelos de Alemania a Moscu,vuelo
-hace sol en Canada,clima_actual
-que puedes hacer,ayuda
-va a llover manana en Ecuador,pronostico
-chao,despedida
-quiero un uber para ir a Lisboa,taxi
-que vuelos hay a Londres el viernes,vuelo
-buenos dias,saludo
-top anime,anime
-calcula el iva de 250,contabilidad
-escribe un poema,otro
-hace falta sueter en Nueva York,ropa
-pronostico del tiempo en Montevideo esta semana,pronostico
-clima Moscu,clima_actual
-depreciacion de 5000 en 5 anos,contabilidad
-hace calor en Cuenca ahorita,clima_actual
-va a llover el domingo en Lima,pronostico
-como voy en metro de Bangkok a Toronto,transporte
-cuanto cobra un uber hasta Berlin,taxi
-como voy en metro de Pekin a Quito,transporte
-hasta otra,despedida
-como esta el clima en Paris,clima_actual
-quiero un vuelo de Tokio a Alemania,vuelo
-cual es el aeropuerto de Roma,vuelo
-para que sirves,ayuda
-necesito paraguas en Sidney,paraguas
-que ropa llevo para Australia el viernes,ropa
-temperatura del jueves en Seul,pronostico
-animes populares,anime
-saludos,saludo
-en que me puedes ayudar,ayuda
-como va a estar el tiempo en Toronto el lunes,pronostico
-hace frio en Chile,clima_actual
-que mas,saludo
-hasta pronto,despedida
-debo llevar paraguas manana en Cuenca,paraguas
-ahorro 500 al 4% anual durante 24 meses,contabilidad
-chao,despedida
-que preguntas puedo hacerte,ayuda
-va a llover el domingo en Berlin,pronostico
-como debo vestirme en Guayaquil manana,ropa
-margen si compro a 80 y vendo a 100,contabilidad
-cuanto es el 20% de 150,contabilidad
-no se como usarte,ayuda
-como llego en bus a Ciudad de Mexico,transporte
-necesito paraguas,paraguas
-credito de 3000 al 15% a 18 meses,contabilidad
-cuantos grados hay en Quito,clima_actual
-hace sol en Chile,clima_actual
-cual es el aeropuerto de Barcelona,vuelo
-gracias adios,despedida
-saco el paraguas el sabado en Colombia,paraguas
-quiero viajar en avion a Londres,vuelo
-que bus me lleva a Pekin,transporte
-dame el pronostico extendido de Barcelona,pronostico
-saca el 15 por ciento de 300,contabilidad
-como estara el clima manana en Quito,pronostico
-hasta manana,despedida
-interes compuesto de 5000 al 8% por 10 anos,contabilidad
-calcula el iva de 250,contabilidad
-cuanto es dos mas dos,otro
-clima de los proximos dias en Cuenca,pronostico
-cuantos grados tiene Lima hoy,clima_actual
-cuota de un prestamo de 10000 al 12% a 24 meses,contabilidad
-cual es la temperatura actual en Nueva York,clima_actual
-nos vemos,despedida
-el sabado hara calor en Australia,pronostico
-muchas gracias chao,despedida
-temperatura en Japon,clima_actual
-como va a estar el tiempo en Pekin el lunes,pronostico
-cuanto gano si invierto 2000 al 6% por 5 anos,contabilidad
-llevo paraguas o no en Paris,paraguas
-cuanto gano si invierto 2000 al 6% por 5 anos,contabilidad
-que me pongo manana en La Paz,ropa
-donde esta la parada de bus,transporte
-paradas de bus en Tokio,transporte
-lloverá pasado manana en Argentina,pronostico
-clima Toronto,clima_actual
-paradas de bus en Caracas,transporte
-previsión del tiempo para Buenos Aires,pronostico
-pide un uber,taxi
-sera necesario el paraguas en Bangkok manana,paraguas
-metro mas cercano,transporte
-como funciona esta app,ayuda
-que vuelos hay desde aqui a Francia,vuelo
-interes simple de 1000 al 5% por 3 anos,contabilidad
-que vuelos hay desde aqui a Quito,vuelo
-necesito abrigo en Barcelona,ropa
-tengo que llevar impermeable en Japon,paraguas
-que mas,saludo
-me pongo manga corta en Caracas,ropa
-hola asistente,saludo
-quiero un uber para ir a Bogota,taxi
-hace frio en Italia,clima_actual
-pideme un carro a Toronto,taxi
-sinopsis de jujutsu kaisen,anime
-buenas,saludo
-cual es la capital de francia,otro
-llevame en taxi hasta Espana,taxi
-uber al aeropuerto,taxi
-iva 12% de 50,contabilidad
-hace calor en Lima ahorita,clima_actual
-que me pongo manana en Los Angeles,ropa
-me pongo el impermeable,paraguas
-calculadora de intereses,contabilidad
-dame el pronostico extendido de Chile,pronostico
-vuelos de Buenos Aires a Los Angeles,vuelo
-como va a estar el tiempo en Berlin el lunes,pronostico
-como estara el tiempo el viernes en Asuncion,pronostico
-hasta la vista,despedida
-que temas conoces,ayuda
-como te uso,ayuda
-necesito paraguas en Tokio,paraguas
-que clima habra el martes en Chile,pronostico
-donde esta la parada de bus,transporte
-que onda,saludo
-cuanto cuesta volar de Ecuador a Londres,vuelo
-buenos dias,saludo
-iva 12% de 50,contabilidad
-cuales son tus funciones,ayuda
-en que me puedes ayudar,ayuda
-como esta el dia en Colombia,clima_actual
-esta lloviendo en Nueva York,clima_actual
-busca restaurantes cerca,otro
-taxi desde Canada al aeropuerto,taxi
-me pongo el impermeable,paraguas
-como esta el dia en Ciudad de Mexico,clima_actual
-pide un taxi a Bogota,taxi
-me voy,despedida
-que clima hace en Roma,clima_actual
-taxi al aeropuerto,taxi
-hara frio manana en Tokio,pronostico
-necesito ayuda,ayuda
-abre youtube,otro
-necesito abrigo,ropa
-temperatura de manana en Madrid,pronostico
-buenas noches,saludo
-que animes se estrenan ahora,anime
-que clima habra el fin de semana en Quito,pronostico
-como me visto hoy,ropa
-calcula la utilidad de costo 40 y venta 55,contabilidad
-uber al aeropuerto,taxi
-cuanto es dos mas dos,otro
-de que trata naruto,anime
-como esta el tiempo en Dubai ahora,clima_actual
-necesito impermeable hoy,paraguas
-que sabes hacer,ayuda
-hace falta sueter en Buenos Aires,ropa
-necesito abrigo en Guayaquil,ropa
-llevo chaqueta a Italia,ropa
-que mas sabes hacer,ayuda
-quien es el presidente,otro
-necesito impermeable hoy,paraguas
-explicame que haces,ayuda
-llevo paraguas hoy en Colombia,paraguas
-vuelo a Buenos Aires manana,vuelo
-pronostico para Sidney,pronostico
-que mas,saludo
-temperatura de manana en Lima,pronostico
-interes simple de 1000 al 5% por 3 anos,contabilidad
-clima Paris,clima_actual
-como estara el tiempo el viernes en Berlin,pronostico
-llevo impermeable manana en Espana,paraguas
-aeropuerto mas cercano,vuelo
-que anime me recomiendas,anime
-clima Japon,clima_actual
-transporte publico cerca,transporte
-pronostico para Moscu,pronostico
-listo gracias,despedida
-cuanto pago con 25% de descuento en 60,contabilidad
-que tiempo hace ahora mismo en Quito,clima_actual
-va a llover manana en Barcelona,pronostico
-sera necesario el paraguas en Ecuador manana,paraguas
-que ropa me pongo en Canada,ropa
-112 con iva incluido,contabilidad
-hey,saludo
-llevo chaqueta a Paris,ropa
-hasta pronto,despedida
-dime el clima de La Paz,clima_actual
-aeropuerto mas cercano,vuelo
-quiero un vuelo de Guayaquil a Caracas,vuelo
-pon musica,otro
-es bueno el anime death note,anime
-me pongo manga corta en Berlin,ropa
-quiero saber el clima en Asuncion hoy,clima_actual
-calcula la utilidad de costo 40 y venta 55,contabilidad
-cuanto cuesta volar de Chile a Pekin,vuelo
-podrias decirme la temperatura en Paris,clima_actual
-busca vuelos baratos,vuelo
-me puedes decir el clima de Madrid,clima_actual
-hace sol en Peru,clima_actual
-cuota de un prestamo de 10000 al 12% a 24 meses,contabilidad
-cuantos grados hay en Chile,clima_actual
-pideme un carro a Colombia,taxi
-como va a estar el tiempo en Barcelona el lunes,pronostico
-hasta otra,despedida
-bye,despedida
-estaciones de metro en Espana,transporte
-que aeropuerto hay cerca de mi,vuelo
-llevo chaqueta a Peru,ropa
-podrias decirme la temperatura en Londres,clima_actual
-buen dia,saludo
-vuelo a Bangkok manana,vuelo
-nos vemos,despedida
-hace falta sueter en Barcelona,ropa
-aeropuerto mas cercano a Montevideo,vuelo
-hace falta paraguas en Quito,paraguas
-cuanto es el iva de 100,contabilidad
-hay tren de Roma a Francia,transporte
-llevo paraguas hoy en Toronto,paraguas
-holi,saludo
-que preguntas puedo hacerte,ayuda
-quiero comprar un vuelo,vuelo
-que bus me lleva a Sidney,transporte
-hey,saludo
-como me visto hoy en Lisboa,ropa
-que puedes hacer,ayuda
-bye,despedida
-ayuda,ayuda
-hola asistente,saludo
-112 con iva incluido,contabilidad
-cuantos grados hay en Buenos Aires,clima_actual
-descuento del 30% en 90,contabilidad
-cual es la capital de francia,otro
-instrucciones,ayuda
-gracias adios,despedida
-depreciacion lineal de un carro de 20000 en 10 anos,contabilidad
-necesito un taxi aqui,taxi
-recomiendame una pelicula,otro
-que aeropuerto hay cerca de mi,vuelo
-vuelo a Berlin manana,vuelo
-cuanto cobra un uber hasta Guayaquil,taxi
-hipoteca de 80000 al 9% a 20 anos,contabilidad
-esta lloviendo en Santiago,clima_actual
-quiero un uber para ir a Australia,taxi
-que me pongo manana en Bogota,ropa
-ruta en transporte publico hasta Nueva York,transporte
-cuanto cuesta un iphone,otro
-puntuacion de kimetsu no yaiba,anime
-como llego en bus a Roma,transporte
-llevame en taxi hasta Ciudad de Mexico,taxi
-va a llover manana en Francia,pronostico
-como voy en metro de Caracas a Argentina,transporte
-vuelos de Francia a Bogota,vuelo
-cuanto cuesta un taxi de Lima a Santiago,taxi
-cuanto cobra un uber hasta Pekin,taxi
-quiero saber el clima en Los Angeles hoy,clima_actual
-pronostico para Australia,pronostico
-que tipo de preguntas respondes,ayuda
-que vuelos hay desde aqui a Japon,vuelo
-quien gano el partido,otro
-dime el clima de Berlin,clima_actual
-que temas conoces,ayuda
-dime sobre el anime frieren,anime
-como esta el tiempo en Quito ahora,clima_actual
-que ropa llevo para Ciudad de Mexico el viernes,ropa
-necesito sombrilla en Los Angeles,paraguas
-vuelos de Santiago a Nueva York,vuelo
-que tipo de preguntas respondes,ayuda
-como funcionas,ayuda
-cual es la temperatura actual en Espana,clima_actual
-va a llover manana en Alemania,pronostico
-previsión del tiempo para Espana,pronostico
-explicame que haces,ayuda
-ayudame con contabilidad,contabilidad
-que clima habra el fin de semana en Lima,pronostico
-lloverá pasado manana en Australia,pronostico
-llevo impermeable manana en Argentina,paraguas
-que clima hace en Guayaquil,clima_actual
-clima de los proximos dias en Francia,pronostico
-no se como usarte,ayuda
-me llevo el paraguas en Tokio,paraguas
-llevo paraguas hoy en Chile,paraguas
-saca el 15 por ciento de 300,contabilidad
-necesito paraguas en Bangkok,paraguas
-estacion de tren cerca de mi,transporte
-necesito ayuda,ayuda
-necesito paraguas en Paris,paraguas
-cuanto es el iva de 100,contabilidad
-como estara el clima manana en Lima,pronostico
-tengo que llevar impermeable en Alemania,paraguas
-como debo vestirme en Cuenca manana,ropa
-dime el clima de Bangkok,clima_actual
-temperatura en Australia,clima_actual
-interes simple de 1000 al 5% por 3 anos,contabilidad
-llevo paraguas hoy en Roma,paraguas
-me puedes decir el clima de Barcelona,clima_actual
-top anime,anime
-pronostico del tiempo en Moscu esta semana,pronostico
-hola que tal,saludo
-llevo impermeable manana en Canada,paraguas
-instrucciones,ayuda
-quiero saber el clima en Moscu hoy,clima_actual
-que onda,saludo
-como llegar a El Cairo en transporte publico,transporte
-busca vuelos desde Peru hasta La Paz,vuelo
-que ganancia tengo si compro a 15 y vendo a 22,contabilidad
-vuelos de Cuenca a Argentina,vuelo
-necesito sombrilla en Madrid,paraguas
-necesito un uber de Paris a Alemania,taxi
-como funcionas,ayuda
-debo llevar paraguas manana en Berlin,paraguas
-de que va attack on titan,anime
-esta lloviendo en Roma,clima_actual
-necesito impermeable hoy,paraguas
-cual es el aeropuerto de Japon,vuelo
-cuanto pago al mes por un prestamo de 5000,contabilidad
-cuanto cuesta un iphone,otro
-podrias decirme la temperatura en Guayaquil,clima_actual
-aeropuerto mas cercano a Roma,vuelo
-que otras cosas haces,ayuda
-nos vemos,despedida
-que vuelos hay desde aqui a Lisboa,vuelo
-como llegar a Colombia en transporte publico,transporte
-cuanto cuesta volar de Argentina a Alemania,vuelo
-llevame en taxi hasta Bogota,taxi
-quiero viajar en avion a Peru,vuelo
-temperatura de manana en La Paz,pronostico
-hay tren de Ecuador a Los Angeles,transporte
-necesito ayuda,ayuda
-buenas tardes,saludo
-pronostico para Bangkok,pronostico
-uber al aeropuerto,taxi
-necesito abrigo en El Cairo,ropa
-hace frio en Asuncion,clima_actual
-hace calor en Australia ahorita,clima_actual
-temperatura de manana en Chile,pronostico
-pronostico para Lima,pronostico
-cual es el aeropuerto de Argentina,vuelo
-cuantos episodios tiene bleach,anime
-chao,despedida
-taxi desde La Paz al aeropuerto,taxi
-ayudame con contabilidad,contabilidad
-quiero saber el clima en Bogota hoy,clima_actual
-cuantos episodios tiene bleach,anime
-debo llevar paraguas manana en Moscu,paraguas
-hasta manana,despedida
-me pongo manga corta en Roma,ropa
-transporte publico cerca,transporte
-hasta manana,despedida
-cual es la temperatura actual en Caracas,clima_actual
-pideme un carro a Tokio,taxi
-busca restaurantes cerca,otro
-va a llover manana en Montevideo,pronostico
-cuanto cuesta volar de Roma a Lisboa,vuelo
-me voy,despedida
-hola como estas,saludo
-cuanto es el 20% de 150,contabilidad
-llevo paraguas o no en Moscu,paraguas
-busca vuelos desde Santiago hasta Dubai,vuelo
-llevame en taxi hasta Asuncion,taxi
-como estara el clima manana en Espana,pronostico
-hay tren de El Cairo a La Paz,transporte
-necesito paraguas,paraguas
-como esta el tiempo en Japon ahora,clima_actual
-que vuelos hay a Japon el viernes,vuelo
-datos del anime chainsaw man,anime
-cuantas temporadas tiene haikyuu,anime
-que bus pasa por aqui,transporte
-que vuelos hay a Ecuador el viernes,vuelo
-no se como usarte,ayuda
-recomiendame un anime,anime
-hace falta paraguas en Cuenca,paraguas
-lloverá pasado manana en Colombia,pronostico
-como esta el dia en Italia,clima_actual
-taxi desde Lima al aeropuerto,taxi
-pronostico para El Cairo,pronostico
-en que me puedes ayudar,ayuda
-datos del anime chainsaw man,anime
-llama un taxi,taxi
-sera necesario el paraguas en El Cairo manana,paraguas
-hara frio manana en Nueva York,pronostico
-llevo impermeable manana en Buenos Aires,paraguas
-como llego en bus a Argentina,transporte
-bueno adios,despedida
-busca vuelos desde Quito hasta Australia,vuelo
-como llegar a Alemania en transporte publico,transporte
-que clima habra el fin de semana en Los Angeles,pronostico
-temperatura del jueves en Guayaquil,pronostico
-hasta la vista,despedida
-aeropuerto mas cercano a Cuenca,vuelo
-me pongo manga corta en Los Angeles,ropa
-buen dia,saludo
-para que sirves,ayuda
-que clima habra el fin de semana en Asuncion,pronostico
-busca vuelos desde Seul hasta Los Angeles,vuelo
-como hago arroz,otro
-esta lloviendo en Bangkok,clima_actual
-necesito un uber de Londres a Toronto,taxi
-llevo chaqueta a El Cairo,ropa
-hace frio en Londres,clima_actual
-informacion del anime one piece,anime
-que ganancia tengo si compro a 15 y vendo a 22,contabilidad
-podrias decirme la temperatura en Bogota,clima_actual
-que ganancia tengo si compro a 15 y vendo a 22,contabilidad
-temperatura de manana en Lisboa,pronostico
-que animes se estrenan ahora,anime
-cuanto cuesta un iphone,otro
-animes de esta temporada,anime
-hasta luego,despedida
-depreciacion de 5000 en 5 anos,contabilidad
-que clima habra el martes en Nueva York,pronostico
-calculadora de intereses,contabilidad
-debo llevar paraguas manana en Santiago,paraguas
-quiero un vuelo de Santiago a El Cairo,vuelo
-cuota de un prestamo de 10000 al 12% a 24 meses,contabilidad
-me llevo el paraguas en Italia,paraguas
-que ropa me pongo en Asuncion,ropa
-quiero un didi,taxi
-ahorro 500 al 4% anual durante 24 meses,contabilidad
-dime el clima de Toronto,clima_actual
-ranking de anime,anime
-nos vemos luego,despedida
-como esta el clima en Caracas,clima_actual
-llevo impermeable manana en Montevideo,paraguas
-que vuelos hay a Nueva York el viernes,vuelo
-es bueno el anime death note,anime
-temperatura en Sidney,clima_actual
-que onda,saludo
-que anime me recomiendas,anime
-como me visto hoy en Australia,ropa
-quitale el iva a 345,contabilidad
-cuidate chao,despedida
-quien es el presidente,otro
-que hora es,otro
-necesito sombrilla en El Cairo,paraguas
-va a llover manana en Chile,pronostico
-llama un taxi,taxi
-vuelos baratos a Seul,vuelo
-el sabado hara calor en Espana,pronostico
-necesito abrigo en Lima,ropa
-que tipo de preguntas respondes,ayuda
-saco el paraguas el sabado en Australia,paraguas
-animes populares,anime
-aeropuerto mas cercano,vuelo
-como calculo el iva,contabilidad
-que puedes hacer,ayuda
-como hago arroz,otro
-abre youtube,otro
-necesito un uber de Buenos Aires a Bangkok,taxi
-como esta el dia en Santiago,clima_actual
-como va a estar el tiempo en Montevideo el lunes,pronostico
-paradas de bus cerca,transporte
-animes de esta temporada,anime
-como te uso,ayuda
-taxi desde Roma al aeropuerto,taxi
-como esta el clima en Barcelona,clima_actual
-dime sobre el anime frieren,anime
-sera necesario el paraguas en Bogota manana,paraguas
-quiero un uber para ir a Bangkok,taxi
-sera necesario el paraguas en Italia manana,paraguas
-calculadora de intereses,contabilidad
-quiero un uber para ir a Paris,taxi
-me llevo el paraguas en Buenos Aires,paraguas
-lloverá pasado manana en Asuncion,pronostico
-cuanto es el 20% de 150,contabilidad
-quiero un didi,taxi
-tengo que llevar impermeable en Barcelona,paraguas
-estrenos de anime,anime
-depreciacion de 5000 en 5 anos,contabilidad
-vuelos baratos a Sidney,vuelo
-credito de 3000 al 15% a 18 meses,contabilidad
-que tiempo hace ahora mismo en Alemania,clima_actual
-previsión del tiempo para La Paz,pronostico
-previsión del tiempo para Montevideo,pronostico
-va a llover el domingo en Australia,pronostico
-que animes se estrenan ahora,anime
-calcula el iva de 250,contabilidad
-aeropuerto mas cercano a Quito,vuelo
-paradas de bus en Canada,transporte
-tengo que llevar impermeable en Pekin,paraguas
-lloverá pasado manana en Caracas,pronostico
-busca vuelos baratos,vuelo
-cuanto cuesta volar de Bangkok a Caracas,vuelo
-vuelos de Tokio a Espana,vuelo
-como me visto hoy en Bogota,ropa
-clima Nueva York,clima_actual
-que ropa llevo para Lima el viernes,ropa
-hace calor en Toronto ahorita,clima_actual
-cual es la temperatura actual en Francia,clima_actual
-que me pongo manana en Australia,ropa
-busca el anime spy x family,anime
-hara frio manana en Asuncion,pronostico
-necesito un uber de El Cairo a Tokio,taxi
-como funciona esta app,ayuda
-hola,saludo
-ayudame con contabilidad,contabilidad
-eso es todo,despedida
-podrias decirme la temperatura en Seul,clima_actual
-pide un taxi a Buenos Aires,taxi
-me puedes decir el clima de Moscu,clima_actual
-adios,despedida
-hace falta paraguas en Moscu,paraguas
-que ropa me pongo en Ecuador,ropa
-estrenos de anime,anime
-calcula la utilidad de costo 40 y venta 55,contabilidad
-necesito sombrilla en Montevideo,paraguas
-cuantos grados hay en Seul,clima_actual
-cuanto pago al mes por un prestamo de 5000,contabilidad
-hace frio en Alemania,clima_actual
-como llegar a Montevideo en transporte publico,transporte
-taxi al aeropuerto,taxi
-eso es todo,despedida
-hola que tal,saludo
-margen si compro a 80 y vendo a 100,contabilidad
-debo llevar chompa en Bangkok,ropa
-pasajes de avion a Colombia desde Los Angeles,vuelo
-hay tren de Lisboa a Londres,transporte
-recomiendame un anime,anime
-me pongo manga corta en El Cairo,ropa
-que tiempo hace ahora mismo en Peru,clima_actual
-cuantos episodios tiene bleach,anime
-que vuelos hay a Espana el viernes,vuelo
-busca el anime spy x family,anime
-depreciacion lineal de un carro de 20000 en 10 anos,contabilidad
-hace falta sueter en Francia,ropa
-necesito paraguas,paraguas
-hasta la vista,despedida
-pideme un carro a Buenos Aires,taxi
-como esta el dia en Tokio,clima_actual
-como va a estar el tiempo en Londres el lunes,pronostico
-puntuacion de kimetsu no yaiba,anime
-cual es el aeropuerto de Lisboa,vuelo
-lloverá pasado manana en Lima,pronostico
-hey,saludo
-como esta el tiempo en Roma ahora,clima_actual
-llevame en taxi hasta El Cairo,taxi
-estaciones de metro en Dubai,transporte
-cuentame un chiste,otro
-necesito un uber de Caracas a Chile,taxi
-como funciona esta app,ayuda
-cuantos grados tiene Bogota hoy,clima_actual
+en que puesto va el atletico,deportes
+ultimo partido del manchester united,deportes
+partidos de hoy de la liga,deportes
+resultados de la champions,deportes
 como debo vestirme en Australia manana,ropa
-descuento del 30% en 90,contabilidad
-como llego en bus a Dubai,transporte
-como estara el clima manana en Chile,pronostico
-hace frio en Canada,clima_actual
-quiero un didi,taxi
-clima de los proximos dias en Caracas,pronostico
-de que va attack on titan,anime
-cuales son tus funciones,ayuda
-cuidate chao,despedida
-cuando salio dragon ball z,anime
-vuelos baratos a Japon,vuelo
-vuelos baratos a Barcelona,vuelo
-como te uso,ayuda
-hola,saludo
-pideme un carro a Roma,taxi
-adios,despedida
-debo llevar chompa en Montevideo,ropa
-hace calor en Paris ahorita,clima_actual
-aeropuerto mas cercano a Tokio,vuelo
-listo gracias,despedida
-recomiendame una pelicula,otro
-me llevo el paraguas en Colombia,paraguas
-vuelos baratos a Berlin,vuelo
-112 con iva incluido,contabilidad
-necesito sombrilla en Ciudad de Mexico,paraguas
-que anime me recomiendas,anime
-que clima habra el martes en Cuenca,pronostico
-traduce hola al ingles,otro
-que ropa llevo para Montevideo el viernes,ropa
-llevame en taxi hasta Quito,taxi
-pasajes de avion a Colombia desde Londres,vuelo
-como llegar a Roma en transporte publico,transporte
-hasta pronto,despedida
-donde esta la parada de bus,transporte
-como debo vestirme en Bogota manana,ropa
-que ropa me pongo,ropa
-pide un uber,taxi
-hay tren de Japon a Madrid,transporte
-cuanto cuesta un taxi de Tokio a Barcelona,taxi
-clima de los proximos dias en Londres,pronostico
-pon musica,otro
-necesito un taxi aqui,taxi
-sinopsis de jujutsu kaisen,anime
-iva en espana de 1200,contabilidad
+depreciacion lineal de un carro de 20000 en 10 anos,contabilidad
+cuanto es el 20% de 150,contabilidad
+que ropa me pongo en Dubai,ropa
+que clima habra el martes en Japon,pronostico
+calcula el iva de 250,contabilidad
 saca el 15 por ciento de 300,contabilidad
+pideme un carro a Roma,taxi
+como llegar a Roma en transporte publico,transporte
+escribe un poema,otro
+hipoteca de 80000 al 9% a 20 anos,contabilidad
+en que lugar va el pistons,deportes
+como va el mercado,bolsa
+como va el s&p 500,bolsa
+como va la liga ecuatoriana,deportes
+cuanto cuesta una playstation 5,compras
+temperatura del jueves en Ciudad de Mexico,pronostico
+como me visto hoy en Bogota,ropa
+hace frio en Canada,clima_actual
+depreciacion de 5000 en 5 anos,contabilidad
+depreciacion de 5000 en 5 anos,contabilidad
+temperatura de manana en La Paz,pronostico
+que anime me recomiendas,anime
+cuanto cobra un uber hasta Guayaquil,taxi
+precio de sp500,bolsa
+cuentame un chiste,otro
 que otras cosas haces,ayuda
+busco macbook air barato,compras
+vale la pena invertir en bitcoin,bolsa
+hace calor en Cuenca ahorita,clima_actual
+que clima habra el fin de semana en Quito,pronostico
+como debo vestirme en Bogota manana,ropa
+cuantos grados tiene Australia hoy,clima_actual
+como va la liga ecuatoriana,deportes
+cuanto cuesta microondas en amazon,compras
+en cuanto esta el dogecoin,bolsa
+quiero un vuelo de Los Angeles a Londres,vuelo
+hipoteca de 80000 al 9% a 20 anos,contabilidad
+instrucciones,ayuda
+quiero un televisor de 55 pulgadas,compras
+cuanto vale el bitcoin,bolsa
+el iphone cuesta 1200 aqui y 900 en amazon,compras
+pideme un carro a Bangkok,taxi
+quiero viajar en avion a Londres,vuelo
+temperatura en Los Angeles,clima_actual
+lider de la bundesliga,deportes
+como va nike,bolsa
+como quedo el san francisco giants,deportes
+refrigeradora cuesta 500 aqui y 400 afuera,compras
+estaciones de metro en Dubai,transporte
+resumen de la bolsa de valores,bolsa
+dime sobre el anime frieren,anime
+como van las acciones de tesla,bolsa
+hace sol en Peru,clima_actual
+como estara el tiempo el viernes en Espana,pronostico
+que vuelos hay desde aqui a Santiago,vuelo
+cuando es el proximo partido de independiente del valle,deportes
+tengo que llevar impermeable en Barcelona,paraguas
+quiero un vuelo de Japon a Madrid,vuelo
+que clima hace en Buenos Aires,clima_actual
+vale 500 aca y 400 en ebay me conviene,compras
+como me visto hoy en Roma,ropa
+lloverá pasado manana en Lima,pronostico
+tengo que llevar impermeable en Moscu,paraguas
+quitale el iva a 345,contabilidad
+como voy en metro de Berlin a Espana,transporte
+busca restaurantes cerca,otro
+hay tren de Roma a Francia,transporte
+me gusta el futbol,otro
+como llego en bus a Ciudad de Mexico,transporte
+buenas noches,saludo
+quiero saber el clima en Bogota hoy,clima_actual
+quiero un uber para ir a Lisboa,taxi
+que vuelos hay desde aqui a Lisboa,vuelo
+abre youtube,otro
+dime el clima de Australia,clima_actual
+que onda,saludo
+donde compro monitor de 27 pulgadas,compras
+clasificacion de la serie a,deportes
+que ropa me pongo en Canada,ropa
+cuanto cuesta bicicleta en amazon,compras
+como se usa esta app,ayuda
+resultados de futbol,deportes
+que preguntas puedo hacerte,ayuda
+metro mas cercano,transporte
+como esta la bolsa hoy,bolsa
+busco aspiradora barato,compras
+busco playstation 5 barato,compras
+donde compro nintendo switch,compras
+que tiempo hace ahora mismo en Pekin,clima_actual
+bye,despedida
+cuanto pago al mes por un prestamo de 5000,contabilidad
+cuando salio dragon ball z,anime
+ultimo partido del manchester united,deportes
+es bueno el anime death note,anime
+cuidate chao,despedida
+cual es la mejor accion para invertir,bolsa
+hace frio en Chile,clima_actual
+cuando juega magic,deportes
+cotizacion de binance coin,bolsa
+como debo vestirme en Londres manana,ropa
+que tal,saludo
+debo llevar chompa en Chile,ropa
+que temas conoces,ayuda
+hace falta paraguas en Madrid,paraguas
+cuanto cuesta volar de Bangkok a Caracas,vuelo
+como le fue a tampa bay rays anoche,deportes
+a cuanto esta el bitcoin hoy,bolsa
+hola asistente,saludo
+cuanto cuesta volar de Ecuador a Londres,vuelo
+resultados de futbol,deportes
+precio de un iphone 15,compras
+clima Moscu,clima_actual
+me voy,despedida
+cual es la temperatura actual en Lisboa,clima_actual
+subio o bajo alphabet,bolsa
+que acciones bajaron hoy,bolsa
+debo llevar paraguas manana en Sidney,paraguas
+me puedes decir el clima de Barcelona,clima_actual
+busca audifonos baratos,compras
+holi,saludo
+como voy en metro de Caracas a Argentina,transporte
+como va el s&p 500,bolsa
+llevo impermeable manana en Buenos Aires,paraguas
+dame el pronostico extendido de Santiago,pronostico
+hace sol en Caracas,clima_actual
+quien gano el santa fe o el rival,deportes
+como estara el clima manana en Santiago,pronostico
+ruta en transporte publico hasta Bangkok,transporte
+que acciones bajaron hoy,bolsa
+raiz cuadrada de 81,otro
+cuanto cuesta volar de Roma a Lisboa,vuelo
+llama un taxi,taxi
+como calculo el iva,contabilidad
+en cuanto esta el dogecoin,bolsa
+saco el paraguas el sabado en Australia,paraguas
+temperatura de manana en Barcelona,pronostico
+precio de ethereum,bolsa
+temperatura del jueves en El Cairo,pronostico
+holi,saludo
+que vuelos hay desde aqui a Francia,vuelo
+paradas de bus en Tokio,transporte
+como llego en bus a Dubai,transporte
+vuelos baratos a Sidney,vuelo
+que tipo de preguntas respondes,ayuda
+wall street hoy,bolsa
+necesito un uber de Londres a Toronto,taxi
+precio con iva de 80,contabilidad
+que tal,saludo
+busca vuelos desde Peru hasta La Paz,vuelo
+subio o bajo exxonmobil,bolsa
+acciones de coca cola,bolsa
+resultado del deportivo cuenca,deportes
+necesito sombrilla en Ciudad de Mexico,paraguas
+hay tren de Lisboa a Londres,transporte
+me llevo el paraguas en Colombia,paraguas
+que tal los mercados,bolsa
+que ropa me pongo en Espana,ropa
+credito de 3000 al 15% a 18 meses,contabilidad
+necesito un uber de El Cairo a Tokio,taxi
+necesito sombrilla en Los Angeles,paraguas
+quien gano el partido del boca,deportes
+busca vuelos desde Seul hasta Los Angeles,vuelo
+muchas gracias chao,despedida
+cual es la capital de francia,otro
+quiero comprar una bicicleta,compras
+hara frio manana en Lisboa,pronostico
+tienda donde comprar una nevera,compras
+partidos de la nfl,deportes
+va a llover el domingo en Lima,pronostico
+dame el pronostico extendido de Chile,pronostico
+como va a estar el tiempo en Pekin el lunes,pronostico
+hasta la vista,despedida
+interes simple de 1000 al 5% por 3 anos,contabilidad
+saludos,saludo
+quiero comprar una bicicleta,compras
+como debo vestirme en Madrid manana,ropa
+tabla de la liga espanola,deportes
+wall street hoy,bolsa
+ofertas de celulares,compras
+como llegar a Alemania en transporte publico,transporte
+que sabes hacer,ayuda
+hasta manana,despedida
+bye,despedida
+instrucciones,ayuda
+como va a estar el tiempo en Londres el lunes,pronostico
+donde compro televisor samsung,compras
+hace falta paraguas en Cuenca,paraguas
+que clima habra el martes en Espana,pronostico
+pide un uber,taxi
+hace falta sueter en Berlin,ropa
+llevo paraguas hoy en Colombia,paraguas
+que otras cosas haces,ayuda
+animes de esta temporada,anime
+que mas sabes hacer,ayuda
+temperatura en Santiago,clima_actual
+descuentos en laptops,compras
+que bus me lleva a Pekin,transporte
+aeropuerto mas cercano,vuelo
+quien gano el athletics o el rival,deportes
+me sale mas barato traerlo de afuera,compras
+me puedes decir el clima de Madrid,clima_actual
+ofertas de licuadora,compras
+como va la liga ecuatoriana,deportes
+como va el s&p 500,bolsa
+gano el bayern,deportes
+resultados de la champions,deportes
+hola amigo,saludo
+cuentame un chiste,otro
+cuanto es dos mas dos,otro
+pasajes de avion a Guayaquil desde Dubai,vuelo
+cuanto cuesta traer un celular de amazon,compras
+como le fue a hornets anoche,deportes
+mejores inversiones,bolsa
+lider de la bundesliga,deportes
+interes simple de 1000 al 5% por 3 anos,contabilidad
+comprar un reloj samsung,compras
+quiero viajar en avion a Canada,vuelo
+tabla de posiciones de la premier,deportes
+a que hora juega el psg,deportes
+como va dow jones,bolsa
+ofertas de televisores,compras
+necesito abrigo,ropa
+lloverá pasado manana en Colombia,pronostico
+tabla de posiciones de la premier,deportes
+iva 12% de 50,contabilidad
+que tiempo hace ahora mismo en Guayaquil,clima_actual
+donde compro un iphone,compras
+clima de los proximos dias en Japon,pronostico
+hola como estas,saludo
+bye,despedida
+que tal todo,saludo
+saludos,saludo
+cuanto cuesta parlante jbl en amazon,compras
+vuelos baratos a Japon,vuelo
+ofertas de celular motorola,compras
+que bus pasa por aqui,transporte
+podrias decirme la temperatura en Buenos Aires,clima_actual
+me pongo manga corta en Berlin,ropa
+que puedes hacer,ayuda
+como debo vestirme en Guayaquil manana,ropa
+como quedo el barcelona,deportes
+buen dia,saludo
+top anime,anime
+interes compuesto de 5000 al 8% por 10 anos,contabilidad
+cuando salio dragon ball z,anime
+hace falta sueter en Francia,ropa
+como va la bolsa,bolsa
+cual es el aeropuerto de Argentina,vuelo
+quiero viajar en avion a El Cairo,vuelo
+me pongo el impermeable,paraguas
+cuanto cuesta volar de Chile a Pekin,vuelo
+busca vuelos desde Australia hasta Moscu,vuelo
+dame el pronostico extendido de Italia,pronostico
+credito de 3000 al 15% a 18 meses,contabilidad
+estaciones de metro en Espana,transporte
+cuanto cuesta un iphone,compras
+pide un taxi a Francia,taxi
+pon musica,otro
+ranking de anime,anime
+quien es el presidente,otro
+hace frio en Londres,clima_actual
+previsión del tiempo para Buenos Aires,pronostico
+como quedo el barcelona,deportes
+que bus me lleva a Ecuador,transporte
+hace sol en Canada,clima_actual
+cuando es el proximo partido de independiente del valle,deportes
+que ropa me pongo,ropa
+que acciones subieron hoy,bolsa
+monitor de 27 pulgadas cuesta 500 aqui y 400 afuera,compras
+cuanto cuesta un taxi de Barcelona a Berlin,taxi
+que onda,saludo
+top anime,anime
+eso es todo,despedida
+nos vemos,despedida
+ahorro 500 al 4% anual durante 24 meses,contabilidad
+que ropa llevo para Montevideo el viernes,ropa
+que clima habra el martes en Chile,pronostico
+cuando juega liga de quito,deportes
+112 con iva incluido,contabilidad
+que acciones subieron hoy,bolsa
+cuanto cuesta un taxi de Santiago a Ciudad de Mexico,taxi
+hace calor en Pekin ahorita,clima_actual
+resultado del frosinone,deportes
+busca restaurantes cerca,otro
+hasta pronto,despedida
+iva 12% de 50,contabilidad
+quiero un uber para ir a Berlin,taxi
+vuelos baratos a Seul,vuelo
+ranking de anime,anime
+cuanto pago con 25% de descuento en 60,contabilidad
+hipoteca de 80000 al 9% a 20 anos,contabilidad
+explicame que haces,ayuda
+cotizacion de mcdonald,bolsa
+conviene invertir en jpmorgan,bolsa
+sinopsis de jujutsu kaisen,anime
+donde venden zapatillas nike,compras
+busca vuelos desde Santiago hasta Dubai,vuelo
+clima Paris,clima_actual
+hace frio en Asuncion,clima_actual
+que mas sabes hacer,ayuda
+quiero un uber para ir a Paris,taxi
+precio de un iphone 15,compras
+como esta el dia en Santiago,clima_actual
+que bus me lleva a Seul,transporte
+quiero un vuelo de Santiago a El Cairo,vuelo
+clima Nueva York,clima_actual
+cual es la capital de francia,otro
+llevo impermeable manana en Montevideo,paraguas
+bueno adios,despedida
+necesito abrigo en Barcelona,ropa
+calcula la utilidad de costo 40 y venta 55,contabilidad
+necesito un uber de Buenos Aires a Bangkok,taxi
+necesito ayuda,ayuda
+cuantos grados hay en Roma,clima_actual
+necesito un uber de Caracas a Chile,taxi
+que tipo de preguntas respondes,ayuda
+debo llevar chompa en Asuncion,ropa
+que ganancia tengo si compro a 15 y vendo a 22,contabilidad
+que ropa llevo para Bangkok el viernes,ropa
+estrenos de anime,anime
+ayudame con contabilidad,contabilidad
+quien gano el partido,deportes
+cuanto es el iva de 100,contabilidad
+marcador del partido de river,deportes
+animes de esta temporada,anime
+iva en espana de 1200,contabilidad
+cuanto vale pfizer hoy,bolsa
+cuanto es el iva de 100,contabilidad
+en que lugar va el lille,deportes
+taxi desde La Paz al aeropuerto,taxi
+uber al aeropuerto,taxi
+que ganancia tengo si compro a 15 y vendo a 22,contabilidad
+como esta la bolsa hoy,bolsa
+va a llover el domingo en Berlin,pronostico
+como esta el dia en Italia,clima_actual
+no se como usarte,ayuda
+proximo partido de alianza fc,deportes
+proximo partido de cleveland guardians,deportes
+como va a estar el tiempo en Barcelona el lunes,pronostico
+cuanto gano si invierto 2000 al 6% por 5 anos,contabilidad
+previsión del tiempo para Santiago,pronostico
+como funcionas,ayuda
+sera necesario el paraguas en Bangkok manana,paraguas
+lloverá pasado manana en Caracas,pronostico
+adios,despedida
+necesito sombrilla en Madrid,paraguas
+clima de los proximos dias en Francia,pronostico
+como esta el mercado de valores,bolsa
+como quedo el barcelona,deportes
+precio de ethereum,bolsa
+como quedo el colorado,deportes
+quien descubrio america,otro
+eso es todo,despedida
+como va la bolsa,bolsa
+que hora es,otro
+conviene invertir en google,bolsa
+chao,despedida
+cuanto cuesta iphone 15 en amazon,compras
+ayudame con contabilidad,contabilidad
+hola,saludo
+que tiempo hace ahora mismo en Argentina,clima_actual
+hara frio manana en Chile,pronostico
+a cuanto esta el bitcoin hoy,bolsa
+como debo vestirme en Cuenca manana,ropa
+debo llevar paraguas manana en Moscu,paraguas
+hace falta sueter en Barcelona,ropa
+busca el anime spy x family,anime
+llevo chaqueta a Chile,ropa
+precio de s p 500,bolsa
+que vuelos hay a Nueva York el viernes,vuelo
+que hora es,otro
+como se usa orbi,ayuda
+vuelo a Tokio manana,vuelo
+hey,saludo
+donde consigo una tablet,compras
+tengo que llevar impermeable en Alemania,paraguas
+va a llover manana en Barcelona,pronostico
+cripto hoy,bolsa
+pide un taxi a Peru,taxi
+me puedes decir el clima de Argentina,clima_actual
+vuelos de Francia a Bogota,vuelo
+ofertas de televisores,compras
+quien va primero en la nba,deportes
+como te uso,ayuda
+traduce hola al ingles,otro
+cuando salio dragon ball z,anime
+es bueno el anime death note,anime
+previsión del tiempo para Berlin,pronostico
+que ropa llevo para Lima el viernes,ropa
+temperatura en Australia,clima_actual
+que tipo de preguntas respondes,ayuda
+pronostico para El Cairo,pronostico
+quiero un televisor de 55 pulgadas,compras
+que vuelos hay desde aqui a Quito,vuelo
+como calculo el iva,contabilidad
+como quedo el partido de anoche,deportes
+cual es el aeropuerto de Barcelona,vuelo
+112 con iva incluido,contabilidad
+quiero comprar un vuelo,vuelo
+estrenos de anime,anime
+llevo chaqueta a Peru,ropa
+compras en aliexpress,compras
+que tiempo hace ahora mismo en Quito,clima_actual
+busca audifonos baratos,compras
+quiero un uber para ir a Bangkok,taxi
+temperatura en Caracas,clima_actual
+pide un taxi a Toronto,taxi
+hasta manana,despedida
+para que sirves,ayuda
+como esta el mercado hoy,bolsa
+que vuelos hay a Ecuador el viernes,vuelo
+como esta el dia en Ciudad de Mexico,clima_actual
+quiero un vuelo de Guayaquil a Caracas,vuelo
+mejores inversiones,bolsa
+resultados de la champions,deportes
+me conviene comprar acciones de amazon,bolsa
+que puedes hacer,ayuda
+como hago arroz,otro
+mejores animes de la historia,anime
+estrenos de anime,anime
+paradas de bus en Caracas,transporte
+cual es tu nombre,otro
+que clima habra el fin de semana en Toronto,pronostico
+previsión del tiempo para La Paz,pronostico
+traduce hola al ingles,otro
+como salio el napoli ayer,deportes
+quiero un didi,taxi
+como funcionas,ayuda
+busca el anime spy x family,anime
+me pongo manga corta en Roma,ropa
+hasta pronto,despedida
+sera necesario el paraguas en Bogota manana,paraguas
+proximo partido de red bull new york,deportes
+muchas gracias chao,despedida
+como le fue a new york yankees anoche,deportes
+llevo paraguas hoy en Bogota,paraguas
+descuentos en laptops,compras
+que me pongo manana en Bogota,ropa
+temperatura del jueves en Londres,pronostico
+como esta el clima en Guayaquil,clima_actual
+clima Toronto,clima_actual
+interes compuesto de 5000 al 8% por 10 anos,contabilidad
+que vuelos hay a Japon el viernes,vuelo
+gracias adios,despedida
+hace calor en Australia ahorita,clima_actual
+llevo chaqueta a Los Angeles,ropa
+hasta manana,despedida
+estaciones de metro en Peru,transporte
+listo gracias,despedida
+cuanto pago con 25% de descuento en 60,contabilidad
+cuanto cuesta impresora en amazon,compras
+buenos dias,saludo
+es bueno el anime death note,anime
+va a llover manana en Ecuador,pronostico
+puntuacion de kimetsu no yaiba,anime
+que ropa me pongo,ropa
+pronostico para Australia,pronostico
+como voy en metro de Bangkok a Toronto,transporte
+en que lugar va el brighton & hove albion,deportes
+llevo paraguas hoy en Toronto,paraguas
+dime sobre el anime frieren,anime
+el nasdaq subio o bajo,bolsa
+cuanto vale jpmorgan hoy,bolsa
+quiero un televisor de 55 pulgadas,compras
+vale la pena invertir en bitcoin,bolsa
+cotizacion de sp500,bolsa
+como llegar a El Cairo en transporte publico,transporte
+dame el pronostico extendido de Barcelona,pronostico
+podrias decirme la temperatura en Guayaquil,clima_actual
+que animes se estrenan ahora,anime
+llevo chaqueta a Italia,ropa
+chao,despedida
+hara frio manana en Tokio,pronostico
+resultado del real madrid,deportes
+depreciacion lineal de un carro de 20000 en 10 anos,contabilidad
+resultado del universitario,deportes
+debo llevar chompa en Toronto,ropa
+marcador del partido de river,deportes
+hey,saludo
+rendimiento de microsoft,bolsa
+quien gano el sc paderborn 07 o el rival,deportes
+buenas noches,saludo
+hasta la vista,despedida
+quiero saber el clima en Moscu hoy,clima_actual
+me pongo el impermeable,paraguas
+temperatura de manana en Lima,pronostico
+acciones de nvidia,bolsa
+que ropa me pongo en Asuncion,ropa
+vuelos de Cuenca a Argentina,vuelo
+como esta el tiempo en Paris ahora,clima_actual
+gano el bayern,deportes
+como van los lakers,deportes
+recomiendame una pelicula,otro
+paradas de bus cerca,transporte
+vuelos de Buenos Aires a Los Angeles,vuelo
+clima Montevideo,clima_actual
+hay tren de Colombia a Bangkok,transporte
+dime el clima de Berlin,clima_actual
+resumen de la bolsa de valores,bolsa
+llevame en taxi hasta Espana,taxi
+que bus pasa por aqui,transporte
+como funciona esta app,ayuda
+hasta otra,despedida
+gano el bayern,deportes
+hola asistente,saludo
+cuanto cuesta un taxi de Lima a Santiago,taxi
+ofertas de celulares,compras
+que sabes hacer,ayuda
+que aeropuerto hay cerca de mi,vuelo
+cuantos episodios tiene bleach,anime
+necesito paraguas en Bangkok,paraguas
+clasificacion de la serie a,deportes
+margen si compro a 80 y vendo a 100,contabilidad
+quitale el iva a 345,contabilidad
+cuantos grados tiene Paris hoy,clima_actual
+cripto hoy,bolsa
+lider de la bundesliga,deportes
+como estan las criptomonedas,bolsa
+nos vemos luego,despedida
+tabla de la liga espanola,deportes
+pronostico del tiempo en Chile esta semana,pronostico
+hasta pronto,despedida
+como salio el remo ayer,deportes
+que clima habra el martes en La Paz,pronostico
+como esta el mercado hoy,bolsa
+como estara el tiempo el viernes en Dubai,pronostico
+previsión del tiempo para Montevideo,pronostico
+como estara el tiempo el viernes en Seul,pronostico
+que clima habra el fin de semana en Alemania,pronostico
+donde consigo una tablet,compras
+necesito abrigo en Los Angeles,ropa
+quien gano el colts o el rival,deportes
+como voy en metro de Espana a Pekin,transporte
+que temas conoces,ayuda
+acciones de coca cola,bolsa
+margen si compro a 80 y vendo a 100,contabilidad
+que clima habra el martes en Nueva York,pronostico
+dow jones hoy,bolsa
+como van las acciones de tesla,bolsa
+donde puedo comprar una laptop barata,compras
+como van los lakers,deportes
+el nasdaq subio o bajo,bolsa
+llevame en taxi hasta El Cairo,taxi
+donde compro un iphone,compras
+como va el mercado,bolsa
+quiero comprar un vuelo,vuelo
+me llevo el paraguas en Seul,paraguas
+hasta otra,despedida
+como va el mercado,bolsa
+informacion del anime one piece,anime
+para que sirves,ayuda
+descuento del 30% en 90,contabilidad
+cuantas temporadas tiene haikyuu,anime
+como se usa orbi,ayuda
+resultado del real madrid,deportes
+metro mas cercano,transporte
+sera necesario el paraguas en Londres manana,paraguas
+que clima habra el fin de semana en Asuncion,pronostico
+que me pongo manana en La Paz,ropa
+quien gano el partido,deportes
+dame el pronostico extendido de Bogota,pronostico
+clima de los proximos dias en Buenos Aires,pronostico
+como se usa orbi,ayuda
+precio de playstation 5,compras
+como se usa esta app,ayuda
+acciones de coca cola,bolsa
+en que invertir,bolsa
+cuanto cuesta traer un celular de amazon,compras
+bueno adios,despedida
+quiero saber el clima en Alemania hoy,clima_actual
+cuanto cuesta una playstation 5,compras
+cuanto gano si invierto 2000 al 6% por 5 anos,contabilidad
+recomiendame un anime,anime
+hace sol en Bogota,clima_actual
+no se como usarte,ayuda
+nintendo switch cuesta 500 aqui y 400 afuera,compras
+donde compro un iphone,compras
+debo llevar paraguas manana en Cuenca,paraguas
+sinopsis de jujutsu kaisen,anime
+como quedo el vitória de guimaraes,deportes
+conviene invertir en tsla,bolsa
+me sale mas barato traerlo de afuera,compras
+como estara el clima manana en Quito,pronostico
+hace falta paraguas en Moscu,paraguas
+ranking de anime,anime
+wall street hoy,bolsa
+sera necesario el paraguas en Ecuador manana,paraguas
+cuantos grados tiene Cuenca hoy,clima_actual
+paradas de bus en Canada,transporte
+como me visto hoy,ropa
+esta lloviendo en Los Angeles,clima_actual
+resultado del real madrid,deportes
+cuanto cobra un uber hasta Pekin,taxi
+resultados de la libertadores,deportes
+esta lloviendo en Paris,clima_actual
+resuelve esta ecuacion,otro
+dime el clima de La Paz,clima_actual
+debo llevar paraguas manana en Alemania,paraguas
+necesito abrigo,ropa
+cual es tu nombre,otro
+para que sirves,ayuda
+llevo paraguas o no en Quito,paraguas
+que ropa me pongo en Berlin,ropa
+estacion de tren cerca de mi,transporte
+que clima hace en Paris,clima_actual
+como me visto hoy en Australia,ropa
+como le fue al emelec,deportes
+taxi desde Canada al aeropuerto,taxi
+busca vuelos baratos,vuelo
+aeropuerto mas cercano a Roma,vuelo
+hola como estas,saludo
+temperatura de manana en Lisboa,pronostico
+aeropuerto mas cercano a Tokio,vuelo
+nos vemos,despedida
+saco el paraguas el sabado en Londres,paraguas
+taxi al aeropuerto,taxi
+en que puesto va el atletico,deportes
+cuantos grados tiene Canada hoy,clima_actual
+hace calor en Lima ahorita,clima_actual
+aeropuerto mas cercano,vuelo
+como estara el tiempo el viernes en Montevideo,pronostico
+en que me puedes ayudar,ayuda
+tengo que llevar impermeable en Pekin,paraguas
+pasajes de avion a Ciudad de Mexico desde Francia,vuelo
+donde esta la parada de bus,transporte
+cotizacion de apple,bolsa
+pronostico del tiempo en Montevideo esta semana,pronostico
+resultados de la libertadores,deportes
+hey,saludo
+cuando juega moreirense,deportes
+el sabado hara calor en Espana,pronostico
+como quedo el vasco,deportes
+pideme un carro a Toronto,taxi
+cotizacion de walmart,bolsa
+cotizacion de nike,bolsa
+pide un taxi a Buenos Aires,taxi
+resultado del nashville sc,deportes
+cuantos grados hay en Buenos Aires,clima_actual
+que bus pasa por aqui,transporte
+como esta el mercado de valores,bolsa
+precio de zapatillas nike,compras
+el sabado hara calor en Australia,pronostico
+dow jones hoy,bolsa
+llevo chaqueta a El Cairo,ropa
+que puedes hacer,ayuda
+rendimiento de microsoft,bolsa
+buenas tardes,saludo
+como salio el fortaleza ceif ayer,deportes
+donde puedo comprar una laptop barata,compras
+a cuanto esta el bitcoin hoy,bolsa
+me hace falta el paraguas,paraguas
+buenas,saludo
+pideme un carro a Buenos Aires,taxi
+el sabado hara calor en Barcelona,pronostico
+me llevo el paraguas en Buenos Aires,paraguas
+ofertas de aspiradora,compras
+cuota de un prestamo de 10000 al 12% a 24 meses,contabilidad
+como esta el dia en Tokio,clima_actual
+me puedes decir el clima de Moscu,clima_actual
+necesito impermeable hoy,paraguas
+me llevo el paraguas en Tokio,paraguas
+como esta el mercado de valores,bolsa
+como hago arroz,otro
+quiero comprar una bicicleta,compras
+como estara el clima manana en Chile,pronostico
+necesito un uber de Espana a Dubai,taxi
+proximo partido del barcelona,deportes
+chao,despedida
+dime el clima de Bangkok,clima_actual
+tienda donde comprar una nevera,compras
+taxi desde Bogota al aeropuerto,taxi
+llevo paraguas hoy en Chile,paraguas
+como salio el orense ayer,deportes
+proximo partido de comer unid,deportes
+ayuda,ayuda
+estaciones de metro en Montevideo,transporte
+resultado del leeds,deportes
+precio de un iphone 15,compras
+saco el paraguas el sabado en Lisboa,paraguas
+buenas,saludo
+paradas de bus en Espana,transporte
+cual es la temperatura actual en Nueva York,clima_actual
+precio del bitcoin,bolsa
+cual es tu nombre,otro
+raiz cuadrada de 81,otro
+que tal todo,saludo
+cotizacion de apple,bolsa
+llevame en taxi hasta Ciudad de Mexico,taxi
+me pongo el impermeable,paraguas
+clima de los proximos dias en Cuenca,pronostico
+el iphone cuesta 1200 aqui y 900 en amazon,compras
+me llevo el paraguas en Italia,paraguas
+como van los lakers,deportes
+que significa resiliencia,otro
+comprar un reloj samsung,compras
+como voy en metro de Pekin a Quito,transporte
+me pongo manga corta en El Cairo,ropa
+paradas de bus cerca,transporte
+camara canon cuesta 500 aqui y 400 afuera,compras
+cuantas temporadas tiene haikyuu,anime
+cuando juega limache,deportes
+buenas tardes,saludo
+necesito paraguas,paraguas
+vuelo a Berlin manana,vuelo
+necesito abrigo,ropa
+dow jones hoy,bolsa
+proximo partido del barcelona,deportes
+cual es la capital de francia,otro
+va a llover el domingo en Australia,pronostico
+llevo paraguas o no en Paris,paraguas
+cuando juega salt lake,deportes
+nos vemos luego,despedida
+cuantos grados hay en Chile,clima_actual
+cuanto vale dogecoin hoy,bolsa
+cuanto pago al mes por un prestamo de 5000,contabilidad
+que tiempo hace ahora mismo en Alemania,clima_actual
+el sabado hara calor en Sidney,pronostico
+llevo impermeable manana en Bangkok,paraguas
+como llego en bus a Argentina,transporte
+que significa resiliencia,otro
+pasajes de avion a Colombia desde Los Angeles,vuelo
+pide un taxi a Canada,taxi
+clasificacion de la serie a,deportes
+que temas conoces,ayuda
+quiero un uber para ir a Bogota,taxi
+112 con iva incluido,contabilidad
+cuanto cuesta tenis adidas en amazon,compras
+en que me puedes ayudar,ayuda
+podrias decirme la temperatura en Seul,clima_actual
+gracias adios,despedida
+como esta el tiempo en Quito ahora,clima_actual
+metro mas cercano,transporte
+cuanto vale el bitcoin,bolsa
+hace calor en Paris ahorita,clima_actual
+descuento del 30% en 90,contabilidad
+descuento del 30% en 90,contabilidad
+listo gracias,despedida
+marcador de los yankees,deportes
+me voy,despedida
+proximo partido de bears,deportes
+pideme un carro a Colombia,taxi
+llevo paraguas hoy en Sidney,paraguas
+ofertas de celulares,compras
+como le fue a libertad anoche,deportes
+que vuelos hay a Espana el viernes,vuelo
+ahorro 500 al 4% anual durante 24 meses,contabilidad
+cuanto cuesta un iphone,compras
+como llego en bus a Ecuador,transporte

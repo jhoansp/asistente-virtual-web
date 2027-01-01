@@ -13,8 +13,11 @@ import urllib.error
 from datetime import date, timedelta
 
 import anime
+import bolsa
 import clima
+import compras
 import contabilidad
+import deportes
 import viajes
 from extraer import extraer_dia, extraer_lugar, pide_ubicacion
 from predecir import ClasificadorIntenciones
@@ -25,19 +28,21 @@ DIAS_PRONOSTICO = 7
 NOMBRES_DIA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 RESPUESTAS_FIJAS = {
-    "saludo": "Hola, soy Orbi. Te ayudo con el clima, vuelos, taxis y transporte de cualquier ciudad. Por ejemplo: "
-              "'qué clima hace en Quito' o 'va a llover mañana en Madrid'.",
+    "saludo": "Hola, soy Orbi. Te ayudo con el clima, vuelos, taxis, transporte, fútbol y otros deportes, "
+              "bolsa y criptomonedas, compras, cálculos de contabilidad y anime. Por ejemplo: 'qué clima "
+              "hace en Quito' o 'cómo quedó el Barcelona'.",
     "despedida": "Hasta luego.",
-    "ayuda": "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto "
-             "('el sábado en Tokio'), por la semana ('pronóstico de esta semana en París'), "
-             "si necesitas paraguas ('¿llevo paraguas mañana en Quito?') o qué ropa ponerte "
-             "('¿qué me pongo hoy en Madrid?'). También busco vuelos ('vuelo de Quito a Madrid'), "
-             "te abro Uber con la ruta ('taxi al aeropuerto') o la ruta en bus o metro "
-             "('cómo llego en metro a Sol'). Y hago cálculos: IVA, descuentos, intereses, "
-             "cuotas de préstamo, depreciación y margen ('préstamo de 10000 al 12% a 24 meses'). "
-             "También sé de anime ('de qué trata Frieren', 'top anime').",
-    "otro": "Por ahora sé de clima, vuelos, taxis, transporte público, contabilidad y anime. Prueba con "
-            "'qué clima hace en Bogotá' o 'vuelo de Lima a Madrid'.",
+    "ayuda": "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto ('el sábado en "
+             "Tokio'), por la semana ('pronóstico de esta semana en París'), si necesitas paraguas "
+             "('¿llevo paraguas mañana en Quito?') o qué ropa ponerte ('¿qué me pongo hoy en Madrid?'). "
+             "También busco vuelos ('vuelo de Quito a Madrid'), te abro Uber con la ruta ('taxi al "
+             "aeropuerto') o la ruta en bus o metro ('cómo llego en metro a Sol'). Y hago cálculos: IVA, "
+             "descuentos, intereses, cuotas de préstamo, depreciación y margen ('préstamo de 10000 al "
+             "12% a 24 meses'). También sé de anime ('de qué trata Frieren', 'top anime'), de deportes "
+             "('cómo quedó el Barcelona', 'tabla de LaLiga'), de bolsa y criptomonedas ('cómo está la "
+             "bolsa hoy', 'precio del bitcoin') y te ayudo a comprar ('dónde compro un iPhone 15').",
+    "otro": "Por ahora sé de clima, vuelos, taxis, transporte público, contabilidad, anime, deportes, "
+            "bolsa y compras. Prueba con 'qué clima hace en Bogotá' o 'cómo quedó el Real Madrid'.",
 }
 
 
@@ -200,6 +205,11 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
         return contabilidad.responder(texto), intencion, confianza
     if intencion == "anime":
         return responder_anime(texto, obtener_json, hoy), intencion, confianza
+    if intencion == "compras":
+        # Sin red: busquedas listas y, si hay precios, el calculo del ahorro
+        return con_enlaces(*compras.responder(texto)), intencion, confianza
+    if intencion in ("deportes", "bolsa"):
+        return responder_en_linea(intencion, texto, obtener_json), intencion, confianza
     if intencion in viajes.RESPONDEDORES:
         return responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion), intencion, confianza
 
@@ -242,6 +252,21 @@ def responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion):
     except (urllib.error.URLError, TimeoutError, KeyError) as error:
         return f"No pude consultar el lugar en este momento ({error})."
     return "\n".join([respuesta] + [f"  {etiqueta}: {url}" for etiqueta, url in enlaces])
+
+
+def con_enlaces(respuesta, enlaces):
+    """El texto seguido de los enlaces, uno por linea (asi se ven en la consola)."""
+    return "\n".join([respuesta] + [f"  {etiqueta}: {url}" for etiqueta, url in enlaces])
+
+
+def responder_en_linea(intencion, texto, obtener_json):
+    """Deportes o bolsa: consultan fuentes en linea (con respaldo entre ellas)."""
+    modulo = deportes if intencion == "deportes" else bolsa
+    tema = "los deportes" if intencion == "deportes" else "la bolsa"
+    try:
+        return con_enlaces(*modulo.responder(texto, obtener_json))
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError, OSError) as error:
+        return f"No pude consultar {tema} en este momento ({error})."
 
 
 def responder_anime(texto, obtener_json, hoy):

@@ -20,7 +20,7 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
 ## Intenciones
 
 `saludo`, `despedida`, `clima_actual`, `pronostico`, `paraguas`, `ropa`, `vuelo`, `taxi`,
-`transporte`, `contabilidad`, `anime`, `ayuda`, `otro`
+`transporte`, `contabilidad`, `anime`, `deportes`, `bolsa`, `compras`, `ayuda`, `otro`
 
 - `paraguas` ("¿llevo paraguas mañana en Quito?"): según la probabilidad de lluvia del día
   pedido: 50% o más, sí; de 20% a 49%, por si acaso; menos de 20%, no hace falta.
@@ -54,6 +54,36 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
   episodios, estado, puntuación y sinopsis (en inglés), el ranking o los estrenos de la
   temporada actual. Fuentes sin key: Kitsu, Jikan (MyAnimeList) y Kitsu por su dominio antiguo.
 
+- `deportes` ("cómo quedó el Barcelona", "cuándo juega Liga de Quito", "tabla de LaLiga",
+  "en qué puesto va Emelec", "resultados de la Premier"): último resultado, partido en juego
+  y próximo partido de un equipo (con la hora de tu zona), tabla de posiciones (con el puesto
+  del equipo, aunque esté en otro grupo) y partidos de la jornada. 17 ligas de fútbol
+  (España, Inglaterra, Italia, Alemania, Francia, Portugal, Países Bajos, Ecuador, Colombia,
+  Argentina, México, Brasil, Perú, Chile, MLS, Champions y Libertadores), NBA, NFL y MLB.
+  Los 392 equipos están en `web/datos/equipos.json` (`data/generar_equipos.py`), porque ESPN
+  no deja pedir su lista desde el navegador. Desde algunos navegadores o redes, el CDN de ESPN
+  niega el acceso (filtra robots): por eso hay una copia de tablas y jornadas que el workflow
+  `datos.yml` publica dos veces al día, y TheSportsDB para los partidos de un equipo.
+- `bolsa` ("cómo está la bolsa hoy", "cómo va Apple", "mejores inversiones", "precio del
+  bitcoin"): índices y lo que más subió y bajó en el día, ficha de un activo (día, mes, año,
+  volatilidad, tendencia frente a la media de 200 días, caída máxima) y un ranking por
+  rendimiento del año dividido por su volatilidad. Sigue 3 índices, 22 acciones, 5 ETF y
+  7 criptomonedas. **Siempre** termina con un aviso: es un análisis estadístico superficial,
+  puede tener errores o retrasos, no es 100% certero ni asesoría financiera.
+  - Acciones, ETF e índices: `web/datos/bolsa.json`, que el workflow `datos.yml` actualiza
+    dos veces al día (Yahoo Finance no deja pedir sus datos desde el navegador).
+  - Criptomonedas: CoinGecko en vivo.
+- `compras` ("dónde compro un iPhone 15", "el iPhone 15 cuesta 1200 aquí y 900 en Amazon con
+  envío de 60"): ninguna tienda ofrece sus precios gratis y sin key (la API de MercadoLibre
+  responde 403), así que **Orbi no inventa precios ni ofertas**. Deja la búsqueda lista en
+  MercadoLibre y Google Shopping de tu país (según el idioma del navegador, o el país que
+  nombres) y en Amazon, eBay y AliExpress. Si le das los precios, calcula el total de
+  comprar afuera (precio + envío + IVA de tu país) y cuánto ahorras, y avisa que no incluye
+  aranceles ni tasas de aduana o del courier.
+- `vuelo`: tampoco hay una fuente gratis de precios de vuelos, así que no se inventan
+  descuentos; la respuesta recuerda que Google Flights avisa cuando baja el precio
+  ("Seguir precios").
+
 ## Redundancia
 
 Si un servicio no responde, se usa otro:
@@ -62,6 +92,10 @@ Si un servicio no responde, se usa otro:
 |---|---|---|
 | Buscar un lugar | Open-Meteo | Nominatim (OpenStreetMap), que además encuentra barrios y direcciones |
 | Anime | Kitsu (kitsu.app) | Jikan (MyAnimeList), luego kitsu.io |
+| Deportes: último y próximo partido | ESPN | TheSportsDB (key pública de pruebas "123") |
+| Deportes: tablas y jornadas | ESPN | copia de ESPN (`web/datos/deportes.json`), dos veces al día |
+| Criptomonedas en vivo | CoinGecko | copia diaria de `bolsa.json` |
+| Datos diarios de bolsa | Yahoo Finance | Stooq (acciones e índices), CoinGecko (criptos); si ambos fallan, se conserva el dato anterior con su fecha |
 | Paradas cercanas | overpass-api.de | overpass.private.coffee, luego overpass.kumi.systems |
 | Paradas, si Overpass no responde o no hay ubicación | | enlace de búsqueda en Google Maps |
 
@@ -174,9 +208,14 @@ La clave secreta nunca va en `web/config.js` ni en ningún archivo del repositor
 python -m unittest discover -s tests
 ```
 
-No necesitan red: `tests/test_asistente.py` usa respuestas falsas de Open-Meteo, y
-`tests/test_paridad.py` comprueba con Node.js que la versión JavaScript da exactamente los
-mismos rasgos, lugar y día que la de Python.
+No necesitan red:
+- `tests/test_asistente.py` usa respuestas falsas de Open-Meteo.
+- `tests/test_deportes.py` usa respuestas reales de ESPN grabadas en `tests/datos/`.
+- `tests/test_bolsa.py` prueba las estadísticas con series conocidas y que el actualizador no
+  escriba si fallan demasiados activos.
+- `tests/test_compras.py` tiene una tabla de frases con el producto y los precios esperados.
+- `tests/test_paridad.py` comprueba con Node.js que la versión JavaScript da exactamente los
+  mismos rasgos, lugar, día y respuestas (contabilidad, deportes, bolsa y compras) que la de Python.
 
 Prueba en un navegador real (Chromium con Playwright, sin red):
 
@@ -192,6 +231,7 @@ node tests/e2e_web.cjs [captura.png]
 data/generar_dataset.py   plantillas y generación del dataset
 data/prueba_manual.csv    frases de prueba escritas a mano
 data/generar_aeropuertos.py  aeropuertos de OurAirports para web/datos/
+data/generar_equipos.py   equipos de ESPN para web/datos/
 src/features.py           normalización y vectorización del texto (se replicará en JS)
 src/entrenar.py           entrenamiento y evaluación
 src/exportar_onnx.py      exportación a ONNX y verificación contra scikit-learn
@@ -200,6 +240,11 @@ src/extraer.py            extracción de lugar y día con reglas (se replicará 
 src/clima.py              cliente de Open-Meteo (geocodificación, actual, pronóstico)
 src/contabilidad.py       IVA, porcentajes, intereses, préstamos, depreciación y margen
 src/anime.py              anime con Kitsu y Jikan
+src/deportes.py           resultados, calendario y tablas con ESPN y TheSportsDB
+src/bolsa.py              bolsa (copia diaria) y criptomonedas (CoinGecko)
+src/actualizar_bolsa.py   baja los datos de bolsa y calcula las estadísticas (workflow datos.yml)
+src/actualizar_deportes.py  copia de tablas y jornadas de ESPN (workflow datos.yml)
+src/compras.py            búsquedas en tiendas y comparación de precios
 src/viajes.py             vuelos, taxi y transporte (aeropuerto cercano y enlaces)
 src/asistente.py          asistente por consola que une todo
 src/construir_sitio.py    arma _site/ para GitHub Pages
@@ -209,6 +254,6 @@ supabase/esquema.sql      tabla, reglas de seguridad y vista de revisión
 supabase/actualizar_intenciones.sql  lista de intenciones para una tabla ya creada
 web/                      página web (HTML, CSS y JS)
 tests/                    pruebas sin red (Python, paridad con JS y navegador)
-.github/workflows/        publicación en Pages y reentrenamiento semanal
+.github/workflows/        publicación en Pages, reentrenamiento semanal y datos de bolsa y deportes
 modelo/                   vocabulario, clases y métricas
 ```

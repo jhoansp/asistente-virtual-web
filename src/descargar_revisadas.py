@@ -31,7 +31,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "data" / "frases_revisadas.csv"
 HUELLA = RAIZ / "modelo" / "revisadas_huella.txt"
 INTENCIONES = {"saludo", "despedida", "clima_actual", "pronostico", "paraguas", "ropa",
-               "vuelo", "taxi", "transporte", "contabilidad", "anime", "ayuda", "otro"}
+               "vuelo", "taxi", "transporte", "contabilidad", "anime", "deportes", "bolsa", "compras", "ayuda", "otro"}
 TAMANO_PAGINA = 1000
 
 

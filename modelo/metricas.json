@@ -1,10 +1,10 @@
 {
-  "ejemplos_entrenamiento": 915,
+  "ejemplos_entrenamiento": 1311,
   "frases_revisadas": 0,
-  "frases_prueba": 54,
-  "vocabulario": 2030,
+  "frases_prueba": 63,
+  "vocabulario": 2761,
   "precision_entrenamiento": 1.0,
   "precision_prueba_manual": 1.0,
-  "dudosas_prueba_manual": 0.0185,
+  "dudosas_prueba_manual": 0.0,
   "errores": []
 }

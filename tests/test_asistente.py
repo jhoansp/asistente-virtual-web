@@ -5,6 +5,7 @@ asi corren sin red (por ejemplo, en GitHub Actions).
 
 import sys
 import unittest
+import urllib.error
 from datetime import date
 from pathlib import Path
 
@@ -151,6 +152,35 @@ class TestAsistente(unittest.TestCase):
         r = responder("que ropa me pongo en Quito", self.clasificador,
                       obtener_json=api_falsa, hoy=HOY, unidad="fahrenheit")[0]
         self.assertIn("ropa de abrigo", r)
+
+    def test_compras_sin_red(self):
+        def sin_red(url, parametros):
+            raise AssertionError("compras no deberia usar la red")
+        r, intencion, _ = responder("el iphone 15 cuesta 1200 aqui y 900 en amazon con envio de 60",
+                                    self.clasificador, obtener_json=sin_red, hoy=HOY)
+        self.assertEqual(intencion, "compras")
+        self.assertIn("te ahorrarías unos 96,00", r)
+        self.assertIn("  Amazon (EE. UU.): https://www.amazon.com/s?k=iphone+15", r)
+
+    def test_bolsa_con_la_copia_diaria_y_sin_red(self):
+        def sin_red(url, parametros):
+            raise urllib.error.URLError("sin red")
+        r, intencion, _ = responder("como esta la bolsa hoy", self.clasificador, obtener_json=sin_red, hoy=HOY)
+        self.assertEqual(intencion, "bolsa")
+        self.assertIn("Índices: S&P 500", r)
+        self.assertIn("no es 100% certero ni asesoría financiera", r)
+        # Cripto sin CoinGecko: responde con la copia diaria
+        r, intencion, _ = responder("precio del bitcoin", self.clasificador, obtener_json=sin_red, hoy=HOY)
+        self.assertEqual(intencion, "bolsa")
+        self.assertIn("CoinGecko no respondió", r)
+
+    def test_deportes_sin_red_usa_la_copia_publicada(self):
+        def sin_red(url, parametros):
+            raise urllib.error.URLError("sin red")
+        r, intencion, _ = responder("como quedo el Barcelona", self.clasificador, obtener_json=sin_red, hoy=HOY)
+        self.assertEqual(intencion, "deportes")
+        self.assertIn("Barcelona (LaLiga):", r)
+        self.assertIn("Fuente: copia de ESPN del", r)
 
     def test_contabilidad(self):
         def sin_red(url, parametros):

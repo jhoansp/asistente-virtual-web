@@ -1,0 +1,702 @@
+{
+ "actualizado": "2027-01-01",
+ "activos": [
+  {
+   "simbolo": "^GSPC",
+   "nombre": "S&P 500",
+   "tipo": "indice",
+   "alias": [
+    "s&p 500",
+    "sp500",
+    "s&p",
+    "s p 500"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 7265.609863,
+   "dia": -0.9,
+   "mes": -1.87,
+   "ano": 5.94,
+   "volatilidad": 15.91,
+   "tendencia": "bajista",
+   "caida_max": -11.84,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "^IXIC",
+   "nombre": "Nasdaq",
+   "tipo": "indice",
+   "alias": [
+    "nasdaq"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 24493.167969,
+   "dia": -0.96,
+   "mes": -1.24,
+   "ano": 5.41,
+   "volatilidad": 22.31,
+   "tendencia": "bajista",
+   "caida_max": -18.05,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "^DJI",
+   "nombre": "Dow Jones",
+   "tipo": "indice",
+   "alias": [
+    "dow jones",
+    "dow"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 49520.78125,
+   "dia": -0.88,
+   "mes": -2.78,
+   "ano": 2.35,
+   "volatilidad": 14.76,
+   "tendencia": "bajista",
+   "caida_max": -12.21,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "AAPL",
+   "nombre": "Apple",
+   "tipo": "accion",
+   "alias": [
+    "apple",
+    "aapl"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 337.329987,
+   "dia": -0.78,
+   "mes": -3.95,
+   "ano": 24.47,
+   "volatilidad": 25.55,
+   "tendencia": "alcista",
+   "caida_max": -12.71,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "MSFT",
+   "nombre": "Microsoft",
+   "tipo": "accion",
+   "alias": [
+    "microsoft",
+    "msft"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 457.309998,
+   "dia": -1.05,
+   "mes": -3.82,
+   "ano": -3.3,
+   "volatilidad": 34.92,
+   "tendencia": "alcista",
+   "caida_max": -27.02,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "NVDA",
+   "nombre": "Nvidia",
+   "tipo": "accion",
+   "alias": [
+    "nvidia",
+    "nvda"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 134.850006,
+   "dia": -1.33,
+   "mes": -13.93,
+   "ano": -28.59,
+   "volatilidad": 53.23,
+   "tendencia": "bajista",
+   "caida_max": -50.17,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "AMZN",
+   "nombre": "Amazon",
+   "tipo": "accion",
+   "alias": [
+    "amazon",
+    "amzn"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 270.019989,
+   "dia": -0.67,
+   "mes": 2.87,
+   "ano": 19.21,
+   "volatilidad": 34.56,
+   "tendencia": "alcista",
+   "caida_max": -19.64,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "GOOGL",
+   "nombre": "Alphabet (Google)",
+   "tipo": "accion",
+   "alias": [
+    "google",
+    "alphabet",
+    "googl"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 281.25,
+   "dia": -0.28,
+   "mes": -6.24,
+   "ano": -10.76,
+   "volatilidad": 35.18,
+   "tendencia": "bajista",
+   "caida_max": -34.78,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "META",
+   "nombre": "Meta (Facebook)",
+   "tipo": "accion",
+   "alias": [
+    "meta",
+    "facebook"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 703.130005,
+   "dia": -0.29,
+   "mes": 8.51,
+   "ano": 8.11,
+   "volatilidad": 43.48,
+   "tendencia": "alcista",
+   "caida_max": -28.79,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "TSLA",
+   "nombre": "Tesla",
+   "tipo": "accion",
+   "alias": [
+    "tesla",
+    "tsla"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 389.98999,
+   "dia": 0.63,
+   "mes": -8.12,
+   "ano": -10.98,
+   "volatilidad": 48.73,
+   "tendencia": "alcista",
+   "caida_max": -33.95,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "NFLX",
+   "nombre": "Netflix",
+   "tipo": "accion",
+   "alias": [
+    "netflix",
+    "nflx"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 62.34,
+   "dia": 0.1,
+   "mes": 2.16,
+   "ano": -31.49,
+   "volatilidad": 35.84,
+   "tendencia": "bajista",
+   "caida_max": -47.37,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "BRK-B",
+   "nombre": "Berkshire Hathaway",
+   "tipo": "accion",
+   "alias": [
+    "berkshire"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 587.01001,
+   "dia": -0.74,
+   "mes": 2.32,
+   "ano": 18.15,
+   "volatilidad": 15.12,
+   "tendencia": "alcista",
+   "caida_max": -8.4,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "JPM",
+   "nombre": "JPMorgan",
+   "tipo": "accion",
+   "alias": [
+    "jpmorgan",
+    "jp morgan"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 305.290009,
+   "dia": -0.95,
+   "mes": -5.81,
+   "ano": -6.2,
+   "volatilidad": 22.74,
+   "tendencia": "bajista",
+   "caida_max": -20.47,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "V",
+   "nombre": "Visa",
+   "tipo": "accion",
+   "alias": [
+    "visa"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 434.23999,
+   "dia": -2.0,
+   "mes": 2.18,
+   "ano": 25.33,
+   "volatilidad": 22.86,
+   "tendencia": "alcista",
+   "caida_max": -17.35,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "KO",
+   "nombre": "Coca-Cola",
+   "tipo": "accion",
+   "alias": [
+    "coca cola",
+    "cocacola"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 93.239998,
+   "dia": -0.92,
+   "mes": -0.79,
+   "ano": 34.9,
+   "volatilidad": 19.08,
+   "tendencia": "alcista",
+   "caida_max": -8.5,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "MCD",
+   "nombre": "McDonald's",
+   "tipo": "accion",
+   "alias": [
+    "mcdonalds",
+    "mcdonald s",
+    "mcdonald"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 288.549988,
+   "dia": -0.06,
+   "mes": 6.15,
+   "ano": -4.85,
+   "volatilidad": 20.68,
+   "tendencia": "alcista",
+   "caida_max": -32.31,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "DIS",
+   "nombre": "Disney",
+   "tipo": "accion",
+   "alias": [
+    "disney"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 133.119995,
+   "dia": -1.29,
+   "mes": 1.63,
+   "ano": 19.02,
+   "volatilidad": 26.76,
+   "tendencia": "alcista",
+   "caida_max": -20.25,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "WMT",
+   "nombre": "Walmart",
+   "tipo": "accion",
+   "alias": [
+    "walmart"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 123.209999,
+   "dia": -0.07,
+   "mes": -3.25,
+   "ano": 9.27,
+   "volatilidad": 26.19,
+   "tendencia": "alcista",
+   "caida_max": -23.52,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "AMD",
+   "nombre": "AMD",
+   "tipo": "accion",
+   "alias": [
+    "amd"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 466.369995,
+   "dia": -1.41,
+   "mes": 0.58,
+   "ano": 108.69,
+   "volatilidad": 78.53,
+   "tendencia": "alcista",
+   "caida_max": -37.73,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "INTC",
+   "nombre": "Intel",
+   "tipo": "accion",
+   "alias": [
+    "intel"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 55.52,
+   "dia": -1.86,
+   "mes": -11.22,
+   "ano": 40.99,
+   "volatilidad": 88.43,
+   "tendencia": "bajista",
+   "caida_max": -63.62,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "PFE",
+   "nombre": "Pfizer",
+   "tipo": "accion",
+   "alias": [
+    "pfizer"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 26.41,
+   "dia": -0.53,
+   "mes": -6.58,
+   "ano": 4.88,
+   "volatilidad": 22.07,
+   "tendencia": "bajista",
+   "caida_max": -17.18,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "XOM",
+   "nombre": "ExxonMobil",
+   "tipo": "accion",
+   "alias": [
+    "exxon",
+    "exxonmobil"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 163.729996,
+   "dia": 1.19,
+   "mes": 1.0,
+   "ano": 33.49,
+   "volatilidad": 28.13,
+   "tendencia": "alcista",
+   "caida_max": -21.69,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "NKE",
+   "nombre": "Nike",
+   "tipo": "accion",
+   "alias": [
+    "nike"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 32.439999,
+   "dia": -0.09,
+   "mes": -8.26,
+   "ano": -48.74,
+   "volatilidad": 37.14,
+   "tendencia": "bajista",
+   "caida_max": -52.11,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "JNJ",
+   "nombre": "Johnson & Johnson",
+   "tipo": "accion",
+   "alias": [
+    "johnson"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 257.089996,
+   "dia": -0.33,
+   "mes": -3.28,
+   "ano": 23.99,
+   "volatilidad": 21.59,
+   "tendencia": "alcista",
+   "caida_max": -11.49,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "MELI",
+   "nombre": "MercadoLibre",
+   "tipo": "accion",
+   "alias": [
+    "mercadolibre",
+    "mercado libre"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 1478.849976,
+   "dia": 0.94,
+   "mes": -4.65,
+   "ano": -25.07,
+   "volatilidad": 42.08,
+   "tendencia": "bajista",
+   "caida_max": -40.96,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "SPY",
+   "nombre": "ETF S&P 500",
+   "tipo": "etf",
+   "alias": [
+    "spy"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 723.409973,
+   "dia": -0.85,
+   "mes": -2.12,
+   "ano": 5.89,
+   "volatilidad": 15.91,
+   "tendencia": "bajista",
+   "caida_max": -11.62,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "QQQ",
+   "nombre": "ETF Nasdaq 100",
+   "tipo": "etf",
+   "alias": [
+    "qqq",
+    "nasdaq 100"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 662.52002,
+   "dia": -1.06,
+   "mes": -1.12,
+   "ano": 8.06,
+   "volatilidad": 24.53,
+   "tendencia": "bajista",
+   "caida_max": -19.9,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "VT",
+   "nombre": "ETF de acciones de todo el mundo",
+   "tipo": "etf",
+   "alias": [
+    "vt",
+    "etf mundial"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 148.179993,
+   "dia": -0.54,
+   "mes": -2.67,
+   "ano": 4.28,
+   "volatilidad": 16.58,
+   "tendencia": "bajista",
+   "caida_max": -12.51,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "GLD",
+   "nombre": "ETF de oro",
+   "tipo": "etf",
+   "alias": [
+    "oro",
+    "gld"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 326.880005,
+   "dia": 1.44,
+   "mes": -1.13,
+   "ano": -17.93,
+   "volatilidad": 30.14,
+   "tendencia": "bajista",
+   "caida_max": -35.02,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "TLT",
+   "nombre": "ETF de bonos largos del Tesoro de EE. UU.",
+   "tipo": "etf",
+   "alias": [
+    "bonos",
+    "tlt"
+   ],
+   "coingecko": null,
+   "fecha": "2026-12-31",
+   "cierre": 77.790001,
+   "dia": -1.74,
+   "mes": -2.62,
+   "ano": -10.62,
+   "volatilidad": 10.35,
+   "tendencia": "bajista",
+   "caida_max": -15.1,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "BTC-USD",
+   "nombre": "Bitcoin",
+   "tipo": "cripto",
+   "alias": [
+    "bitcoin",
+    "btc"
+   ],
+   "coingecko": "bitcoin",
+   "fecha": "2027-01-01",
+   "cierre": 49264.828125,
+   "dia": -1.35,
+   "mes": -17.37,
+   "ano": -44.48,
+   "volatilidad": 50.47,
+   "tendencia": "bajista",
+   "caida_max": -55.62,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "ETH-USD",
+   "nombre": "Ethereum",
+   "tipo": "cripto",
+   "alias": [
+    "ethereum",
+    "eth",
+    "ether"
+   ],
+   "coingecko": "ethereum",
+   "fecha": "2027-01-01",
+   "cierre": 1592.790039,
+   "dia": -0.11,
+   "mes": -4.14,
+   "ano": -46.91,
+   "volatilidad": 62.26,
+   "tendencia": "bajista",
+   "caida_max": -60.42,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "SOL-USD",
+   "nombre": "Solana",
+   "tipo": "cripto",
+   "alias": [
+    "solana"
+   ],
+   "coingecko": "solana",
+   "fecha": "2027-01-01",
+   "cierre": 59.990002,
+   "dia": -0.62,
+   "mes": -17.15,
+   "ano": -52.67,
+   "volatilidad": 64.41,
+   "tendencia": "bajista",
+   "caida_max": -63.1,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "XRP-USD",
+   "nombre": "XRP",
+   "tipo": "cripto",
+   "alias": [
+    "xrp",
+    "ripple"
+   ],
+   "coingecko": "ripple",
+   "fecha": "2027-01-01",
+   "cierre": 0.7415,
+   "dia": -2.04,
+   "mes": -21.65,
+   "ano": -60.52,
+   "volatilidad": 65.1,
+   "tendencia": "bajista",
+   "caida_max": -68.79,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "BNB-USD",
+   "nombre": "BNB",
+   "tipo": "cripto",
+   "alias": [
+    "bnb",
+    "binance coin"
+   ],
+   "coingecko": "binancecoin",
+   "fecha": "2027-01-01",
+   "cierre": 465.190002,
+   "dia": 0.4,
+   "mes": -17.68,
+   "ano": -46.1,
+   "volatilidad": 49.37,
+   "tendencia": "bajista",
+   "caida_max": -55.29,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "DOGE-USD",
+   "nombre": "Dogecoin",
+   "tipo": "cripto",
+   "alias": [
+    "dogecoin",
+    "doge"
+   ],
+   "coingecko": "dogecoin",
+   "fecha": "2027-01-01",
+   "cierre": 0.04616,
+   "dia": -1.8,
+   "mes": -21.37,
+   "ano": -63.56,
+   "volatilidad": 66.99,
+   "tendencia": "bajista",
+   "caida_max": -70.98,
+   "fuente": "Yahoo Finance"
+  },
+  {
+   "simbolo": "ADA-USD",
+   "nombre": "Cardano",
+   "tipo": "cripto",
+   "alias": [
+    "cardano",
+    "ada"
+   ],
+   "coingecko": "cardano",
+   "fecha": "2027-01-01",
+   "cierre": 0.12396,
+   "dia": -2.05,
+   "mes": -16.43,
+   "ano": -65.2,
+   "volatilidad": 73.64,
+   "tendencia": "bajista",
+   "caida_max": -72.12,
+   "fuente": "Yahoo Finance"
+  }
+ ],
+ "fallidos": []
+}

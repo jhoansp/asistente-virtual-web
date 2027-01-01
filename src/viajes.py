@@ -201,6 +201,8 @@ def responder_vuelo(texto, obtener_json, hoy, obtener_ubicacion=None):
     cuando = f" el {fecha.strftime('%d/%m/%Y')}" if fecha else ""
     return (f"Vuelos de {origen['nombre']} a {destino['nombre']}{cuando}: sales de "
             f"{_describir_aeropuerto(ao)} y llegas a {_describir_aeropuerto(ad)}. "
+            "No tengo precios ni descuentos en vivo (no hay una fuente gratis y sin key), así que no "
+            "invento ofertas: en Google Flights activa 'Seguir precios' y te avisa cuando baje. "
             "Los precios y horarios están en estos buscadores:",
             [("Google Flights", enlace_google_flights(ao["iata"], ad["iata"], fecha)),
              ("Skyscanner", enlace_skyscanner(ao["iata"], ad["iata"], fecha))])

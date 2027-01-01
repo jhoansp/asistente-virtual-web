@@ -7,6 +7,9 @@ import { vectorizar } from "./features.js";
 import * as viajes from "./viajes.js";
 import * as contabilidad from "./contabilidad.js";
 import * as anime from "./anime.js";
+import * as deportes from "./deportes.js";
+import * as bolsa from "./bolsa.js";
+import * as compras from "./compras.js";
 
 // Por debajo de esta confianza se pide reformular (igual que en Python)
 export const UMBRAL_CONFIANZA = 0.45;
@@ -14,19 +17,21 @@ const DIAS_PRONOSTICO = 7;
 const NOMBRES_DIA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 
 export const RESPUESTAS_FIJAS = {
-  saludo: "Hola, soy Orbi. Te ayudo con el clima, vuelos, taxis y transporte de cualquier ciudad. Por ejemplo: " +
-          "'qué clima hace en Quito' o 'va a llover mañana en Madrid'.",
+  saludo: "Hola, soy Orbi. Te ayudo con el clima, vuelos, taxis, transporte, fútbol y otros deportes, " +
+          "bolsa y criptomonedas, compras, cálculos de contabilidad y anime. Por ejemplo: 'qué clima " +
+          "hace en Quito' o 'cómo quedó el Barcelona'.",
   despedida: "Hasta luego.",
-  ayuda: "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto " +
-         "('el sábado en Tokio'), por la semana ('pronóstico de esta semana en París'), " +
-         "si necesitas paraguas ('¿llevo paraguas mañana en Quito?') o qué ropa ponerte " +
-         "('¿qué me pongo hoy en Madrid?'). También busco vuelos ('vuelo de Quito a Madrid'), " +
-         "te abro Uber con la ruta ('taxi al aeropuerto') o la ruta en bus o metro " +
-         "('cómo llego en metro a Sol'). Y hago cálculos: IVA, descuentos, intereses, " +
-         "cuotas de préstamo, depreciación y margen ('préstamo de 10000 al 12% a 24 meses'). " +
-         "También sé de anime ('de qué trata Frieren', 'top anime').",
-  otro: "Por ahora sé de clima, vuelos, taxis, transporte público, contabilidad y anime. Prueba con " +
-        "'qué clima hace en Bogotá' o 'vuelo de Lima a Madrid'.",
+  ayuda: "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto ('el sábado en " +
+         "Tokio'), por la semana ('pronóstico de esta semana en París'), si necesitas paraguas " +
+         "('¿llevo paraguas mañana en Quito?') o qué ropa ponerte ('¿qué me pongo hoy en Madrid?'). " +
+         "También busco vuelos ('vuelo de Quito a Madrid'), te abro Uber con la ruta ('taxi al " +
+         "aeropuerto') o la ruta en bus o metro ('cómo llego en metro a Sol'). Y hago cálculos: IVA, " +
+         "descuentos, intereses, cuotas de préstamo, depreciación y margen ('préstamo de 10000 al " +
+         "12% a 24 meses'). También sé de anime ('de qué trata Frieren', 'top anime'), de deportes " +
+         "('cómo quedó el Barcelona', 'tabla de LaLiga'), de bolsa y criptomonedas ('cómo está la " +
+         "bolsa hoy', 'precio del bitcoin') y te ayudo a comprar ('dónde compro un iPhone 15').",
+  otro: "Por ahora sé de clima, vuelos, taxis, transporte público, contabilidad, anime, deportes, " +
+        "bolsa y compras. Prueba con 'qué clima hace en Bogotá' o 'cómo quedó el Real Madrid'.",
 };
 
 /** Carga el modelo ONNX con onnxruntime-web (objeto global `ort`). */
@@ -193,7 +198,8 @@ const CONSEJOS = { paraguas: responderParaguas, ropa: responderRopa };
 export async function responder(texto, clasificador,
   { obtenerJson = clima.obtenerJsonHttp, hoy = new Date(),
     obtenerUbicacion = clima.ubicacionDelNavegador, unidad = "celsius",
-    aeropuertos = viajes.cargarAeropuertos } = {}) {
+    aeropuertos = viajes.cargarAeropuertos, equipos = deportes.cargarEquipos,
+    datosBolsa = bolsa.cargar, pais = compras.paisDelNavegador() } = {}) {
   const { intencion, confianza } = await clasificador.predecir(texto);
   const salida = (respuesta, enlaces = []) => ({ respuesta, intencion, confianza, enlaces });
 
@@ -209,6 +215,22 @@ export async function responder(texto, clasificador,
       return salida(r.respuesta, r.enlaces);
     } catch (error) {
       return salida(`No pude consultar el anime en este momento (${error.message}).`);
+    }
+  }
+  if (intencion === "compras") {
+    // Sin red: busquedas listas y, si hay precios, el calculo del ahorro
+    const r = compras.responder(texto, pais);
+    return salida(r.respuesta, r.enlaces);
+  }
+  if (intencion === "deportes" || intencion === "bolsa") {
+    try {
+      const r = intencion === "deportes"
+        ? await deportes.responder(texto, { obtenerJson, equipos })
+        : await bolsa.responder(texto, { obtenerJson, datos: datosBolsa });
+      return salida(r.respuesta, r.enlaces);
+    } catch (error) {
+      const tema = intencion === "deportes" ? "los deportes" : "la bolsa";
+      return salida(`No pude consultar ${tema} en este momento (${error.message}).`);
     }
   }
   if (intencion in viajes.RESPONDEDORES) {

@@ -175,7 +175,9 @@ async function responderVuelo(texto, { obtenerJson, hoy, obtenerUbicacion, aerop
   const cuando = fecha ? ` el ${dosDigitos(fecha.getDate())}/${dosDigitos(fecha.getMonth() + 1)}/${fecha.getFullYear()}` : "";
   return {
     respuesta: `Vuelos de ${origen.nombre} a ${destino.nombre}${cuando}: sales de ${describirAeropuerto(ao)} ` +
-      `y llegas a ${describirAeropuerto(ad)}. Los precios y horarios están en estos buscadores:`,
+      `y llegas a ${describirAeropuerto(ad)}. No tengo precios ni descuentos en vivo (no hay una fuente gratis y sin key), así que no ` +
+      "invento ofertas: en Google Flights activa 'Seguir precios' y te avisa cuando baje. " +
+      "Los precios y horarios están en estos buscadores:",
     enlaces: [
       { etiqueta: "Google Flights", url: enlaceGoogleFlights(ao.iata, ad.iata, fecha) },
       { etiqueta: "Skyscanner", url: enlaceSkyscanner(ao.iata, ad.iata, fecha) },

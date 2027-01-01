@@ -2,20 +2,20 @@
 // tests/test_paridad.py comprueba que ambas versiones responden lo mismo.
 
 // Tarifa general del IVA (o su equivalente) por pais, en %. Sin pais: Ecuador.
-const IVA_POR_PAIS = {
+export const IVA_POR_PAIS = {
   ecuador: 15, espana: 21, mexico: 16, colombia: 19, peru: 18,
   chile: 19, argentina: 21, bolivia: 13, uruguay: 22, paraguay: 10,
   venezuela: 16, guatemala: 12, "costa rica": 13, panama: 7,
   "republica dominicana": 18,
 };
-const NOMBRES_PAIS = {
+export const NOMBRES_PAIS = {
   ecuador: "Ecuador", espana: "España", mexico: "México", colombia: "Colombia",
   peru: "Perú", chile: "Chile", argentina: "Argentina", bolivia: "Bolivia",
   uruguay: "Uruguay", paraguay: "Paraguay", venezuela: "Venezuela",
   guatemala: "Guatemala", "costa rica": "Costa Rica", panama: "Panamá",
   "republica dominicana": "República Dominicana",
 };
-const PAIS_POR_DEFECTO = "ecuador";
+export const PAIS_POR_DEFECTO = "ecuador";
 
 // Veces por ano que se capitalizan los intereses compuestos
 const CAPITALIZACION = [["diaria", 365], ["mensual", 12], ["trimestral", 4], ["semestral", 2]];
@@ -45,7 +45,7 @@ const alguna = (conjunto, palabras) => [...palabras].some((p) => conjunto.has(p)
 // ----------------------------------------------------------------- lectura
 
 /** Minusculas sin tildes, separado en numeros, palabras y "%". */
-function tokens(texto) {
+export function tokens(texto) {
   const t = texto.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "");
   return t.match(/\d+(?:[.,]\d+)*|[a-z]+|%/g) || [];
 }

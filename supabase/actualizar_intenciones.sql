@@ -7,4 +7,4 @@ alter table public.frases drop constraint if exists frases_intencion_correcta_ch
 alter table public.frases add constraint frases_intencion_correcta_check
   check (intencion_correcta in
     ('saludo', 'despedida', 'clima_actual', 'pronostico', 'paraguas', 'ropa',
-     'vuelo', 'taxi', 'transporte', 'contabilidad', 'anime', 'ayuda', 'otro'));
+     'vuelo', 'taxi', 'transporte', 'contabilidad', 'anime', 'deportes', 'bolsa', 'compras', 'ayuda', 'otro'));

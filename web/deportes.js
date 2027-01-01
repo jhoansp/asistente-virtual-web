@@ -1,0 +1,406 @@
+// Copia en JavaScript de src/deportes.py: resultados, calendario y tablas.
+// Fuentes: ESPN (site.api.espn.com) y TheSportsDB (key publica de pruebas "123").
+// Los equipos salen de datos/equipos.json (data/generar_equipos.py).
+// Tablas y jornadas: ESPN en vivo; si no responde (desde algunos navegadores su
+// CDN niega el acceso), la copia datos/deportes.json (dos veces al dia).
+
+import * as clima from "./clima.js";
+
+const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
+const ESPN_TABLAS = "https://site.api.espn.com/apis/v2/sports";
+const TSDB = "https://www.thesportsdb.com/api/v1/json/123";
+const FILAS_TABLA = 5;
+const GRUPOS_TABLA = 2;
+const PARTIDOS_JORNADA = 8;
+
+// Ligas en orden de prioridad (si dos equipos se llaman igual gana la primera)
+export const LIGAS = {
+  "esp.1": { deporte: "soccer", nombre: "LaLiga", alias: ["laliga", "la liga", "liga espanola", "liga de espana", "futbol espanol"] },
+  "eng.1": { deporte: "soccer", nombre: "Premier League", alias: ["premier", "premier league", "liga inglesa", "futbol ingles"] },
+  "ita.1": { deporte: "soccer", nombre: "Serie A", alias: ["serie a", "liga italiana", "calcio", "futbol italiano"] },
+  "ger.1": { deporte: "soccer", nombre: "Bundesliga", alias: ["bundesliga", "liga alemana", "futbol aleman"] },
+  "fra.1": { deporte: "soccer", nombre: "Ligue 1", alias: ["ligue 1", "liga francesa", "futbol frances"] },
+  "ecu.1": { deporte: "soccer", nombre: "LigaPro Ecuador", alias: ["ligapro", "liga pro", "liga ecuatoriana", "futbol ecuatoriano", "serie a de ecuador"] },
+  "col.1": { deporte: "soccer", nombre: "Liga BetPlay", alias: ["liga colombiana", "betplay", "liga betplay", "futbol colombiano"] },
+  "arg.1": { deporte: "soccer", nombre: "Liga Profesional Argentina", alias: ["liga argentina", "futbol argentino", "liga profesional argentina"] },
+  "mex.1": { deporte: "soccer", nombre: "Liga MX", alias: ["liga mx", "liga mexicana", "futbol mexicano"] },
+  "bra.1": { deporte: "soccer", nombre: "Brasileirão", alias: ["brasileirao", "liga brasilena", "futbol brasileno"] },
+  "per.1": { deporte: "soccer", nombre: "Liga 1 Perú", alias: ["liga peruana", "futbol peruano", "liga 1 peru"] },
+  "chi.1": { deporte: "soccer", nombre: "Primera División de Chile", alias: ["liga chilena", "futbol chileno"] },
+  "por.1": { deporte: "soccer", nombre: "Primeira Liga", alias: ["liga portuguesa", "primeira liga", "futbol portugues"] },
+  "ned.1": { deporte: "soccer", nombre: "Eredivisie", alias: ["eredivisie", "liga holandesa", "liga neerlandesa"] },
+  "usa.1": { deporte: "soccer", nombre: "MLS", alias: ["mls", "liga estadounidense de futbol"] },
+  "uefa.champions": { deporte: "soccer", nombre: "Champions League", alias: ["champions", "champions league", "liga de campeones"] },
+  "conmebol.libertadores": { deporte: "soccer", nombre: "Copa Libertadores", alias: ["libertadores", "copa libertadores"] },
+  nba: { deporte: "basketball", nombre: "NBA", alias: ["nba", "basquet", "baloncesto"] },
+  nfl: { deporte: "football", nombre: "NFL", alias: ["nfl", "futbol americano"] },
+  mlb: { deporte: "baseball", nombre: "MLB", alias: ["mlb", "beisbol", "grandes ligas"] },
+};
+
+// Otras formas de llamar a un equipo -> su nombre en equipos.json
+const ALIAS_EQUIPOS = {
+  barca: "Barcelona", "fc barcelona": "Barcelona", atleti: "Atlético Madrid",
+  "el real madrid": "Real Madrid", merengues: "Real Madrid", "man united": "Manchester United",
+  "man utd": "Manchester United", "man city": "Manchester City", psg: "Paris Saint-Germain",
+  juve: "Juventus", "inter de milan": "Internazionale", inter: "Internazionale",
+  bayern: "Bayern Munich", "bayern munich": "Bayern Munich", "ldu quito": "Liga de Quito",
+  boca: "Boca Juniors", river: "River Plate", idv: "Independiente del Valle",
+  "barcelona de guayaquil": "Barcelona SC", "barcelona sc": "Barcelona SC", bsc: "Barcelona SC",
+};
+// Nombres cortos que tambien son palabras comunes: no bastan solos para elegir equipo
+const NOMBRES_GENERICOS = new Set([
+  "liga", "real", "club", "deportivo", "nacional", "universidad", "independiente", "america",
+  "union", "sporting", "atletico", "city", "united", "central", "sol", "ca", "fc", "sc",
+  "cultural", "aurora", "mineiro", "racing", "internacional", "san", "santos", "the",
+]);
+
+const PALABRAS_TABLA = new Set(["tabla", "posiciones", "posicion", "clasificacion", "puesto", "lider", "lideres", "standings"]);
+
+// Nombres de grupos y conferencias que ESPN manda en ingles
+const GRUPOS_ES = [["Eastern Conference", "Conferencia Este"], ["Western Conference", "Conferencia Oeste"],
+  ["American Football Conference", "AFC"], ["National Football Conference", "NFC"],
+  ["American League", "Liga Americana"], ["National League", "Liga Nacional"], ["Group", "Grupo"]];
+
+const DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+export const AYUDA = "Pregúntame por un equipo ('cómo quedó el Barcelona', 'cuándo juega Liga de Quito'), " +
+  "por una tabla ('tabla de LaLiga') o por los partidos de una liga ('resultados de la Premier'). " +
+  "Conozco " + Object.values(LIGAS).map((l) => l.nombre).join(", ") + ".";
+
+/** Minusculas, sin tildes ni signos: "Atlético-Madrid" -> "atletico madrid". */
+export function normalizar(texto) {
+  return texto.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "")
+    .replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean).join(" ");
+}
+
+const contiene = (t, n) => Boolean(n) && ` ${t} `.includes(` ${n} `);
+
+// ------------------------------------------------------------------ equipos
+
+let equiposCargados = null;
+export function cargarEquipos(url = "datos/equipos.json") {
+  equiposCargados ??= fetch(url).then((r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  });
+  return equiposCargados;
+}
+
+function indiceNombres(equipos) {
+  const porNombre = {};
+  for (const e of equipos) porNombre[e[2]] ??= e; // el primero (liga de mas prioridad) gana
+  const indice = [];
+  for (const e of equipos) {
+    for (const nombre of new Set([e[2], e[3]])) {
+      const n = normalizar(nombre);
+      if (n.length > 2 && !NOMBRES_GENERICOS.has(n)) indice.push([n, e]);
+    }
+  }
+  for (const [alias, nombre] of Object.entries(ALIAS_EQUIPOS)) {
+    if (porNombre[nombre]) indice.push([normalizar(alias), porNombre[nombre]]);
+  }
+  return indice;
+}
+
+/** El equipo nombrado; gana el nombre mas largo y luego la liga de mas prioridad. */
+export function buscarEquipo(texto, equipos) {
+  const t = normalizar(texto);
+  const orden = Object.keys(LIGAS);
+  let mejor = null;
+  for (const [nombre, e] of indiceNombres(equipos)) {
+    if (!contiene(t, nombre)) continue;
+    const clave = [nombre.length, -orden.indexOf(e[0])];
+    if (!mejor || clave[0] > mejor[0][0] || (clave[0] === mejor[0][0] && clave[1] > mejor[0][1])) mejor = [clave, e];
+  }
+  return mejor ? mejor[1] : null;
+}
+
+/** La liga nombrada (gana el alias mas largo). */
+export function buscarLiga(texto) {
+  const t = normalizar(texto);
+  let mejor = null;
+  for (const [liga, info] of Object.entries(LIGAS)) {
+    for (const alias of info.alias) {
+      if (contiene(t, alias) && (!mejor || alias.length > mejor[0])) mejor = [alias.length, liga];
+    }
+  }
+  return mejor ? mejor[1] : null;
+}
+
+let copiaCargada = null;
+export function cargarCopia(url = "datos/deportes.json") {
+  copiaCargada ??= fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  return copiaCargada;
+}
+
+/** {datos, fechaCopia}. Primero ESPN en vivo; si falla, la copia. */
+async function conCopia(clave, pedir, copia) {
+  try {
+    return { datos: await pedir(), fechaCopia: null };
+  } catch (error) {
+    const contenido = copia ? await copia() : null;
+    const datos = contenido?.ligas?.[clave];
+    if (datos === undefined || datos === null) throw error;
+    return { datos, fechaCopia: contenido.actualizado };
+  }
+}
+
+function fuente(fechaCopia) {
+  if (!fechaCopia) return "Fuente: ESPN.";
+  const [a, m, d] = fechaCopia.slice(0, 10).split("-");
+  return `Fuente: copia de ESPN del ${d}/${m}/${a} (ESPN no respondió ahora).`;
+}
+
+// ------------------------------------------------------------------- fechas
+
+/** "2027-01-02T20:00Z" o "2027-01-02T20:00:00" (UTC) -> Date. */
+export function leerFecha(iso) {
+  let t = iso.trim().replace(" ", "T");
+  if (t.length === 10) t += "T00:00";
+  if (!/(Z|[+-]\d\d:\d\d)$/.test(t)) t += "Z";
+  return new Date(t);
+}
+
+/** "sáb 2 ene 15:00" en la zona pedida (la del navegador si no hay). */
+export function textoFecha(fecha, zona, conHora = true) {
+  const partes = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: zona, year: "numeric", month: "numeric", day: "numeric",
+    hour: "numeric", minute: "numeric", hourCycle: "h23",
+  }).formatToParts(fecha).map((p) => [p.type, p.value]));
+  const [a, m, d] = [Number(partes.year), Number(partes.month), Number(partes.day)];
+  const diaSemana = (new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7; // lunes = 0
+  let texto = `${DIAS[diaSemana]} ${d} ${MESES[m - 1]}`;
+  if (conHora) texto += ` ${String(Number(partes.hour) % 24).padStart(2, "0")}:${partes.minute.padStart(2, "0")}`;
+  return texto;
+}
+
+// --------------------------------------------------------------------- ESPN
+
+function marcador(competidor) {
+  let m = competidor.score;
+  if (m && typeof m === "object") m = m.displayValue;
+  return m === undefined || m === null || m === "" ? null : String(m);
+}
+
+function partidoEspn(evento) {
+  const comp = evento.competitions[0];
+  let local = comp.competitors.find((c) => c.homeAway === "home");
+  let visita = comp.competitors.find((c) => c.homeAway === "away");
+  if (!local || !visita) [local, visita] = comp.competitors;
+  const estado = (comp.status || evento.status || {}).type || {};
+  return {
+    fecha: leerFecha(evento.date), local: local.team.displayName, visita: visita.team.displayName,
+    golesLocal: marcador(local), golesVisita: marcador(visita),
+    estado: estado.state || "pre", detalle: estado.shortDetail || "",
+  };
+}
+
+const porFecha = (a, b) => a.fecha - b.fecha;
+
+async function partidosEquipoEspn(equipo, obtenerJson) {
+  const [liga, id] = equipo;
+  const deporte = LIGAS[liga].deporte;
+  const url = `${ESPN}/${deporte}/${liga}/teams/${id}/schedule`;
+  const partidos = ((await obtenerJson(url, {})).events || []).map(partidoEspn);
+  if (deporte === "soccer") {
+    // En futbol el calendario solo trae lo jugado; lo que viene esta en fixture
+    try {
+      partidos.push(...((await obtenerJson(url, { fixture: "true" })).events || []).map(partidoEspn));
+    } catch { /* sin proximos: se muestra lo jugado */ }
+  }
+  return partidos.sort(porFecha);
+}
+
+function partidoTsdb(e) {
+  const instante = e.strTimestamp || (e.dateEvent || "") + (e.strTime ? "T" + e.strTime : "");
+  const jugado = e.intHomeScore !== null && e.intHomeScore !== undefined && e.intHomeScore !== "";
+  return {
+    fecha: leerFecha(instante), local: e.strHomeTeam || "", visita: e.strAwayTeam || "",
+    golesLocal: jugado ? e.intHomeScore : null, golesVisita: jugado ? e.intAwayScore : null,
+    estado: jugado ? "post" : "pre", detalle: "",
+  };
+}
+
+async function partidosEquipoTsdb(nombre, obtenerJson) {
+  const equipos = (await obtenerJson(`${TSDB}/searchteams.php`, { t: nombre })).teams || [];
+  if (!equipos.length) return [];
+  const id = equipos[0].idTeam;
+  const pasados = (await obtenerJson(`${TSDB}/eventslast.php`, { id })).results || [];
+  const futuros = (await obtenerJson(`${TSDB}/eventsnext.php`, { id })).events || [];
+  return [...pasados, ...futuros].map(partidoTsdb).sort(porFecha);
+}
+
+/** Partidos del equipo en el calendario de su liga guardado en la copia (null si no hay). */
+function partidosEquipoCopia(equipo, contenido) {
+  const datos = contenido?.ligas?.[`${equipo[0]}/calendario`];
+  if (!datos) return null;
+  return (datos.events || []).map(partidoEspn).filter((p) => p.local === equipo[2] || p.visita === equipo[2]);
+}
+
+/**
+ * {partidos, fuente}. ESPN primero; si falla o no trae nada, TheSportsDB; si
+ * tambien falla, el calendario de la liga en la copia.
+ */
+export async function partidosEquipo(equipo, obtenerJson, copia = null) {
+  let error = null;
+  try {
+    const partidos = await partidosEquipoEspn(equipo, obtenerJson);
+    if (partidos.length) return { partidos, fuente: "ESPN" };
+  } catch (e) {
+    error = e;
+  }
+  try {
+    const partidos = await partidosEquipoTsdb(equipo[2], obtenerJson);
+    if (partidos.length) return { partidos, fuente: "TheSportsDB" };
+  } catch (e) {
+    error = error || e;
+  }
+  const contenido = copia ? await copia() : null;
+  const partidos = partidosEquipoCopia(equipo, contenido);
+  if (partidos !== null) return { partidos, fuente: fuente(contenido.actualizado).slice("Fuente: ".length, -1) };
+  if (error) throw error;
+  return { partidos: [], fuente: "TheSportsDB" };
+}
+
+// --------------------------------------------------------------- respuestas
+
+function textoPartido(p) {
+  // Antes de empezar ESPN manda marcador 0: no se muestra
+  if (p.estado === "pre" || p.golesLocal === null) return `${p.local} vs ${p.visita}`;
+  return `${p.local} ${p.golesLocal}-${p.golesVisita} ${p.visita}`;
+}
+
+function ganador(p) {
+  const gl = Number(p.golesLocal), gv = Number(p.golesVisita);
+  if (p.golesLocal === null || Number.isNaN(gl) || Number.isNaN(gv)) return "";
+  if (gl === gv) return "empate";
+  return `ganó ${gl > gv ? p.local : p.visita}`;
+}
+
+export function enlaceTabla(liga) {
+  if (LIGAS[liga].deporte === "soccer") return `https://www.espn.com/soccer/standings/_/league/${liga}`;
+  return `https://www.espn.com/${liga}/standings`;
+}
+
+function enlaceEquipo([liga, id]) {
+  if (LIGAS[liga].deporte === "soccer") return `https://www.espn.com/soccer/team/_/id/${id}`;
+  return `https://www.espn.com/${liga}/team/_/id/${id}`;
+}
+
+async function responderEquipo(equipo, obtenerJson, zona, copia = null) {
+  const { partidos, fuente: origen } = await partidosEquipo(equipo, obtenerJson, copia);
+  if (!partidos.length) return { respuesta: `No encontré partidos recientes ni próximos de ${equipo[2]}.`, enlaces: [] };
+  const lineas = [`${equipo[2]} (${LIGAS[equipo[0]].nombre}):`];
+  const enJuego = partidos.filter((p) => p.estado === "in");
+  const jugados = partidos.filter((p) => p.estado === "post");
+  const proximos = partidos.filter((p) => p.estado === "pre");
+  if (enJuego.length) lineas.push(`En juego ahora: ${textoPartido(enJuego[0])} (${enJuego[0].detalle || "en vivo"}).`);
+  if (jugados.length) {
+    const p = jugados[jugados.length - 1];
+    const g = ganador(p);
+    lineas.push(`Último partido (${textoFecha(p.fecha, zona, false)}): ${textoPartido(p)}` + (g ? `, ${g}.` : "."));
+  }
+  if (proximos.length) lineas.push(`Próximo: ${textoPartido(proximos[0])}, ${textoFecha(proximos[0].fecha, zona)}.`);
+  lineas.push(`Fuente: ${origen}.`);
+  return { respuesta: lineas.join("\n"), enlaces: [{ etiqueta: `${equipo[2]} en ESPN`, url: enlaceEquipo(equipo) }] };
+}
+
+const estadisticas = (e) => Object.fromEntries((e.stats || []).map((s) => [s.name, s]));
+
+function valor(stats, nombre) {
+  const s = stats[nombre] || {};
+  if (s.value !== undefined && s.value !== null) return s.value;
+  const n = parseFloat(String(s.displayValue ?? "").replace("+", ""));
+  return Number.isNaN(n) ? null : n;
+}
+
+function nombreGrupo(nombre) {
+  for (const [ingles, espanol] of GRUPOS_ES) nombre = nombre.replaceAll(ingles, espanol);
+  return nombre;
+}
+
+async function responderTabla(liga, obtenerJson, resaltar = null, copia = null) {
+  const info = LIGAS[liga];
+  const enlaces = [{ etiqueta: `Tabla de ${info.nombre} en ESPN`, url: enlaceTabla(liga) }];
+  const { datos, fechaCopia } = await conCopia(`${liga}/tabla`,
+    () => obtenerJson(`${ESPN_TABLAS}/${info.deporte}/${liga}/standings`, {}), copia);
+  const grupos = datos.children || [datos];
+  const lineas = [`Tabla de ${info.nombre}:`];
+  let resaltada = null;
+  // Se recorren todos los grupos (para hallar al equipo), pero solo se muestran los primeros
+  for (const [numero, grupo] of grupos.entries()) {
+    const mostrar = numero < GRUPOS_TABLA;
+    let entradas = (grupo.standings || {}).entries || [];
+    if (!entradas.length) continue;
+    const orden = (e) => {
+      const st = estadisticas(e);
+      const puesto = valor(st, "rank") || valor(st, "playoffSeed");
+      return [puesto ?? 999, -(valor(st, "winPercent") || 0)];
+    };
+    entradas = [...entradas].sort((a, b) => {
+      const [x, y] = [orden(a), orden(b)];
+      return x[0] - y[0] || x[1] - y[1];
+    });
+    const grupoEs = grupos.length > 1 ? nombreGrupo(grupo.name || "") : "";
+    if (grupoEs && mostrar) lineas.push(`${grupoEs}:`);
+    entradas.forEach((e, indice) => {
+      const i = indice + 1;
+      const st = estadisticas(e);
+      const nombre = e.team.displayName;
+      const fila = info.deporte === "soccer"
+        ? `${i}. ${nombre}, ${Math.trunc(valor(st, "points") || 0)} pts (${Math.trunc(valor(st, "gamesPlayed") || 0)} PJ)`
+        : `${i}. ${nombre}, ${Math.trunc(valor(st, "wins") || 0)}-${Math.trunc(valor(st, "losses") || 0)}`;
+      if (resaltar && nombre === resaltar) resaltada = [i, fila, grupoEs, mostrar];
+      if (i <= FILAS_TABLA && mostrar) lineas.push(fila);
+    });
+  }
+  if (lineas.length === 1) {
+    return { respuesta: `No encontré la tabla de ${info.nombre} ahora (puede estar fuera de temporada).`, enlaces };
+  }
+  if (resaltar) {
+    if (resaltada) {
+      const [puesto, fila, grupoEs, mostrado] = resaltada;
+      lineas.splice(1, 0, `${resaltar} va en el puesto ${puesto}` + (grupoEs ? ` (${grupoEs}).` : "."));
+      if (puesto > FILAS_TABLA || !mostrado) lineas.push(`... ${fila}`);
+    } else {
+      lineas.splice(1, 0, `${resaltar} no aparece en esta tabla.`);
+    }
+  }
+  lineas.push(fuente(fechaCopia));
+  return { respuesta: lineas.join("\n"), enlaces };
+}
+
+async function responderJornada(liga, obtenerJson, zona, copia = null) {
+  const info = LIGAS[liga];
+  const enlaces = [{ etiqueta: `Tabla de ${info.nombre} en ESPN`, url: enlaceTabla(liga) }];
+  const { datos, fechaCopia } = await conCopia(`${liga}/jornada`,
+    () => obtenerJson(`${ESPN}/${info.deporte}/${liga}/scoreboard`, {}), copia);
+  const eventos = datos.events || [];
+  if (!eventos.length) return { respuesta: `No hay partidos de ${info.nombre} en esta jornada.`, enlaces };
+  const partidos = eventos.map(partidoEspn).sort(porFecha);
+  const lineas = [`Partidos de ${info.nombre}:`];
+  for (const p of partidos.slice(0, PARTIDOS_JORNADA)) {
+    if (p.estado === "post") lineas.push(`- ${textoPartido(p)} (final)`);
+    else if (p.estado === "in") lineas.push(`- ${textoPartido(p)} (${p.detalle || "en vivo"})`);
+    else lineas.push(`- ${textoPartido(p)}, ${textoFecha(p.fecha, zona)}`);
+  }
+  lineas.push(fuente(fechaCopia));
+  return { respuesta: lineas.join("\n"), enlaces };
+}
+
+/** Devuelve {respuesta, enlaces: [{etiqueta, url}]}. */
+export async function responder(texto, { obtenerJson = clima.obtenerJsonHttp, equipos = cargarEquipos, zona,
+  copia = cargarCopia } = {}) {
+  const lista = typeof equipos === "function" ? await equipos() : equipos;
+  const palabras = new Set(normalizar(texto).split(" "));
+  const equipo = buscarEquipo(texto, lista);
+  const liga = buscarLiga(texto);
+  if ([...palabras].some((p) => PALABRAS_TABLA.has(p))) {
+    if (liga) return responderTabla(liga, obtenerJson, null, copia);
+    if (equipo) return responderTabla(equipo[0], obtenerJson, equipo[2], copia);
+  }
+  if (equipo) return responderEquipo(equipo, obtenerJson, zona, copia);
+  if (liga) return responderJornada(liga, obtenerJson, zona, copia);
+  return { respuesta: AYUDA, enlaces: [] };
+}

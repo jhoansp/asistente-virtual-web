@@ -1,0 +1,191 @@
+// Copia en JavaScript de src/compras.py: busquedas de productos y comparacion
+// de precios que da el usuario. No inventa precios: ninguna tienda los ofrece
+// gratis y sin key.
+
+import * as contabilidad from "./contabilidad.js";
+
+// Dominio de MercadoLibre y codigo de pais (Google Shopping) por pais
+const TIENDAS_PAIS = {
+  ecuador: ["com.ec", "ec"], mexico: ["com.mx", "mx"], colombia: ["com.co", "co"],
+  peru: ["com.pe", "pe"], chile: ["cl", "cl"], argentina: ["com.ar", "ar"],
+  uruguay: ["com.uy", "uy"], venezuela: ["com.ve", "ve"], bolivia: ["com.bo", "bo"],
+  paraguay: ["com.py", "py"], guatemala: ["com.gt", "gt"], "costa rica": ["co.cr", "cr"],
+  panama: ["com.pa", "pa"], "republica dominicana": ["com.do", "do"], espana: [null, "es"],
+};
+// Codigo de region del navegador (es-EC) -> pais
+const PAIS_POR_REGION = {
+  EC: "ecuador", MX: "mexico", CO: "colombia", PE: "peru", CL: "chile", AR: "argentina",
+  UY: "uruguay", VE: "venezuela", BO: "bolivia", PY: "paraguay", GT: "guatemala",
+  CR: "costa rica", PA: "panama", DO: "republica dominicana", ES: "espana",
+};
+
+const MARCAS_EXTERIOR = new Set(["amazon", "ebay", "aliexpress", "temu", "shein", "afuera", "exterior",
+  "internacional", "importado", "importar", "eeuu", "usa", "miami", "china", "estados"]);
+const MARCAS_PAIS = new Set(["aqui", "aca", "local", "nacional", "pais", "mercadolibre", "ciudad",
+  ...Object.keys(contabilidad.IVA_POR_PAIS).flatMap((p) => p.split(" "))]);
+const VERBOS_PRECIO = new Set(["cuesta", "cuestan", "vale", "valen", "precio", "sale", "salen", "a", "por",
+  "pago", "pagar", "de"]);
+const CORTES = new Set(["cuesta", "cuestan", "vale", "valen", "sale", "salen", "con", ...MARCAS_EXTERIOR, ...MARCAS_PAIS]);
+const RELLENO = new Set([
+  "donde", "compro", "comprar", "compra", "precio", "precios", "oferta", "ofertas", "barato", "barata",
+  "baratos", "baratas", "mas", "de", "del", "un", "una", "unos", "unas", "el", "la", "los", "las",
+  "cuanto", "busca", "buscar", "buscame", "quiero", "tienda", "tiendas", "en", "para", "me", "mi",
+  "puedo", "conseguir", "consigo", "encontrar", "encuentro", "venden", "vende", "hay", "descuento",
+  "descuentos", "comparar", "compara", "comparame", "mejor", "oye", "hola", "por", "favor", "a", "al",
+  "que", "se", "lo", "conviene", "internet", "online", "y", "o", "si", "es", "esta", "estan",
+]);
+const SEPARADORES = /,\s|;|\s(?:y|pero|mientras|vs|versus|o|e)\s/;
+// Numeros seguidos de estas palabras son parte del producto ("55 pulgadas", "128 gb")
+const UNIDADES = new Set(["pulgadas", "pulgada", "gb", "tb", "mb", "mp", "mah", "w", "hz", "cm", "mm", "kg",
+  "litros", "ml", "pro", "max", "plus", "ultra", "mini", "series", "generacion"]);
+const MONEDAS = new Set(["dolares", "dolar", "usd", "euros", "euro", "pesos", "soles", "bolivares", "quetzales",
+  "colones", "balboas", "guaranies"]);
+const MULTIPLICADORES = { mil: 1000, millon: 1000000, millones: 1000000 };
+
+const esNumero = (t) => /^\d/.test(t);
+const hay = (lista, conjunto) => lista.some((t) => conjunto.has(t));
+
+/** El pais del navegador (navigator.language "es-EC") o Ecuador. */
+export function paisDelNavegador(idioma = globalThis.navigator?.language || "") {
+  return PAIS_POR_REGION[(idioma.split("-")[1] || "").toUpperCase()] || contabilidad.PAIS_POR_DEFECTO;
+}
+
+function clausulas(texto) {
+  return ` ${texto.toLowerCase()} `.split(SEPARADORES).map(contabilidad.tokens);
+}
+
+/** {pais, exterior, envio, sinMarca} con los precios de la frase (misma regla que en Python). */
+export function leerPrecios(texto) {
+  const precios = { pais: null, exterior: null, envio: null, sinMarca: [] };
+  for (const tokens of clausulas(texto)) {
+    const lado = hay(tokens, MARCAS_EXTERIOR) ? "exterior" : hay(tokens, MARCAS_PAIS) ? "pais" : null;
+    const candidatos = [];
+    tokens.forEach((token, i) => {
+      if (!esNumero(token)) return;
+      const antes = tokens.slice(Math.max(0, i - 2), i);
+      const despues = tokens.slice(i + 1, i + 3);
+      const valor = contabilidad.leerNumero(token) * (MULTIPLICADORES[despues[0]] || 1);
+      // Envio: "envio de 60", "envio 90", "45,50 de envio", "60 envio"
+      if (antes.includes("envio") || despues[0] === "envio" || (despues[0] === "de" && despues[1] === "envio" && despues.length === 2)) {
+        if (precios.envio === null) precios.envio = valor;
+        return;
+      }
+      if (despues.length && UNIDADES.has(despues[0])) return; // "55 pulgadas": es del producto
+      // Solo es precio si esta junto a un verbo, una tienda, un lugar o una moneda
+      const junto = antes.some((t) => VERBOS_PRECIO.has(t) || MARCAS_EXTERIOR.has(t) || MARCAS_PAIS.has(t) || MONEDAS.has(t)) ||
+        despues.some((t) => MARCAS_EXTERIOR.has(t) || MARCAS_PAIS.has(t) || MONEDAS.has(t) || t in MULTIPLICADORES);
+      if (junto) candidatos.push(valor);
+    });
+    if (!candidatos.length) continue;
+    const ultimo = candidatos[candidatos.length - 1];
+    if (lado && precios[lado] === null) precios[lado] = ultimo;
+    else if (!lado && hay(tokens, VERBOS_PRECIO)) precios.sinMarca.push(ultimo);
+  }
+  // Un precio sin marca completa el que falta ("cuesta 1200 y en amazon 900")
+  for (const lado of ["pais", "exterior"]) {
+    if (precios[lado] === null && precios.sinMarca.length) precios[lado] = precios.sinMarca.shift();
+  }
+  return precios;
+}
+
+/** "donde compro un iphone 15 barato" -> "iphone 15" (misma regla que en Python). */
+export function extraerProducto(texto) {
+  const tokens = contabilidad.tokens(texto).filter((t) => t !== "%");
+  const tramos = [];
+  let actual = [];
+  tokens.forEach((token, i) => {
+    const esPrecio = esNumero(token) && i > 0 && (VERBOS_PRECIO.has(tokens[i - 1]) || tokens[i - 1] === "envio") &&
+      !(i + 1 < tokens.length && UNIDADES.has(tokens[i + 1]));
+    if (CORTES.has(token) || token === "envio" || token in MULTIPLICADORES || esPrecio) {
+      tramos.push(actual);
+      actual = [];
+    } else {
+      actual.push(token);
+    }
+  });
+  tramos.push(actual);
+  for (const tramo of tramos) {
+    while (tramo.length && RELLENO.has(tramo[0])) tramo.shift();
+    while (tramo.length && RELLENO.has(tramo[tramo.length - 1])) tramo.pop();
+    // Un tramo de solo numeros no es un producto ("... y aqui 280")
+    if (tramo.some((t) => !esNumero(t))) return tramo.join(" ");
+  }
+  return null;
+}
+
+function detectarPais(texto, porDefecto) {
+  const relleno = " " + contabilidad.tokens(texto).join(" ") + " ";
+  return Object.keys(contabilidad.IVA_POR_PAIS).find((p) => relleno.includes(` ${p} `)) || porDefecto;
+}
+
+const codificar = (t) => encodeURIComponent(t).replace(/%20/g, "+");
+
+function enlaces(producto, pais) {
+  const [dominio, codigo] = TIENDAS_PAIS[pais] || [null, null];
+  const q = codificar(producto);
+  const delPais = [];
+  if (dominio) {
+    delPais.push({ etiqueta: `MercadoLibre ${contabilidad.NOMBRES_PAIS[pais]}`,
+      url: `https://listado.mercadolibre.${dominio}/${producto.replaceAll(" ", "-")}` });
+  }
+  if (pais === "espana") delPais.push({ etiqueta: "Amazon España", url: `https://www.amazon.es/s?k=${q}` });
+  if (codigo) delPais.push({ etiqueta: "Google Shopping", url: `https://www.google.com/search?tbm=shop&hl=es&gl=${codigo}&q=${q}` });
+  const exterior = [
+    { etiqueta: "Amazon (EE. UU.)", url: `https://www.amazon.com/s?k=${q}` },
+    { etiqueta: "eBay", url: `https://www.ebay.com/sch/i.html?_nkw=${q}` },
+    { etiqueta: "AliExpress", url: `https://es.aliexpress.com/wholesale?SearchText=${q}` },
+  ];
+  return [delPais, exterior];
+}
+
+function comparar(precios, pais) {
+  const { dinero, porcentaje } = contabilidad;
+  const tasa = contabilidad.IVA_POR_PAIS[pais];
+  const nombrePais = contabilidad.NOMBRES_PAIS[pais];
+  const envio = precios.envio || 0;
+  const base = precios.exterior + envio;
+  const iva = base * tasa / 100;
+  const total = base + iva;
+  const diferencia = precios.pais - total;
+  const lineas = [`En tu país: ${dinero(precios.pais)}.`,
+    `Afuera: ${dinero(precios.exterior)} + envío ${dinero(envio)} + IVA de ${nombrePais} (${porcentaje(tasa)}) ` +
+    `${dinero(iva)} = ${dinero(total)} estimado.`];
+  if (Math.abs(diferencia) < 0.005) lineas.push("Sale prácticamente igual.");
+  else if (diferencia > 0) {
+    lineas.push(`Comprando afuera te ahorrarías unos ${dinero(diferencia)} ` +
+      `(${porcentaje(diferencia / precios.pais * 100)} menos).`);
+  } else lineas.push(`Te conviene comprar en tu país: afuera saldría ${dinero(-diferencia)} más caro.`);
+  if (precios.envio === null) lineas.push("No me dijiste el envío; lo tomé como 0.");
+  lineas.push("Es un estimado: no incluye aranceles ni tasas de aduana o del courier, que dependen " +
+    "del producto y de tu país; revísalos antes de comprar.");
+  return lineas;
+}
+
+/** Devuelve {respuesta, enlaces: [{etiqueta, url}]}. */
+export function responder(texto, pais = paisDelNavegador()) {
+  pais = detectarPais(texto, pais in TIENDAS_PAIS ? pais : contabilidad.PAIS_POR_DEFECTO);
+  const producto = extraerProducto(texto);
+  const precios = leerPrecios(texto);
+  if (precios.pais !== null && precios.exterior !== null) {
+    const lineas = [...(producto ? [`Comparación para ${producto}:`] : []), ...comparar(precios, pais)];
+    if (!producto) return { respuesta: lineas.join("\n"), enlaces: [] };
+    const [delPais, exterior] = enlaces(producto, pais);
+    return { respuesta: lineas.join("\n"), enlaces: [...delPais, ...exterior] };
+  }
+  if (!producto) {
+    return { respuesta: "¿Qué producto buscas? Por ejemplo: 'dónde compro un iPhone 15' o " +
+      "'el iPhone 15 cuesta 1200 aquí y 900 en Amazon con envío de 60'.", enlaces: [] };
+  }
+  const [delPais, exterior] = enlaces(producto, pais);
+  const nombrePais = contabilidad.NOMBRES_PAIS[pais];
+  const lineas = [
+    `Busqué '${producto}' para ${nombrePais}. No tengo precios en vivo: las tiendas no los ofrecen ` +
+    "gratis y sin key, así que no invento ofertas. Te dejo la búsqueda lista:",
+    "En tu país: " + delPais.map((e) => e.etiqueta).join(" y ") + ".",
+    `Tiendas internacionales que suelen enviar a ${nombrePais}: Amazon, eBay y AliExpress ` +
+    "(revisa en cada producto si envía a tu país y cuánto cuesta).",
+    "Si me das los precios ('cuesta 1200 aquí y 900 en Amazon con envío de 60') calculo cuánto " +
+    `te ahorras con el IVA de ${nombrePais}.`,
+  ];
+  return { respuesta: lineas.join("\n"), enlaces: [...delPais, ...exterior] };
+}
