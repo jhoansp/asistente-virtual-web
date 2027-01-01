@@ -1,8 +1,13 @@
 # asistente-virtual-web
 
-Asistente virtual básico que entiende preguntas sobre el clima de cualquier ciudad o país.
-Un clasificador de intenciones pequeño (exportado a ONNX) corre en el navegador, y los
-datos del clima vienen de la API de Open-Meteo.
+Asistente virtual básico que entiende preguntas sobre el clima, vuelos, taxis y transporte
+público de cualquier ciudad o país. Un clasificador de intenciones pequeño (exportado a ONNX)
+corre en el navegador. Los datos del clima vienen de Open-Meteo y los aeropuertos de
+OurAirports.
+
+**Sin API keys:** la página es pública y su código se puede leer, así que cualquier key
+quedaría a la vista. Todo lo que usa es gratis y abierto, o se resuelve con enlaces que
+llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
 
 ## Estado
 
@@ -14,13 +19,26 @@ datos del clima vienen de la API de Open-Meteo.
 
 ## Intenciones
 
-`saludo`, `despedida`, `clima_actual`, `pronostico`, `paraguas`, `ropa`, `ayuda`, `otro`
+`saludo`, `despedida`, `clima_actual`, `pronostico`, `paraguas`, `ropa`, `vuelo`, `taxi`,
+`transporte`, `ayuda`, `otro`
 
 - `paraguas` ("¿llevo paraguas mañana en Quito?"): según la probabilidad de lluvia del día
   pedido: 50% o más, sí; de 20% a 49%, por si acaso; menos de 20%, no hace falta.
 - `ropa` ("¿qué me pongo hoy en Madrid?"): según la máxima del día (abrigo, chaqueta,
   ropa ligera o fresca), con chaqueta extra si la noche es fría, paraguas si llueve y
   protector solar si el UV es alto. Los umbrales están en °C y se convierten si usas °F.
+- `vuelo` ("vuelo de Quito a Madrid mañana", "aeropuerto más cercano a Cuenca"): busca el
+  aeropuerto más cercano a cada lugar y da enlaces a Google Flights y Skyscanner con los
+  códigos IATA y la fecha. Sin origen usa la ubicación del navegador.
+- `taxi` ("pide un taxi al aeropuerto", "uber de Quito a Cumbayá"): abre Uber con origen y
+  destino cargados, y la app muestra el precio antes de pedir. Sin origen, Uber usa el GPS
+  del teléfono. DiDi, Cabify e inDrive no publican enlaces con ruta, así que solo se
+  indica que se abran a mano; también se da la ruta en Google Maps.
+- `transporte` ("cómo llego en metro a Sol", "paradas de bus cerca"): ruta en transporte
+  público o búsqueda de paradas en Google Maps. No consulta ninguna API.
+
+Los aeropuertos (`web/datos/aeropuertos.json`) se regeneran con
+`python data/generar_aeropuertos.py`: solo los que tienen vuelos regulares y código IATA.
 
 ## Entrenar el modelo
 
@@ -103,8 +121,9 @@ descarga en cada ejecución y solo guarda su huella en `modelo/revisadas_huella.
 ### Configurar Supabase (una sola vez)
 
 1. Crear un proyecto gratis en [supabase.com](https://supabase.com).
-2. En *SQL Editor*, pegar y ejecutar `supabase/esquema.sql`. Si la tabla ya existía con
-   las 6 intenciones originales, ejecutar además `supabase/agregar_paraguas_ropa.sql`.
+2. En *SQL Editor*, pegar y ejecutar `supabase/esquema.sql`. Si la tabla ya existía de una
+   versión anterior, ejecutar además `supabase/actualizar_intenciones.sql` para que acepte
+   las intenciones nuevas.
 3. En *Project Settings > API Keys*, copiar la URL del proyecto y la clave **pública**
    (publishable o anon) en `web/config.js`.
 4. En GitHub, *Settings > Secrets and variables > Actions*:
@@ -136,17 +155,20 @@ node tests/e2e_web.cjs [captura.png]
 ```
 data/generar_dataset.py   plantillas y generación del dataset
 data/prueba_manual.csv    frases de prueba escritas a mano
+data/generar_aeropuertos.py  aeropuertos de OurAirports para web/datos/
 src/features.py           normalización y vectorización del texto (se replicará en JS)
 src/entrenar.py           entrenamiento y evaluación
 src/exportar_onnx.py      exportación a ONNX y verificación contra scikit-learn
 src/predecir.py           clasificación usando solo el .onnx
 src/extraer.py            extracción de lugar y día con reglas (se replicará en JS)
 src/clima.py              cliente de Open-Meteo (geocodificación, actual, pronóstico)
+src/viajes.py             vuelos, taxi y transporte (aeropuerto cercano y enlaces)
 src/asistente.py          asistente por consola que une todo
 src/construir_sitio.py    arma _site/ para GitHub Pages
 src/descargar_revisadas.py  descarga de Supabase las frases revisadas
 src/control_calidad.py    impide publicar un modelo que empeora
 supabase/esquema.sql      tabla, reglas de seguridad y vista de revisión
+supabase/actualizar_intenciones.sql  lista de intenciones para una tabla ya creada
 web/                      página web (HTML, CSS y JS)
 tests/                    pruebas sin red (Python, paridad con JS y navegador)
 .github/workflows/        publicación en Pages y reentrenamiento semanal

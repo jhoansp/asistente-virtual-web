@@ -28,7 +28,7 @@ dime que puedes hacer por mi,ayuda
 cual es la raiz cuadrada de 16,otro
 cuentame algo divertido,otro
 quien escribio don quijote,otro
-reserva un vuelo a Madrid,otro
+reserva un vuelo a Madrid,vuelo
 que clima hace aqui,clima_actual
 va a llover mañana por aca,pronostico
 temperatura donde estoy,clima_actual
@@ -40,3 +40,9 @@ que me recomiendas ponerme manana en Oslo,ropa
 voy a Chicago que ropa llevo,ropa
 me abrigo hoy en Valencia,ropa
 como me visto aqui,ropa
+me consigues boletos de avion de Lima a Cusco,vuelo
+que aeropuerto me queda mas cerca,vuelo
+oye pideme un taxi hasta el centro de Oslo,taxi
+cuanto me sale un uber al aeropuerto,taxi
+en que bus llego a Chicago,transporte
+hay metro cerca de aca,transporte

@@ -152,6 +152,27 @@ function comprobar(condicion, mensaje) {
     comprobar(r.includes("un abrigo o chaqueta y ropa de manga larga") && r.includes("protector solar") &&
       r.includes("UV máximo\u00a011") && r.includes("ropa"), "ropa: " + r.split("\n")[0]);
 
+    // Viajes: enlaces con la ruta ya puesta (sin API keys)
+    const enlaces = () => pagina.locator(".mensaje.bot").last().locator(".enlaces a")
+      .evaluateAll((as) => as.map((a) => ({ texto: a.textContent, url: a.href, target: a.target, rel: a.rel })));
+    r = await preguntar("Vuelo de Quito a Madrid");
+    let e = await enlaces();
+    comprobar(r.includes("(UIO)") && r.includes("(MAD)") && r.includes("vuelo") &&
+      new URL(e[0].url).searchParams.get("q") === "Flights from UIO to MAD" &&
+      e[1].url.endsWith("/transport/flights/uio/mad/") && e.every((x) => x.target === "_blank" && x.rel.includes("noopener")),
+      "vuelo: " + r.split("\n")[0]);
+    r = await preguntar("Pide un taxi al aeropuerto");
+    e = await enlaces();
+    const uber = new URL(e[0].url);
+    comprobar(r.includes("Mariscal Sucre") && uber.hostname === "m.uber.com" &&
+      uber.searchParams.get("pickup") === "my_location" && uber.searchParams.get("dropoff[latitude]") === "-0.125",
+      "taxi al aeropuerto con Uber: " + r.split("\n")[0]);
+    r = await preguntar("como llego en metro a Sol");
+    e = await enlaces();
+    const maps = new URL(e[0].url);
+    comprobar(r.includes("transporte") && maps.searchParams.get("travelmode") === "transit" &&
+      maps.searchParams.get("destination") === "Sol", "transporte: " + r.split("\n")[0]);
+
     r = await preguntar("clima en Xyzlandia");
     comprobar(r.includes("No encontré"), "lugar inexistente: " + r.split("\n")[0]);
 

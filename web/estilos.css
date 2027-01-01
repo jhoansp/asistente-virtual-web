@@ -127,6 +127,18 @@ body {
 }
 .votos button:hover:not(:disabled) { border-color: var(--acento); color: var(--texto); }
 
+/* Enlaces de vuelos, Uber y Maps bajo la respuesta */
+.enlaces { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.enlaces a {
+  padding: 4px 12px;
+  border: 1px solid var(--acento);
+  border-radius: 999px;
+  color: var(--acento);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.enlaces a:hover, .enlaces a:focus-visible { background: var(--acento); color: var(--fondo); }
+
 .aviso { margin: 0; font-size: 0.75rem; color: var(--texto-suave); }
 
 .sugerencias { display: flex; flex-wrap: wrap; gap: 8px; }

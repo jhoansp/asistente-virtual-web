@@ -8,7 +8,7 @@ from pathlib import Path
 # Permite importar los modulos de src/ al correr desde la raiz del repo
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from extraer import extraer_dia, extraer_lugar, pide_ubicacion  # noqa: E402
+from extraer import extraer_ruta, extraer_dia, extraer_lugar, pide_ubicacion  # noqa: E402
 
 # Viernes 18 de diciembre de 2026, fecha fija para que las pruebas no cambien
 HOY = date(2026, 12, 18)
@@ -70,6 +70,23 @@ class TestPideUbicacion(unittest.TestCase):
         for frase in ["que clima hace en Quito", "clima en Acapulco", "hola Aquiles", "pronostico"]:
             with self.subTest(frase=frase):
                 self.assertFalse(pide_ubicacion(frase))
+
+
+class TestExtraerRuta(unittest.TestCase):
+    def test_rutas(self):
+        casos = {
+            "quiero un vuelo de Quito a Madrid": ("Quito", "Madrid"),
+            "vuelos baratos para Madrid desde Bogotá": ("Bogotá", "Madrid"),
+            "vuelo a Lima, estoy en Guayaquil": ("Guayaquil", "Lima"),
+            "pide un taxi al aeropuerto": (None, "aeropuerto"),
+            "taxi de quito hasta cumbaya": ("quito", "cumbaya"),
+            "uber desde aqui a la Ciudad de Mexico": (None, "Ciudad de Mexico"),
+            "vuelos desde mi ubicación a Rio de Janeiro el viernes": (None, "Rio de Janeiro"),
+            "paradas de bus cerca": (None, None),
+        }
+        for frase, esperado in casos.items():
+            with self.subTest(frase=frase):
+                self.assertEqual(extraer_ruta(frase), esperado)
 
 
 if __name__ == "__main__":

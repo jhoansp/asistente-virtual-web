@@ -1,12 +1,14 @@
 """Pruebas de la descarga desde Supabase y del control de calidad (sin red)."""
 
+import json
 import sys
 import tempfile
 import unittest
 import urllib.parse
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ / "src"))
 
 import descargar_revisadas as dr  # noqa: E402
 from control_calidad import comparar  # noqa: E402
@@ -78,6 +80,17 @@ class TestControlCalidad(unittest.TestCase):
         # Las metricas de antes de este campo no lo traen: solo se compara la precision
         nueva = dict(self.metricas(1.0), dudosas_prueba_manual=0.5)
         self.assertTrue(comparar(self.metricas(1.0), nueva)[0])
+
+
+class TestIntenciones(unittest.TestCase):
+    def test_coinciden_con_el_modelo(self):
+        # Si se agrega una intencion al modelo hay que agregarla aqui y en supabase/
+        clases = json.loads((RAIZ / "modelo" / "clases.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(clases), dr.INTENCIONES)
+        for sql in ("esquema.sql", "actualizar_intenciones.sql"):
+            texto = (RAIZ / "supabase" / sql).read_text(encoding="utf-8")
+            with self.subTest(sql=sql):
+                self.assertTrue(all(f"'{c}'" in texto for c in clases))
 
 
 if __name__ == "__main__":

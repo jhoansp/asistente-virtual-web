@@ -1,9 +1,18 @@
-// Copia en JavaScript de src/extraer.py: lugar y dia de una frase.
+// Copia en JavaScript de src/extraer.py: lugar, dia y ruta de una frase.
 // tests/test_paridad.py comprueba que da lo mismo que la version de Python.
 
 import { normalizar } from "./features.js";
 
 const PREPOSICIONES = new Set(["en", "de", "del", "para", "por", "a"]);
+
+// Articulos que se saltan entre la preposicion y el nombre
+const ARTICULOS = new Set(["el", "la", "los", "las"]);
+
+// Para rutas: que marca el origen y que el destino ("de Quito a Madrid")
+const MARCAS_ORIGEN = new Set(["de", "del", "desde", "en"]);
+const MARCAS_DESTINO = new Set(["a", "al", "hasta", "hacia", "para"]);
+// Preposiciones de ruta que tambien terminan un nombre ("de quito hasta lima")
+const PREPOSICIONES_RUTA = new Set(["desde", "hasta", "hacia", "al"]);
 
 // Palabras que terminan el nombre del lugar (si no vienen con mayuscula)
 const CORTES = new Set([
@@ -13,12 +22,16 @@ const CORTES = new Set([
   "que", "como", "cual", "cuanto", "cuando", "donde", "hace", "hay", "va",
   "estara", "llueve", "lloviendo", "habra", "hara", "noche", "tarde",
   "lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo",
-  "semana", "dias", "ahi", "alla", "aqui",
+  "semana", "dias", "ahi", "alla", "aqui", "cerca", "cercano", "cercana",
 ]);
 
 // Palabras que nunca son lugar aunque vayan tras una preposicion
 const NO_LUGAR = new Set(["clima", "tiempo", "temperatura", "pronostico", "prevision",
-  "viajar", "ir", "verdad", "nuevo", "grados"]);
+  "viajar", "ir", "verdad", "nuevo", "grados",
+  // Medios de transporte: "paradas de bus" no es un viaje desde "bus"
+  "vuelo", "vuelos", "avion", "taxi", "taxis", "uber", "bus", "buses",
+  "metro", "tren", "trenes", "tranvia", "transporte", "parada", "paradas",
+  "estacion", "estaciones", "ida", "vuelta", "precio", "pasaje", "pasajes"]);
 
 const DIAS_SEMANA = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
 
@@ -39,19 +52,24 @@ function esMayuscula(palabra) {
 }
 
 function esCorte(original, normalizada) {
-  if (PREPOSICIONES.has(normalizada) || NO_LUGAR.has(normalizada)) return true;
+  if (PREPOSICIONES.has(normalizada) || PREPOSICIONES_RUTA.has(normalizada) ||
+      NO_LUGAR.has(normalizada)) return true;
   return CORTES.has(normalizada) && !esMayuscula(original);
 }
 
-/** Nombre del lugar tal como lo escribio el usuario, o null. */
-export function extraerLugar(texto) {
+/**
+ * Lista de [marca, nombre] con cada nombre que sigue a una de las marcas.
+ * Un nombre ya leido no se vuelve a mirar: en "a Ciudad de Mexico" el "de"
+ * es parte del nombre y no marca otro candidato.
+ */
+function candidatos(texto, marcas) {
   const originales = texto.replace(/[¿?¡!.,;:"]/g, " ").split(/\s+/).filter(Boolean);
   const normalizadas = originales.map(normalizar);
-  const candidatos = [];
+  const lista = [];
 
   let i = 0;
   while (i < originales.length) {
-    if (!PREPOSICIONES.has(normalizadas[i])) { i++; continue; }
+    if (!marcas.has(normalizadas[i])) { i++; continue; }
     const partes = [];
     let j = i + 1;
     while (j < originales.length) {
@@ -61,20 +79,45 @@ export function extraerLugar(texto) {
       if (norm === "de" && partes.length && esMayuscula(siguiente)) {
         partes.push(orig); j++; continue;
       }
+      // Articulo justo tras la preposicion: "a la Ciudad de Mexico"
+      if (!partes.length && ARTICULOS.has(norm) && !esMayuscula(orig)) { j++; continue; }
       if (esCorte(orig, norm)) break;
       // Si el nombre empezo con mayuscula, una minuscula lo termina
       if (partes.length && esMayuscula(partes[0]) && !esMayuscula(orig)) break;
       partes.push(orig);
       j++;
     }
-    if (partes.length) candidatos.push(partes.join(" "));
+    if (partes.length) lista.push([normalizadas[i], partes.join(" ")]);
     i = Math.max(j, i + 1);
   }
+  return lista;
+}
 
-  if (!candidatos.length) return null;
-  const conMayuscula = candidatos.filter(esMayuscula);
-  const elegidos = conMayuscula.length ? conMayuscula : candidatos;
+/** El ultimo nombre, prefiriendo los que empiezan con mayuscula. */
+function elegir(nombres) {
+  if (!nombres.length) return null;
+  const conMayuscula = nombres.filter(esMayuscula);
+  const elegidos = conMayuscula.length ? conMayuscula : nombres;
   return elegidos[elegidos.length - 1];
+}
+
+/** Nombre del lugar tal como lo escribio el usuario, o null. */
+export function extraerLugar(texto) {
+  return elegir(candidatos(texto, PREPOSICIONES).map(([, nombre]) => nombre));
+}
+
+/**
+ * {origen, destino} de un viaje; cualquiera puede ser null.
+ * "aqui" o "mi ubicacion" no cuentan como nombre: eso lo revisa pideUbicacion.
+ */
+export function extraerRuta(texto) {
+  const marcas = new Set([...MARCAS_ORIGEN, ...MARCAS_DESTINO]);
+  const lista = candidatos(texto, marcas)
+    .filter(([, n]) => !EXPRESIONES_UBICACION.includes(normalizar(n)));
+  return {
+    origen: elegir(lista.filter(([m]) => MARCAS_ORIGEN.has(m)).map(([, n]) => n)),
+    destino: elegir(lista.filter(([m]) => MARCAS_DESTINO.has(m)).map(([, n]) => n)),
+  };
 }
 
 /**

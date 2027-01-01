@@ -13,6 +13,7 @@ import urllib.error
 from datetime import date, timedelta
 
 import clima
+import viajes
 from extraer import extraer_dia, extraer_lugar, pide_ubicacion
 from predecir import ClasificadorIntenciones
 
@@ -28,8 +29,11 @@ RESPUESTAS_FIJAS = {
     "ayuda": "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto "
              "('el sábado en Tokio'), por la semana ('pronóstico de esta semana en París'), "
              "si necesitas paraguas ('¿llevo paraguas mañana en Quito?') o qué ropa ponerte "
-             "('¿qué me pongo hoy en Madrid?').",
-    "otro": "Solo sé responder sobre el clima. Prueba con 'qué clima hace en Bogotá'.",
+             "('¿qué me pongo hoy en Madrid?'). También busco vuelos ('vuelo de Quito a Madrid'), "
+             "te abro Uber con la ruta ('taxi al aeropuerto') o la ruta en bus o metro "
+             "('cómo llego en metro a Sol').",
+    "otro": "Por ahora sé de clima, vuelos, taxis y transporte público. Prueba con "
+            "'qué clima hace en Bogotá' o 'vuelo de Lima a Madrid'.",
 }
 
 
@@ -187,6 +191,8 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
                 "'qué clima hace en Quito'.", intencion, confianza)
     if intencion in RESPUESTAS_FIJAS:
         return RESPUESTAS_FIJAS[intencion], intencion, confianza
+    if intencion in viajes.RESPONDEDORES:
+        return responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion), intencion, confianza
 
     # clima_actual, pronostico, paraguas o ropa: hace falta un lugar.
     # "aqui"/"mi ubicacion" se revisa antes: "en mi ubicacion" no es una ciudad
@@ -214,6 +220,19 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
     except (urllib.error.URLError, TimeoutError, KeyError) as error:
         respuesta = f"No pude consultar el clima en este momento ({error})."
     return respuesta, intencion, confianza
+
+
+def responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion):
+    """Vuelo, taxi o transporte: el texto seguido de los enlaces, uno por linea."""
+    try:
+        respuesta, enlaces = viajes.RESPONDEDORES[intencion](texto, obtener_json, hoy, obtener_ubicacion)
+    except viajes.FaltaDato as error:
+        return str(error)
+    except clima.LugarNoEncontrado as error:
+        return f"No encontré '{error}'. Revisa cómo está escrito."
+    except (urllib.error.URLError, TimeoutError, KeyError) as error:
+        return f"No pude consultar el lugar en este momento ({error})."
+    return "\n".join([respuesta] + [f"  {etiqueta}: {url}" for etiqueta, url in enlaces])
 
 
 def main():

@@ -1,0 +1,245 @@
+"""
+Vuelos, taxis y transporte publico sin API keys.
+
+En vez de consultar APIs de pago, el asistente arma enlaces con la ruta ya
+puesta a servicios que cualquiera puede abrir:
+  - Google Flights y Skyscanner (vuelos, con codigos IATA y fecha)
+  - Uber (enlace universal documentado: abre la app con origen y destino
+    y muestra el precio antes de pedir)
+  - Google Maps (rutas en carro o transporte publico y busquedas cercanas)
+
+El aeropuerto mas cercano sale de web/datos/aeropuertos.json (OurAirports,
+dominio publico), generado con data/generar_aeropuertos.py.
+"""
+
+import json
+import math
+from datetime import timedelta
+from functools import lru_cache
+from pathlib import Path
+from urllib.parse import urlencode
+
+import clima
+from extraer import extraer_dia, extraer_ruta, pide_ubicacion
+from features import normalizar
+
+RUTA_AEROPUERTOS = Path(__file__).resolve().parent.parent / "web" / "datos" / "aeropuertos.json"
+# Para buscar vuelos: si no hay aeropuerto a menos de KM_PROPIO (el de la
+# ciudad), un aeropuerto grande hasta KM_PREFERIR_GRANDE gana a uno mediano
+# mas cercano, porque tiene mas rutas. Cuenca usa su aeropuerto (2 km), no
+# Guayaquil (128 km).
+KM_PROPIO = 30
+KM_PREFERIR_GRANDE = 150
+RADIO_TIERRA_KM = 6371.0
+
+PALABRAS_VUELO = {"vuelo", "vuelos", "volar", "avion", "pasaje", "pasajes", "boleto", "boletos"}
+# Palabras del medio de transporte -> que buscar en Google Maps
+MEDIOS = [
+    ({"metro", "subte", "subterraneo"}, "estaciones de metro"),
+    ({"tren", "trenes"}, "estaciones de tren"),
+    ({"tranvia"}, "paradas de tranvía"),
+    ({"bus", "buses", "autobus", "colectivo", "micro", "omnibus"}, "paradas de bus"),
+]
+BUSQUEDA_GENERAL = "paradas de transporte público"
+OTRAS_APPS = ("DiDi, Cabify o inDrive no permiten abrir la ruta desde otra página: "
+              "ábrelas y escribe el destino allí.")
+
+
+class FaltaDato(Exception):
+    """Falta el origen o el destino y no se puede adivinar: se pide al usuario."""
+
+
+# --------------------------------------------------------------- aeropuertos
+
+@lru_cache(maxsize=1)
+def cargar_aeropuertos(ruta=RUTA_AEROPUERTOS):
+    """Lista de [iata, nombre, ciudad, pais, latitud, longitud, grande]."""
+    return json.loads(Path(ruta).read_text(encoding="utf-8"))
+
+
+def distancia_km(lat1, lon1, lat2, lon2):
+    """Distancia en linea recta (formula del haversine)."""
+    f1, f2 = math.radians(lat1), math.radians(lat2)
+    df, dl = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
+    a = math.sin(df / 2) ** 2 + math.cos(f1) * math.cos(f2) * math.sin(dl / 2) ** 2
+    return 2 * RADIO_TIERRA_KM * math.asin(math.sqrt(a))
+
+
+def aeropuerto_cercano(latitud, longitud, preferir_grande=True, aeropuertos=None):
+    """
+    El aeropuerto mas cercano. Con preferir_grande (para vuelos), si el mas
+    cercano esta lejos se prefiere uno grande dentro de KM_PREFERIR_GRANDE.
+    """
+    aeropuertos = aeropuertos if aeropuertos is not None else cargar_aeropuertos()
+    con_distancia = sorted(
+        (distancia_km(latitud, longitud, a[4], a[5]), a) for a in aeropuertos)
+    d, a = con_distancia[0]
+    if preferir_grande and d > KM_PROPIO:
+        grandes = [(dg, ag) for dg, ag in con_distancia if ag[6] and dg <= KM_PREFERIR_GRANDE]
+        if grandes:
+            d, a = grandes[0]
+    return {"iata": a[0], "nombre": a[1], "ciudad": a[2], "pais": a[3],
+            "latitud": a[4], "longitud": a[5], "distancia": d}
+
+
+# ------------------------------------------------------------------- enlaces
+
+def enlace_google_flights(origen, destino, fecha=None):
+    # Google Flights entiende la busqueda escrita en ingles; hl=es muestra la pagina en espanol
+    consulta = f"Flights from {origen} to {destino}" + (f" on {fecha.isoformat()}" if fecha else "")
+    return "https://www.google.com/travel/flights?" + urlencode({"q": consulta, "hl": "es"})
+
+
+def enlace_skyscanner(origen, destino, fecha=None):
+    ruta = f"https://www.skyscanner.net/transport/flights/{origen.lower()}/{destino.lower()}/"
+    return ruta + (fecha.strftime("%y%m%d") + "/" if fecha else "")
+
+
+def enlace_uber(origen=None, destino=None):
+    """
+    Enlace universal de Uber. Sin origen usa la ubicacion del telefono
+    (pickup=my_location); sin destino la app lo pide.
+    """
+    parametros = {"action": "setPickup"}
+    if origen:
+        parametros.update({"pickup[latitude]": origen["latitud"],
+                           "pickup[longitude]": origen["longitud"],
+                           "pickup[nickname]": origen["nombre"]})
+    else:
+        parametros["pickup"] = "my_location"
+    if destino:
+        parametros.update({"dropoff[latitude]": destino["latitud"],
+                           "dropoff[longitude]": destino["longitud"],
+                           "dropoff[nickname]": destino["nombre"]})
+    return "https://m.uber.com/ul/?" + urlencode(parametros)
+
+
+def enlace_maps_ruta(destino, origen=None, modo="driving"):
+    """Ruta en Google Maps; sin origen, Maps usa la ubicacion del usuario."""
+    parametros = {"api": "1"}
+    if origen:
+        parametros["origin"] = origen
+    parametros.update({"destination": destino, "travelmode": modo})
+    return "https://www.google.com/maps/dir/?" + urlencode(parametros)
+
+
+def enlace_maps_buscar(consulta):
+    """Busqueda en Google Maps (cerca del usuario si la consulta no dice donde)."""
+    return "https://www.google.com/maps/search/?" + urlencode({"api": "1", "query": consulta})
+
+
+# ---------------------------------------------------------------- respuestas
+
+def _coordenadas(lugar):
+    return f"{lugar['latitud']},{lugar['longitud']}"
+
+
+def _describir_aeropuerto(a):
+    return f"{a['nombre']} ({a['iata']})"
+
+
+def _ubicacion(obtener_ubicacion, falta):
+    """Ubicacion del usuario, o FaltaDato con el mensaje si no se puede saber."""
+    if obtener_ubicacion is None:
+        raise FaltaDato(falta)
+    return obtener_ubicacion()
+
+
+def responder_vuelo(texto, obtener_json, hoy, obtener_ubicacion=None):
+    """Devuelve (respuesta, enlaces) con enlaces = [(etiqueta, url)]."""
+    origen_n, destino_n = extraer_ruta(texto)
+    palabras = set(normalizar(texto).split())
+    # "aeropuerto mas cercano a Cuenca": solo se informa del aeropuerto
+    if "aeropuerto" in palabras and not palabras & PALABRAS_VUELO:
+        nombre = origen_n or destino_n
+        lugar = (clima.geocodificar(nombre, obtener_json) if nombre and not pide_ubicacion(texto)
+                 else _ubicacion(obtener_ubicacion, "Dime la ciudad, por ejemplo "
+                                 "'aeropuerto más cercano a Cuenca'."))
+        a = aeropuerto_cercano(lugar["latitud"], lugar["longitud"], preferir_grande=False)
+        ciudad = f", en {a['ciudad']}" if a["ciudad"] else ""
+        return (f"El aeropuerto más cercano a {lugar['nombre']} es {_describir_aeropuerto(a)}{ciudad}, "
+                f"a unos {clima.redondear(a['distancia'])} km en línea recta.",
+                [("Cómo llegar (Google Maps)", enlace_maps_ruta(_coordenadas(a)))])
+
+    if not destino_n:
+        raise FaltaDato("¿A dónde quieres volar? Por ejemplo: 'vuelo de Quito a Madrid'.")
+    destino = clima.geocodificar(destino_n, obtener_json)
+    if origen_n and not pide_ubicacion(texto):
+        origen = clima.geocodificar(origen_n, obtener_json)
+    else:
+        origen = _ubicacion(obtener_ubicacion, "¿Desde dónde sales? Por ejemplo: "
+                            f"'vuelo de Quito a {destino['nombre']}'.")
+    ao = aeropuerto_cercano(origen["latitud"], origen["longitud"])
+    ad = aeropuerto_cercano(destino["latitud"], destino["longitud"])
+    if ao["iata"] == ad["iata"]:
+        return (f"{origen['nombre']} y {destino['nombre']} usan el mismo aeropuerto, "
+                f"{_describir_aeropuerto(ao)}: no hace falta volar.", [])
+    # Fecha solo si la frase pide un dia concreto distinto de hoy
+    dia = extraer_dia(texto, hoy)
+    fecha = hoy + timedelta(days=dia) if dia > 0 else None
+    cuando = f" el {fecha.strftime('%d/%m/%Y')}" if fecha else ""
+    return (f"Vuelos de {origen['nombre']} a {destino['nombre']}{cuando}: sales de "
+            f"{_describir_aeropuerto(ao)} y llegas a {_describir_aeropuerto(ad)}. "
+            "Los precios y horarios están en estos buscadores:",
+            [("Google Flights", enlace_google_flights(ao["iata"], ad["iata"], fecha)),
+             ("Skyscanner", enlace_skyscanner(ao["iata"], ad["iata"], fecha))])
+
+
+def responder_taxi(texto, obtener_json, hoy, obtener_ubicacion=None):
+    origen_n, destino_n = extraer_ruta(texto)
+    origen = (clima.geocodificar(origen_n, obtener_json)
+              if origen_n and not pide_ubicacion(texto) else None)
+    destino = None
+    if destino_n and "aeropuerto" in normalizar(destino_n).split():
+        # "taxi al aeropuerto": el mas cercano al origen (o al usuario)
+        referencia = origen or _ubicacion(obtener_ubicacion, "¿Desde qué ciudad? Por ejemplo: "
+                                          "'taxi de Quito al aeropuerto'.")
+        a = aeropuerto_cercano(referencia["latitud"], referencia["longitud"], preferir_grande=False)
+        destino = {"nombre": a["nombre"], "latitud": a["latitud"], "longitud": a["longitud"]}
+    elif destino_n:
+        try:
+            destino = clima.geocodificar(destino_n, obtener_json)
+        except clima.LugarNoEncontrado:
+            destino = None  # Google Maps puede encontrar direcciones que el geocodificador no
+
+    desde = f" desde {origen['nombre']}" if origen else " desde donde estás"
+    if destino:
+        respuesta = (f"Abre Uber con el viaje{desde} hasta {destino['nombre']} ya cargado: "
+                     "la app te muestra el precio y el tiempo antes de confirmar.")
+        if origen:
+            km = distancia_km(origen["latitud"], origen["longitud"],
+                              destino["latitud"], destino["longitud"])
+            respuesta += f" Son unos {clima.redondear(km)} km en línea recta."
+    else:
+        respuesta = "Abre Uber (usa tu ubicación como origen) y escribe el destino en la app."
+    enlaces = [("Pedir en Uber", enlace_uber(origen, destino))]
+    if destino or destino_n:
+        hasta = _coordenadas(destino) if destino else destino_n
+        enlaces.append(("Ver la ruta (Google Maps)",
+                        enlace_maps_ruta(hasta, _coordenadas(origen) if origen else None)))
+    return respuesta + " " + OTRAS_APPS, enlaces
+
+
+def responder_transporte(texto, obtener_json=None, hoy=None, obtener_ubicacion=None):
+    """No consulta ninguna API: Google Maps calcula la ruta o busca las paradas."""
+    origen_n, destino_n = extraer_ruta(texto)
+    palabras = set(normalizar(texto).split())
+    busqueda = next((b for claves, b in MEDIOS if palabras & claves), BUSQUEDA_GENERAL)
+    if pide_ubicacion(texto):
+        origen_n = None
+    if destino_n:
+        desde = f" desde {origen_n}" if origen_n else " desde donde estás"
+        return (f"Ruta en transporte público{desde} hasta {destino_n} en Google Maps, "
+                "con horarios y transbordos:",
+                [("Ver la ruta (Google Maps)", enlace_maps_ruta(destino_n, origen_n, "transit"))])
+    if origen_n:
+        consulta = f"{busqueda} en {origen_n}"
+        return (f"Estas son las {busqueda} en {origen_n} según Google Maps:",
+                [(f"Ver {busqueda} (Google Maps)", enlace_maps_buscar(consulta))])
+    return (f"Estas son las {busqueda} cerca de ti según Google Maps (usa tu ubicación):",
+            [(f"Ver {busqueda} (Google Maps)", enlace_maps_buscar(busqueda))])
+
+
+# Intencion -> funcion que la responde
+RESPONDEDORES = {"vuelo": responder_vuelo, "taxi": responder_taxi,
+                 "transporte": responder_transporte}

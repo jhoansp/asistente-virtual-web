@@ -7,6 +7,8 @@ JavaScript:
     palabra de corte ("manana", "hoy", "el", "como", ...). Si hay varios
     candidatos gana el ultimo, prefiriendo los que empiezan con mayuscula.
   - dia:   desplazamiento en dias desde hoy (0 = hoy, 1 = manana, ...)
+  - ruta:  origen ("de", "desde", "en") y destino ("a", "al", "hasta", "hacia",
+    "para") de un viaje, con las mismas reglas que el lugar.
 """
 
 import re
@@ -17,6 +19,15 @@ from features import normalizar
 # Preposiciones que suelen ir justo antes del lugar
 PREPOSICIONES = {"en", "de", "del", "para", "por", "a"}
 
+# Articulos que se saltan entre la preposicion y el nombre
+ARTICULOS = {"el", "la", "los", "las"}
+
+# Para rutas: que marca el origen y que el destino ("de Quito a Madrid")
+MARCAS_ORIGEN = {"de", "del", "desde", "en"}
+MARCAS_DESTINO = {"a", "al", "hasta", "hacia", "para"}
+# Preposiciones de ruta que tambien terminan un nombre ("de quito hasta lima")
+PREPOSICIONES_RUTA = {"desde", "hasta", "hacia", "al"}
+
 # Palabras que terminan el nombre del lugar (normalizadas, sin tildes).
 # Si vienen con mayuscula no cortan: "Los Angeles", "La Paz", "El Cairo".
 CORTES = {
@@ -26,12 +37,16 @@ CORTES = {
     "que", "como", "cual", "cuanto", "cuando", "donde", "hace", "hay", "va",
     "estara", "llueve", "lloviendo", "habra", "hara", "esta", "noche", "tarde",
     "lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo",
-    "semana", "dias", "ahi", "alla", "aqui",
+    "semana", "dias", "ahi", "alla", "aqui", "cerca", "cercano", "cercana",
 }
 
 # Palabras que nunca son lugar aunque vayan tras una preposicion
 NO_LUGAR = {"clima", "tiempo", "temperatura", "pronostico", "prevision",
-            "viajar", "ir", "verdad", "nuevo", "grados"}
+            "viajar", "ir", "verdad", "nuevo", "grados",
+            # Medios de transporte: "paradas de bus" no es un viaje desde "bus"
+            "vuelo", "vuelos", "avion", "taxi", "taxis", "uber", "bus", "buses",
+            "metro", "tren", "trenes", "tranvia", "transporte", "parada", "paradas",
+            "estacion", "estaciones", "ida", "vuelta", "precio", "pasaje", "pasajes"}
 
 DIAS_SEMANA = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
 
@@ -49,20 +64,24 @@ def _es_mayuscula(palabra):
 
 def _es_corte(original, normalizada):
     """Una palabra corta el lugar si es de corte y no viene con mayuscula."""
-    if normalizada in PREPOSICIONES or normalizada in NO_LUGAR:
+    if normalizada in PREPOSICIONES or normalizada in PREPOSICIONES_RUTA or normalizada in NO_LUGAR:
         return True
     return normalizada in CORTES and not _es_mayuscula(original)
 
 
-def extraer_lugar(texto):
-    """Devuelve el nombre del lugar tal como lo escribio el usuario, o None."""
+def _candidatos(texto, marcas):
+    """
+    Lista de (marca, nombre) con cada nombre que sigue a una de las marcas.
+    Un nombre ya leido no se vuelve a mirar: en "a Ciudad de Mexico" el "de"
+    es parte del nombre y no marca otro candidato.
+    """
     originales = _SIGNOS.sub(" ", texto).split()
     normalizadas = [normalizar(p) for p in originales]
     candidatos = []
 
     i = 0
     while i < len(originales):
-        if normalizadas[i] not in PREPOSICIONES:
+        if normalizadas[i] not in marcas:
             i += 1
             continue
         partes = []
@@ -75,6 +94,10 @@ def extraer_lugar(texto):
                 partes.append(orig)
                 j += 1
                 continue
+            # Articulo justo tras la preposicion: "a la Ciudad de Mexico"
+            if not partes and norm in ARTICULOS and not _es_mayuscula(orig):
+                j += 1
+                continue
             if _es_corte(orig, norm):
                 break
             # Si el nombre empezo con mayuscula, una minuscula lo termina
@@ -83,14 +106,35 @@ def extraer_lugar(texto):
             partes.append(orig)
             j += 1
         if partes:
-            candidatos.append(" ".join(partes))
+            candidatos.append((normalizadas[i], " ".join(partes)))
         # Se sigue desde donde termino el candidato (o la siguiente palabra)
         i = max(j, i + 1)
+    return candidatos
 
-    if not candidatos:
+
+def _elegir(nombres):
+    """El ultimo nombre, prefiriendo los que empiezan con mayuscula."""
+    if not nombres:
         return None
-    con_mayuscula = [c for c in candidatos if _es_mayuscula(c)]
-    return (con_mayuscula or candidatos)[-1]
+    con_mayuscula = [n for n in nombres if _es_mayuscula(n)]
+    return (con_mayuscula or nombres)[-1]
+
+
+def extraer_lugar(texto):
+    """Devuelve el nombre del lugar tal como lo escribio el usuario, o None."""
+    return _elegir([nombre for _, nombre in _candidatos(texto, PREPOSICIONES)])
+
+
+def extraer_ruta(texto):
+    """
+    Devuelve (origen, destino) de un viaje; cualquiera puede ser None.
+    "aqui" o "mi ubicacion" no cuentan como nombre: eso lo revisa pide_ubicacion.
+    """
+    candidatos = [(m, n) for m, n in _candidatos(texto, MARCAS_ORIGEN | MARCAS_DESTINO)
+                  if normalizar(n) not in EXPRESIONES_UBICACION]
+    origen = _elegir([n for m, n in candidatos if m in MARCAS_ORIGEN])
+    destino = _elegir([n for m, n in candidatos if m in MARCAS_DESTINO])
+    return origen, destino
 
 
 def pide_ubicacion(texto):

@@ -2,7 +2,7 @@
 Genera el dataset de entrenamiento de intenciones a partir de plantillas.
 
 Cada plantilla puede llevar {lugar}, que se reemplaza por ciudades y paises
-de una lista. El resultado se guarda en data/intenciones.csv con columnas
+de una lista, y {destino}, que se reemplaza por otro lugar distinto (rutas). El resultado se guarda en data/intenciones.csv con columnas
 texto,intencion.
 
 Las frases de prueba (data/prueba_manual.csv) NO se generan aqui: se escriben
@@ -92,6 +92,47 @@ PLANTILLAS = {
         "hace falta sueter en {lugar}",
         "que ropa me pongo", "como me visto hoy", "necesito abrigo",
     ],
+    # Viajes: se responden con enlaces (sin API keys) a buscadores y apps
+    "vuelo": [
+        "quiero un vuelo de {lugar} a {destino}",
+        "vuelos de {lugar} a {destino}",
+        "busca vuelos desde {lugar} hasta {destino}",
+        "cuanto cuesta volar de {lugar} a {destino}",
+        "pasajes de avion a {destino} desde {lugar}",
+        "vuelos baratos a {lugar}",
+        "quiero viajar en avion a {lugar}",
+        "que vuelos hay a {lugar} el viernes",
+        "vuelo a {lugar} manana",
+        "cual es el aeropuerto de {lugar}",
+        "aeropuerto mas cercano a {lugar}",
+        "que vuelos hay desde aqui a {lugar}",
+        "aeropuerto mas cercano", "que aeropuerto hay cerca de mi",
+        "quiero comprar un vuelo", "busca vuelos baratos",
+    ],
+    "taxi": [
+        "pide un taxi a {lugar}",
+        "necesito un uber de {lugar} a {destino}",
+        "cuanto cuesta un taxi de {lugar} a {destino}",
+        "llevame en taxi hasta {lugar}",
+        "quiero un uber para ir a {lugar}",
+        "taxi desde {lugar} al aeropuerto",
+        "pideme un carro a {lugar}",
+        "cuanto cobra un uber hasta {lugar}",
+        "llama un taxi", "pide un uber", "taxi al aeropuerto",
+        "necesito un taxi aqui", "uber al aeropuerto", "quiero un didi",
+    ],
+    "transporte": [
+        "como llego en bus a {lugar}",
+        "que bus me lleva a {lugar}",
+        "como voy en metro de {lugar} a {destino}",
+        "ruta en transporte publico hasta {lugar}",
+        "estaciones de metro en {lugar}",
+        "paradas de bus en {lugar}",
+        "hay tren de {lugar} a {destino}",
+        "como llegar a {lugar} en transporte publico",
+        "paradas de bus cerca", "metro mas cercano", "donde esta la parada de bus",
+        "estacion de tren cerca de mi", "que bus pasa por aqui", "transporte publico cerca",
+    ],
     "saludo": [
         "hola", "buenas", "buenos dias", "buenas tardes", "buenas noches",
         "hola que tal", "hey", "que mas", "saludos", "holi",
@@ -128,9 +169,11 @@ def generar():
     for intencion, plantillas in PLANTILLAS.items():
         for plantilla in plantillas:
             if "{lugar}" in plantilla:
-                # Rellena con varios lugares distintos elegidos al azar
+                # Rellena con varios lugares distintos elegidos al azar;
+                # {destino} recibe otro lugar para que la ruta no sea X a X
                 for lugar in random.sample(LUGARES, EJEMPLOS_POR_PLANTILLA):
-                    filas.append((plantilla.format(lugar=lugar), intencion))
+                    destino = random.choice([x for x in LUGARES if x != lugar])
+                    filas.append((plantilla.format(lugar=lugar, destino=destino), intencion))
             else:
                 # Plantillas sin lugar se repiten para equilibrar las clases
                 for _ in range(3):

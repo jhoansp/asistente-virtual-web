@@ -52,6 +52,23 @@ function agregarMensaje(texto, tipo, detalle) {
   return burbuja;
 }
 
+/** Enlaces bajo una respuesta (vuelos, Uber, Maps); se abren en otra pestana. */
+function agregarEnlaces(burbuja, enlaces) {
+  if (!enlaces || !enlaces.length) return;
+  const caja = document.createElement("div");
+  caja.className = "enlaces";
+  for (const { etiqueta, url } of enlaces) {
+    const a = document.createElement("a");
+    a.href = url; // los arma el propio asistente (siempre https)
+    a.textContent = etiqueta;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    caja.appendChild(a);
+  }
+  // Antes del pie con la intencion, para que quede junto al texto
+  burbuja.insertBefore(caja, burbuja.querySelector(".detalle"));
+}
+
 /** Botones "Correcto" / "Incorrecto" bajo una respuesta; cada voto se guarda una vez. */
 function agregarVotos(burbuja, datos) {
   const caja = document.createElement("div");
@@ -86,6 +103,7 @@ async function preguntar(texto) {
     const r = await responder(texto, clasificador, { unidad });
     pensando.remove();
     const burbuja = agregarMensaje(r.respuesta, "bot", `${r.intencion} · ${Math.round(r.confianza * 100)}%`);
+    agregarEnlaces(burbuja, r.enlaces);
     if (registroActivo) {
       const datos = { texto, intencion: r.intencion, confianza: r.confianza };
       agregarVotos(burbuja, datos);

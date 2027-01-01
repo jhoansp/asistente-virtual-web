@@ -4,6 +4,7 @@
 import * as clima from "./clima.js";
 import { extraerDia, extraerLugar, pideUbicacion } from "./extraer.js";
 import { vectorizar } from "./features.js";
+import * as viajes from "./viajes.js";
 
 // Por debajo de esta confianza se pide reformular (igual que en Python)
 export const UMBRAL_CONFIANZA = 0.45;
@@ -17,8 +18,11 @@ export const RESPUESTAS_FIJAS = {
   ayuda: "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto " +
          "('el sábado en Tokio'), por la semana ('pronóstico de esta semana en París'), " +
          "si necesitas paraguas ('¿llevo paraguas mañana en Quito?') o qué ropa ponerte " +
-         "('¿qué me pongo hoy en Madrid?').",
-  otro: "Solo sé responder sobre el clima. Prueba con 'qué clima hace en Bogotá'.",
+         "('¿qué me pongo hoy en Madrid?'). También busco vuelos ('vuelo de Quito a Madrid'), " +
+         "te abro Uber con la ruta ('taxi al aeropuerto') o la ruta en bus o metro " +
+         "('cómo llego en metro a Sol').",
+  otro: "Por ahora sé de clima, vuelos, taxis y transporte público. Prueba con " +
+        "'qué clima hace en Bogotá' o 'vuelo de Lima a Madrid'.",
 };
 
 /** Carga el modelo ONNX con onnxruntime-web (objeto global `ort`). */
@@ -178,17 +182,37 @@ async function responderRopa(lugar, texto, obtenerJson, unidad) {
 // Intenciones que se responden con un consejo sobre el pronostico
 const CONSEJOS = { paraguas: responderParaguas, ropa: responderRopa };
 
-/** Devuelve {respuesta, intencion, confianza} para una frase. */
+/**
+ * Devuelve {respuesta, intencion, confianza, enlaces} para una frase.
+ * enlaces: [{etiqueta, url}] (vuelos, taxi y transporte); vacio en el resto.
+ */
 export async function responder(texto, clasificador,
   { obtenerJson = clima.obtenerJsonHttp, hoy = new Date(),
-    obtenerUbicacion = clima.ubicacionDelNavegador, unidad = "celsius" } = {}) {
+    obtenerUbicacion = clima.ubicacionDelNavegador, unidad = "celsius",
+    aeropuertos = viajes.cargarAeropuertos } = {}) {
   const { intencion, confianza } = await clasificador.predecir(texto);
-  const salida = (respuesta) => ({ respuesta, intencion, confianza });
+  const salida = (respuesta, enlaces = []) => ({ respuesta, intencion, confianza, enlaces });
 
   if (confianza < UMBRAL_CONFIANZA) {
     return salida("No estoy seguro de haberte entendido. Prueba con algo como 'qué clima hace en Quito'.");
   }
   if (intencion in RESPUESTAS_FIJAS) return salida(RESPUESTAS_FIJAS[intencion]);
+  if (intencion in viajes.RESPONDEDORES) {
+    try {
+      const r = await viajes.RESPONDEDORES[intencion](texto, { obtenerJson, hoy, obtenerUbicacion, aeropuertos });
+      return salida(r.respuesta, r.enlaces);
+    } catch (error) {
+      if (error instanceof viajes.FaltaDato) return salida(error.message);
+      if (error instanceof clima.UbicacionNoDisponible) {
+        return salida(`No pude obtener tu ubicación (${error.message}). Dime desde qué ciudad, ` +
+          "por ejemplo 'vuelo de Quito a Madrid'.");
+      }
+      if (error instanceof clima.LugarNoEncontrado) {
+        return salida(`No encontré '${error.message}'. Revisa cómo está escrito.`);
+      }
+      return salida(`No pude consultar el lugar en este momento (${error.message}).`);
+    }
+  }
 
   // "aqui"/"mi ubicacion" se revisa antes: "en mi ubicacion" no es una ciudad
   const usarUbicacion = pideUbicacion(texto);

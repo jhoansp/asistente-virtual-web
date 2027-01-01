@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Asistente del clima</title>
-  <meta name="description" content="Pregunta por el clima de cualquier ciudad o país. El modelo corre en tu navegador.">
+  <title>Asistente virtual</title>
+  <meta name="description" content="Clima, vuelos, taxis y transporte público de cualquier ciudad. El modelo corre en tu navegador.">
   <link rel="stylesheet" href="estilos.css">
   <!-- onnxruntime-web (solo backend WASM), version fija -->
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
@@ -13,13 +13,14 @@
   <main class="app">
     <header class="cabecera">
       <div class="titulo">
-        <h1>Asistente del clima</h1>
+        <h1>Asistente virtual</h1>
         <!-- Cambia entre °C/km/h y °F/mph; aria-pressed indica si esta en °F -->
         <button id="unidad" type="button" class="unidad" aria-pressed="false"
                 aria-label="Cambiar a grados Fahrenheit">°C</button>
       </div>
       <p class="subtitulo">El modelo corre en tu navegador. Datos de
-        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> y
+        <a href="https://ourairports.com/" target="_blank" rel="noopener">OurAirports</a>.</p>
     </header>
 
     <!-- aria-live hace que los lectores de pantalla lean las respuestas nuevas -->
@@ -31,6 +32,8 @@
       <button type="button">¿Va a llover mañana en Madrid?</button>
       <button type="button">Pronóstico de esta semana en Tokio</button>
       <button type="button">¿Llevo paraguas mañana en Bogotá?</button>
+      <button type="button">Vuelo de Quito a Madrid</button>
+      <button type="button">Pide un taxi al aeropuerto</button>
       <button type="button">¿Qué puedes hacer?</button>
     </div>
 

@@ -1,487 +1,703 @@
 texto,intencion
-hace calor en Chile ahorita,clima_actual
-quien es el presidente,otro
-debo llevar paraguas manana en Quito,paraguas
-va a llover manana en Pekin,pronostico
-clima de los proximos dias en Seul,pronostico
-cual es la capital de francia,otro
-como debo vestirme en Buenos Aires manana,ropa
-que onda,saludo
-quien es el presidente,otro
-cuantos grados hay en Bogota,clima_actual
-debo llevar chompa en Australia,ropa
-quien gano el partido,otro
-me pongo manga corta en Londres,ropa
+taxi desde Buenos Aires al aeropuerto,taxi
+hey,saludo
+necesito abrigo en Moscu,ropa
+que clima hace en Canada,clima_actual
+holi,saludo
+como estara el clima manana en Canada,pronostico
+como llegar a Espana en transporte publico,transporte
+tengo que llevar impermeable en Cuenca,paraguas
 como funcionas,ayuda
-cual es la temperatura actual en Paris,clima_actual
-hola asistente,saludo
-bye,despedida
-necesito paraguas en Seul,paraguas
-llevo paraguas o no en Bangkok,paraguas
-hara frio manana en La Paz,pronostico
-muchas gracias chao,despedida
-llevo chaqueta a Lima,ropa
-llevo paraguas hoy,paraguas
-no se como usarte,ayuda
-temperatura del jueves en Argentina,pronostico
-previsión del tiempo para Asuncion,pronostico
-debo llevar chompa en Japon,ropa
-el sabado hara calor en Moscu,pronostico
-abre youtube,otro
-cuanto es dos mas dos,otro
-quiero saber el clima en Bangkok hoy,clima_actual
-para que sirves,ayuda
-sera necesario el paraguas en Canada manana,paraguas
-me llevo el paraguas en Alemania,paraguas
-necesito abrigo,ropa
-va a llover manana en Toronto,pronostico
-me voy,despedida
-como esta el tiempo en Colombia ahora,clima_actual
-que ropa llevo para Lima el viernes,ropa
-como esta el clima en Moscu,clima_actual
-como debo vestirme en Japon manana,ropa
-pon musica,otro
-cual es la temperatura actual en Asuncion,clima_actual
-saco el paraguas el sabado en Santiago,paraguas
-me pongo manga corta en Ciudad de Mexico,ropa
-adios,despedida
-hace falta sueter en El Cairo,ropa
-me llevo el paraguas en Montevideo,paraguas
-que sabes hacer,ayuda
-llevo chaqueta a Madrid,ropa
-que tiempo hace ahora mismo en Bangkok,clima_actual
-temperatura de manana en Asuncion,pronostico
-recomiendame una pelicula,otro
-muchas gracias chao,despedida
-saco el paraguas el sabado en Seul,paraguas
-que ropa llevo para Colombia el viernes,ropa
-hasta manana,despedida
-hola asistente,saludo
-como debo vestirme en Cuenca manana,ropa
-hola,saludo
-sera necesario el paraguas en Chile manana,paraguas
-hace frio en Santiago,clima_actual
-me gusta el futbol,otro
-llevo paraguas o no en Bogota,paraguas
-que clima habra el martes en Asuncion,pronostico
-chao,despedida
-pronostico para Pekin,pronostico
-como esta el clima en Caracas,clima_actual
-pronostico para Francia,pronostico
-dime el clima de Espana,clima_actual
-buenos dias,saludo
-como esta el dia en Asuncion,clima_actual
-pronostico para Canada,pronostico
-como esta el tiempo en Guayaquil ahora,clima_actual
-buen dia,saludo
-necesito ayuda,ayuda
-como estara el tiempo el viernes en Italia,pronostico
-como esta el dia en Italia,clima_actual
-debo llevar paraguas manana en Paris,paraguas
-como me visto hoy en Peru,ropa
-tengo que llevar impermeable en El Cairo,paraguas
-que ropa me pongo en Dubai,ropa
-hasta manana,despedida
-como esta el dia en Alemania,clima_actual
-buenas tardes,saludo
-necesito sombrilla en Japon,paraguas
-como estara el clima manana en Japon,pronostico
+hace calor en Cuenca ahorita,clima_actual
+quiero saber el clima en Asuncion hoy,clima_actual
 buenas noches,saludo
-esta lloviendo en Moscu,clima_actual
-temperatura del jueves en Toronto,pronostico
+llevame en taxi hasta Cuenca,taxi
+pide un uber,taxi
+quiero un didi,taxi
+hola como estas,saludo
+donde esta la parada de bus,transporte
+debo llevar paraguas manana en Barcelona,paraguas
+me hace falta el paraguas,paraguas
+temperatura de manana en Bangkok,pronostico
+dame el pronostico extendido de La Paz,pronostico
+que ropa llevo para Australia el viernes,ropa
 cuanto cuesta un iphone,otro
-como estara el tiempo el viernes en Peru,pronostico
-cual es la temperatura actual en Dubai,clima_actual
+pon musica,otro
+como estara el clima manana en Lima,pronostico
+va a llover manana en Caracas,pronostico
+instrucciones,ayuda
+adios,despedida
+aeropuerto mas cercano,vuelo
+que aeropuerto hay cerca de mi,vuelo
+como voy en metro de Bogota a Tokio,transporte
+el sabado hara calor en Buenos Aires,pronostico
+el sabado hara calor en Espana,pronostico
+cuanto es dos mas dos,otro
+que me pongo manana en Ecuador,ropa
+quiero un uber para ir a Santiago,taxi
+traduce hola al ingles,otro
+gracias adios,despedida
+que ropa llevo para Lisboa el viernes,ropa
+buenas tardes,saludo
+pronostico para Barcelona,pronostico
+que clima hace en Paris,clima_actual
+como me visto hoy en Seul,ropa
+como va a estar el tiempo en Alemania el lunes,pronostico
+eso es todo,despedida
+necesito un uber de Roma a Seul,taxi
+busca vuelos desde Caracas hasta Londres,vuelo
+que clima habra el fin de semana en Alemania,pronostico
+quiero saber el clima en Canada hoy,clima_actual
+tengo que llevar impermeable en Alemania,paraguas
+como funcionas,ayuda
+como te uso,ayuda
+pronostico del tiempo en Paris esta semana,pronostico
 chao,despedida
 que clima hace en Roma,clima_actual
-debo llevar paraguas manana en Cuenca,paraguas
-como me visto hoy en El Cairo,ropa
-como esta el clima en Chile,clima_actual
-hola como estas,saludo
-cual es la temperatura actual en Quito,clima_actual
-hace calor en Cuenca ahorita,clima_actual
-lloverá pasado manana en Bangkok,pronostico
-me hace falta el paraguas,paraguas
-pronostico para Peru,pronostico
-que clima hace en Guayaquil,clima_actual
-temperatura del jueves en Madrid,pronostico
-como esta el clima en Japon,clima_actual
-sera necesario el paraguas en Montevideo manana,paraguas
-necesito paraguas en Londres,paraguas
-no se como usarte,ayuda
-como estara el tiempo el viernes en Londres,pronostico
-pronostico del tiempo en Toronto esta semana,pronostico
-el sabado hara calor en Berlin,pronostico
-holi,saludo
-que me pongo manana en Lima,ropa
-debo llevar chompa en Italia,ropa
-que me pongo manana en Barcelona,ropa
-como me visto hoy en Londres,ropa
-clima Lisboa,clima_actual
-tengo que llevar impermeable en Lima,paraguas
-hace frio en Japon,clima_actual
-dime el clima de Los Angeles,clima_actual
-esta lloviendo en La Paz,clima_actual
-que preguntas puedo hacerte,ayuda
-que ropa me pongo en Espana,ropa
-que clima habra el martes en Espana,pronostico
-que clima habra el fin de semana en Montevideo,pronostico
-me llevo el paraguas en Francia,paraguas
-debo llevar paraguas manana en Lima,paraguas
-explicame que haces,ayuda
-saco el paraguas el sabado en Lima,paraguas
-como debo vestirme en Toronto manana,ropa
-como esta el clima en Montevideo,clima_actual
-esta lloviendo en Roma,clima_actual
-para que sirves,ayuda
-hace calor en Alemania ahorita,clima_actual
-como estara el clima manana en Chile,pronostico
-que me pongo manana en Toronto,ropa
-hasta manana,despedida
-como esta el clima en Santiago,clima_actual
-que preguntas puedo hacerte,ayuda
-que clima habra el fin de semana en Colombia,pronostico
-quien gano el partido,otro
-como me visto hoy,ropa
-necesito paraguas en Buenos Aires,paraguas
-recomiendame una pelicula,otro
-que preguntas puedo hacerte,ayuda
-como va a estar el tiempo en Quito el lunes,pronostico
-va a llover el domingo en Tokio,pronostico
-cuentame un chiste,otro
-bye,despedida
-hola como estas,saludo
-saco el paraguas el sabado en Canada,paraguas
 como hago arroz,otro
-que ropa me pongo,ropa
-llevo paraguas o no en Londres,paraguas
-que clima hace en Paris,clima_actual
-hara frio manana en Nueva York,pronostico
-pronostico del tiempo en Berlin esta semana,pronostico
-necesito abrigo en Moscu,ropa
-chao,despedida
-como esta el tiempo en Barcelona ahora,clima_actual
-que mas,saludo
-temperatura de manana en Bogota,pronostico
-busca restaurantes cerca,otro
-va a llover manana en Lima,pronostico
-como te uso,ayuda
-necesito paraguas,paraguas
-como esta el tiempo en Paris ahora,clima_actual
-cuales son tus funciones,ayuda
-hace frio en Australia,clima_actual
-saludos,saludo
-quien gano el partido,otro
-me voy,despedida
-me pongo manga corta en Bogota,ropa
-nos vemos,despedida
-dame el pronostico extendido de Berlin,pronostico
-que ropa llevo para Japon el viernes,ropa
-va a llover manana en Paris,pronostico
-cuantos grados hay en Barcelona,clima_actual
-quiero saber el clima en Paris hoy,clima_actual
-como esta el dia en Canada,clima_actual
-necesito abrigo,ropa
-que clima habra el fin de semana en Peru,pronostico
-hasta pronto,despedida
-quiero saber el clima en Santiago hoy,clima_actual
-hasta pronto,despedida
-lloverá pasado manana en Argentina,pronostico
-ayuda,ayuda
-cuantos grados hay en Roma,clima_actual
-como estara el tiempo el viernes en Francia,pronostico
-como funcionas,ayuda
-saco el paraguas el sabado en Toronto,paraguas
-ayuda,ayuda
-buenos dias,saludo
-me hace falta el paraguas,paraguas
-necesito paraguas en Bogota,paraguas
-hace frio en Sidney,clima_actual
-abre youtube,otro
-dame el pronostico extendido de Ciudad de Mexico,pronostico
-que me pongo manana en Los Angeles,ropa
-clima de los proximos dias en Chile,pronostico
-temperatura del jueves en Dubai,pronostico
-me hace falta el paraguas,paraguas
-hasta luego,despedida
-llevo paraguas hoy en Japon,paraguas
-hola asistente,saludo
-previsión del tiempo para Argentina,pronostico
-dame el pronostico extendido de Tokio,pronostico
-necesito abrigo,ropa
-buen dia,saludo
-necesito sombrilla en Madrid,paraguas
-como me visto hoy,ropa
-esta lloviendo en Barcelona,clima_actual
-necesito paraguas,paraguas
-esta lloviendo en Seul,clima_actual
-como funcionas,ayuda
-buenas tardes,saludo
-que ropa me pongo en Santiago,ropa
-temperatura de manana en Moscu,pronostico
-como va a estar el tiempo en Buenos Aires el lunes,pronostico
-llevo paraguas o no en Ciudad de Mexico,paraguas
-hace falta paraguas en Bogota,paraguas
-hace calor en Bangkok ahorita,clima_actual
-clima Cuenca,clima_actual
-que clima habra el fin de semana en Nueva York,pronostico
-debo llevar paraguas manana en Bogota,paraguas
-cual es la temperatura actual en Roma,clima_actual
-necesito paraguas,paraguas
-hace falta sueter en Japon,ropa
-necesito abrigo en Lisboa,ropa
-llevo paraguas hoy en Guayaquil,paraguas
-saco el paraguas el sabado en Australia,paraguas
-que puedes hacer,ayuda
-busca restaurantes cerca,otro
-que ropa llevo para Ecuador el viernes,ropa
-quien es el presidente,otro
-quiero saber el clima en Los Angeles hoy,clima_actual
-saludos,saludo
-clima de los proximos dias en Espana,pronostico
-ayuda,ayuda
-pon musica,otro
-nos vemos,despedida
-dime el clima de Caracas,clima_actual
-hara frio manana en Madrid,pronostico
-cual es la capital de francia,otro
-que me pongo manana en Quito,ropa
-como estara el clima manana en Moscu,pronostico
-hey,saludo
-bye,despedida
-llevo paraguas hoy en Canada,paraguas
-necesito sombrilla en Ecuador,paraguas
-que mas,saludo
-hola como estas,saludo
-llevo paraguas hoy,paraguas
-que hora es,otro
-temperatura en El Cairo,clima_actual
-buen dia,saludo
-eso es todo,despedida
-pronostico del tiempo en Londres esta semana,pronostico
-temperatura de manana en Buenos Aires,pronostico
-que ropa llevo para Argentina el viernes,ropa
-lloverá pasado manana en Los Angeles,pronostico
-que sabes hacer,ayuda
-que clima habra el martes en Ecuador,pronostico
-como me visto hoy en Asuncion,ropa
-cual es tu nombre,otro
-hace calor en Berlin ahorita,clima_actual
-va a llover manana en Cuenca,pronostico
-llevo paraguas o no en Roma,paraguas
-hace falta sueter en Argentina,ropa
-traduce hola al ingles,otro
-necesito abrigo en Los Angeles,ropa
-listo gracias,despedida
-sera necesario el paraguas en Dubai manana,paraguas
-como estara el tiempo el viernes en Caracas,pronostico
-me pongo manga corta en Alemania,ropa
-nos vemos,despedida
-hara frio manana en Alemania,pronostico
-previsión del tiempo para Peru,pronostico
-como debo vestirme en Londres manana,ropa
-llevo chaqueta a La Paz,ropa
-hace falta paraguas en Londres,paraguas
-cuanto es dos mas dos,otro
-va a llover manana en Roma,pronostico
-llevo paraguas hoy en Espana,paraguas
-me llevo el paraguas en Ecuador,paraguas
-hola que tal,saludo
-eso es todo,despedida
-explicame que haces,ayuda
-previsión del tiempo para Chile,pronostico
-hace falta paraguas en Colombia,paraguas
-como estara el tiempo el viernes en Bogota,pronostico
-hace falta paraguas en Peru,paraguas
-va a llover el domingo en Nueva York,pronostico
-traduce hola al ingles,otro
-instrucciones,ayuda
-quiero saber el clima en Roma hoy,clima_actual
-necesito ayuda,ayuda
-buenas,saludo
-buenas noches,saludo
-eso es todo,despedida
-gracias adios,despedida
-pronostico del tiempo en Montevideo esta semana,pronostico
-traduce hola al ingles,otro
-como me visto hoy en Ecuador,ropa
-que clima hace en Canada,clima_actual
-que ropa me pongo,ropa
-que puedes hacer,ayuda
-clima de los proximos dias en Roma,pronostico
-pronostico del tiempo en Bangkok esta semana,pronostico
-que ropa llevo para Asuncion el viernes,ropa
-llevo paraguas hoy en Alemania,paraguas
-buenas,saludo
-como me visto hoy en Caracas,ropa
-hace falta sueter en Caracas,ropa
-tengo que llevar impermeable en Sidney,paraguas
-escribe un poema,otro
-el sabado hara calor en Alemania,pronostico
-tengo que llevar impermeable en Moscu,paraguas
-como debo vestirme en Francia manana,ropa
-me voy,despedida
-instrucciones,ayuda
-para que sirves,ayuda
-me pongo manga corta en Colombia,ropa
-cuanto es dos mas dos,otro
-como hago arroz,otro
-cuales son tus funciones,ayuda
-como esta el tiempo en Caracas ahora,clima_actual
-que clima habra el martes en Montevideo,pronostico
-necesito abrigo en Berlin,ropa
-no se como usarte,ayuda
-que ropa me pongo en Quito,ropa
-buenas,saludo
-que mas,saludo
-hasta luego,despedida
-cual es tu nombre,otro
-dame el pronostico extendido de Santiago,pronostico
-que clima habra el martes en Chile,pronostico
-hace falta paraguas en Seul,paraguas
-pronostico del tiempo en La Paz esta semana,pronostico
-buenas noches,saludo
-listo gracias,despedida
-temperatura de manana en Lima,pronostico
-temperatura de manana en La Paz,pronostico
-va a llover el domingo en Guayaquil,pronostico
-el sabado hara calor en Chile,pronostico
-sera necesario el paraguas en Madrid manana,paraguas
-como estara el clima manana en Espana,pronostico
-que clima habra el fin de semana en Caracas,pronostico
-llevo paraguas o no en Moscu,paraguas
-temperatura en Guayaquil,clima_actual
-llevo paraguas hoy en Paris,paraguas
-clima Bogota,clima_actual
-que tiempo hace ahora mismo en Espana,clima_actual
-como va a estar el tiempo en Bangkok el lunes,pronostico
-hasta luego,despedida
+cual es el aeropuerto de Bangkok,vuelo
+debo llevar paraguas manana en Santiago,paraguas
 cuanto cuesta un iphone,otro
-me llevo el paraguas en Barcelona,paraguas
-que puedes hacer,ayuda
-pronostico para Barcelona,pronostico
-como esta el tiempo en Cuenca ahora,clima_actual
-me llevo el paraguas en Chile,paraguas
-pronostico para Bogota,pronostico
-que tiempo hace ahora mismo en Pekin,clima_actual
-lloverá pasado manana en Australia,pronostico
-recomiendame una pelicula,otro
-que ropa me pongo,ropa
-hace falta paraguas en Roma,paraguas
-debo llevar chompa en Chile,ropa
-temperatura del jueves en Tokio,pronostico
-dime el clima de Nueva York,clima_actual
-cuentame un chiste,otro
-clima de los proximos dias en Quito,pronostico
-saludos,saludo
-necesito ayuda,ayuda
-temperatura del jueves en Nueva York,pronostico
-temperatura en Espana,clima_actual
-necesito paraguas en Dubai,paraguas
-va a llover el domingo en Buenos Aires,pronostico
-temperatura en Madrid,clima_actual
-quiero saber el clima en Nueva York hoy,clima_actual
-necesito sombrilla en Santiago,paraguas
-como esta el dia en Chile,clima_actual
-listo gracias,despedida
-me pongo manga corta en Caracas,ropa
-cual es tu nombre,otro
-temperatura en Alemania,clima_actual
-llevo chaqueta a Peru,ropa
-como esta el dia en Londres,clima_actual
-holi,saludo
-hace frio en Los Angeles,clima_actual
-clima Paris,clima_actual
-cuentame un chiste,otro
-debo llevar chompa en Lima,ropa
-necesito sombrilla en El Cairo,paraguas
-que onda,saludo
-llevo chaqueta a Lisboa,ropa
-tengo que llevar impermeable en Bangkok,paraguas
-gracias adios,despedida
-que tiempo hace ahora mismo en Paris,clima_actual
-como va a estar el tiempo en Moscu el lunes,pronostico
-hola,saludo
-cuantos grados hay en Asuncion,clima_actual
 muchas gracias chao,despedida
-que clima habra el martes en Canada,pronostico
-que clima hace en Buenos Aires,clima_actual
-temperatura en Chile,clima_actual
-dame el pronostico extendido de Canada,pronostico
-necesito sombrilla en Londres,paraguas
-como te uso,ayuda
-hace calor en Buenos Aires ahorita,clima_actual
-cual es la temperatura actual en Japon,clima_actual
-clima de los proximos dias en Buenos Aires,pronostico
-llevo paraguas hoy,paraguas
-que ropa me pongo en Lima,ropa
-cuales son tus funciones,ayuda
-hola,saludo
-holi,saludo
-cuanto cuesta un iphone,otro
-el sabado hara calor en Argentina,pronostico
-adios,despedida
-como estara el clima manana en Toronto,pronostico
-hace falta sueter en Italia,ropa
-hara frio manana en Canada,pronostico
-dame el pronostico extendido de Colombia,pronostico
-que tiempo hace ahora mismo en Los Angeles,clima_actual
-instrucciones,ayuda
-gracias adios,despedida
-clima Madrid,clima_actual
-clima Caracas,clima_actual
-pon musica,otro
-cuantos grados hay en Sidney,clima_actual
-dime el clima de Francia,clima_actual
-hola que tal,saludo
-me gusta el futbol,otro
-llevo chaqueta a Barcelona,ropa
-como te uso,ayuda
-hola que tal,saludo
-busca restaurantes cerca,otro
-que me pongo manana en Asuncion,ropa
-buenas tardes,saludo
-que sabes hacer,ayuda
-hace falta sueter en Francia,ropa
-previsión del tiempo para Pekin,pronostico
-que onda,saludo
-necesito abrigo en Espana,ropa
-explicame que haces,ayuda
-tengo que llevar impermeable en Australia,paraguas
-que tiempo hace ahora mismo en Roma,clima_actual
-hara frio manana en Colombia,pronostico
-necesito paraguas en Paris,paraguas
-lloverá pasado manana en Berlin,pronostico
-que hora es,otro
-esta lloviendo en Canada,clima_actual
-que hora es,otro
-el sabado hara calor en Barcelona,pronostico
-abre youtube,otro
-escribe un poema,otro
-que ropa me pongo en Chile,ropa
-que clima habra el fin de semana en Paris,pronostico
-necesito abrigo en Bangkok,ropa
-cual es la capital de francia,otro
-dime el clima de Lisboa,clima_actual
-debo llevar chompa en Pekin,ropa
-como me visto hoy,ropa
-me gusta el futbol,otro
-que clima hace en Londres,clima_actual
-hace frio en Caracas,clima_actual
-hasta pronto,despedida
+pronostico para Alemania,pronostico
+va a llover el domingo en Barcelona,pronostico
+como debo vestirme en Guayaquil manana,ropa
+hasta luego,despedida
+pasajes de avion a Italia desde Barcelona,vuelo
+necesito paraguas,paraguas
+transporte publico cerca,transporte
+paradas de bus cerca,transporte
+que puedes hacer,ayuda
+necesito ayuda,ayuda
+estacion de tren cerca de mi,transporte
+quiero viajar en avion a Francia,vuelo
 como hago arroz,otro
-sera necesario el paraguas en Londres manana,paraguas
-previsión del tiempo para Quito,pronostico
+como me visto hoy,ropa
+que vuelos hay a El Cairo el viernes,vuelo
+aeropuerto mas cercano a Barcelona,vuelo
+necesito sombrilla en Colombia,paraguas
+vuelo a Chile manana,vuelo
+debo llevar chompa en Dubai,ropa
+como va a estar el tiempo en Toronto el lunes,pronostico
+llevo chaqueta a Espana,ropa
+ruta en transporte publico hasta Buenos Aires,transporte
+cual es la temperatura actual en Los Angeles,clima_actual
+llevo paraguas hoy en La Paz,paraguas
+busca restaurantes cerca,otro
+temperatura de manana en Moscu,pronostico
+clima de los proximos dias en Espana,pronostico
+sera necesario el paraguas en Pekin manana,paraguas
+lloverá pasado manana en Moscu,pronostico
+pide un taxi a Londres,taxi
+hace calor en Pekin ahorita,clima_actual
 buenos dias,saludo
-hey,saludo
-cuantos grados hay en Nueva York,clima_actual
-debo llevar paraguas manana en Canada,paraguas
-como va a estar el tiempo en Asuncion el lunes,pronostico
-lloverá pasado manana en Alemania,pronostico
-va a llover el domingo en Londres,pronostico
-adios,despedida
-hey,saludo
-como estara el clima manana en Berlin,pronostico
-como va a estar el tiempo en Lisboa el lunes,pronostico
+llevame en taxi hasta Chile,taxi
+que ropa me pongo en Pekin,ropa
+que ropa llevo para Londres el viernes,ropa
+pon musica,otro
+buenas,saludo
+quiero viajar en avion a Alemania,vuelo
+como debo vestirme en Barcelona manana,ropa
+saco el paraguas el sabado en Quito,paraguas
+como me visto hoy,ropa
+temperatura del jueves en Colombia,pronostico
+recomiendame una pelicula,otro
+que vuelos hay a Quito el viernes,vuelo
+aeropuerto mas cercano,vuelo
+como estara el tiempo el viernes en Francia,pronostico
+quiero un uber para ir a Japon,taxi
+cual es tu nombre,otro
+como llego en bus a Ciudad de Mexico,transporte
+metro mas cercano,transporte
+cuanto cuesta volar de Australia a Guayaquil,vuelo
+para que sirves,ayuda
+explicame que haces,ayuda
+llevame en taxi hasta Roma,taxi
+taxi al aeropuerto,taxi
+como debo vestirme en Japon manana,ropa
+dime el clima de Berlin,clima_actual
+que tiempo hace ahora mismo en Pekin,clima_actual
+como va a estar el tiempo en Lima el lunes,pronostico
+dime el clima de Bangkok,clima_actual
+lloverá pasado manana en Chile,pronostico
+cuentame un chiste,otro
+como esta el dia en Ciudad de Mexico,clima_actual
+temperatura del jueves en Canada,pronostico
+para que sirves,ayuda
+buenas tardes,saludo
+hasta manana,despedida
+temperatura de manana en El Cairo,pronostico
+que clima hace en Londres,clima_actual
+transporte publico cerca,transporte
+buenas noches,saludo
+previsión del tiempo para Japon,pronostico
+temperatura en Santiago,clima_actual
+me hace falta el paraguas,paraguas
+pasajes de avion a Italia desde Francia,vuelo
+debo llevar chompa en Berlin,ropa
+como va a estar el tiempo en Quito el lunes,pronostico
+cual es el aeropuerto de Dubai,vuelo
+como voy en metro de Roma a Italia,transporte
+ayuda,ayuda
+debo llevar paraguas manana en Londres,paraguas
+clima de los proximos dias en Santiago,pronostico
+saco el paraguas el sabado en Francia,paraguas
+como me visto hoy en Colombia,ropa
+necesito paraguas en Seul,paraguas
+pasajes de avion a Asuncion desde Berlin,vuelo
+quiero saber el clima en Los Angeles hoy,clima_actual
+quiero viajar en avion a Buenos Aires,vuelo
+que aeropuerto hay cerca de mi,vuelo
+como esta el dia en Italia,clima_actual
+abre youtube,otro
+hay tren de Sidney a Seul,transporte
+traduce hola al ingles,otro
+pronostico del tiempo en Guayaquil esta semana,pronostico
+cuanto cuesta volar de Madrid a Peru,vuelo
+como esta el clima en Colombia,clima_actual
+explicame que haces,ayuda
+hay tren de Seul a Colombia,transporte
+que clima habra el martes en Dubai,pronostico
+como voy en metro de Paris a Asuncion,transporte
+como llego en bus a Espana,transporte
+cual es la temperatura actual en Nueva York,clima_actual
+debo llevar chompa en Ecuador,ropa
+va a llover manana en Bogota,pronostico
+como llego en bus a Asuncion,transporte
+como voy en metro de Canada a Francia,transporte
+me llevo el paraguas en Sidney,paraguas
+el sabado hara calor en Berlin,pronostico
+quiero viajar en avion a Tokio,vuelo
+me gusta el futbol,otro
+tengo que llevar impermeable en Berlin,paraguas
+estacion de tren cerca de mi,transporte
+recomiendame una pelicula,otro
+que clima habra el martes en Lisboa,pronostico
+necesito abrigo,ropa
+vuelos de Bangkok a Barcelona,vuelo
+temperatura en Los Angeles,clima_actual
+tengo que llevar impermeable en Moscu,paraguas
+holi,saludo
+hasta pronto,despedida
+como me visto hoy en Australia,ropa
+quien gano el partido,otro
+hola como estas,saludo
+temperatura en Australia,clima_actual
 escribe un poema,otro
-va a llover el domingo en Lima,pronostico
+hara frio manana en Argentina,pronostico
+que tiempo hace ahora mismo en Guayaquil,clima_actual
+que mas,saludo
+taxi desde Bogota al aeropuerto,taxi
+como funcionas,ayuda
+hay tren de Santiago a El Cairo,transporte
+va a llover manana en Peru,pronostico
+listo gracias,despedida
+como estara el clima manana en Cuenca,pronostico
+pronostico del tiempo en Buenos Aires esta semana,pronostico
+hace falta sueter en El Cairo,ropa
+que preguntas puedo hacerte,ayuda
+llama un taxi,taxi
+cuales son tus funciones,ayuda
+necesito sombrilla en Roma,paraguas
+quien es el presidente,otro
+que vuelos hay desde aqui a Ecuador,vuelo
+hace falta paraguas en Seul,paraguas
+como esta el tiempo en Asuncion ahora,clima_actual
+necesito ayuda,ayuda
+que me pongo manana en Londres,ropa
+hara frio manana en Colombia,pronostico
+chao,despedida
+quiero viajar en avion a Cuenca,vuelo
+vuelos baratos a Santiago,vuelo
+que sabes hacer,ayuda
+va a llover manana en Canada,pronostico
+taxi al aeropuerto,taxi
+sera necesario el paraguas en Tokio manana,paraguas
+que mas,saludo
+necesito un uber de Tokio a Buenos Aires,taxi
+que me pongo manana en Bogota,ropa
+ayuda,ayuda
+cuantos grados hay en Chile,clima_actual
+el sabado hara calor en Santiago,pronostico
+que hora es,otro
+necesito paraguas,paraguas
+como voy en metro de La Paz a Pekin,transporte
+como esta el clima en Cuenca,clima_actual
+taxi desde Canada al aeropuerto,taxi
+vuelos baratos a Japon,vuelo
+que clima habra el martes en Chile,pronostico
+que hora es,otro
+que ropa me pongo en Barcelona,ropa
+llevame en taxi hasta Quito,taxi
+llevo paraguas hoy en Espana,paraguas
+aeropuerto mas cercano,vuelo
+que me pongo manana en El Cairo,ropa
+que bus pasa por aqui,transporte
+hace falta paraguas en Ciudad de Mexico,paraguas
+que bus me lleva a Berlin,transporte
+para que sirves,ayuda
+como voy en metro de Lima a Bangkok,transporte
+me pongo manga corta en La Paz,ropa
+buen dia,saludo
+pronostico para Chile,pronostico
+dame el pronostico extendido de Lima,pronostico
+hace falta sueter en Paris,ropa
+busca vuelos desde Los Angeles hasta Guayaquil,vuelo
+cual es la temperatura actual en Lisboa,clima_actual
+paradas de bus cerca,transporte
+hola asistente,saludo
+lloverá pasado manana en Dubai,pronostico
+pideme un carro a Espana,taxi
+hace frio en Chile,clima_actual
+clima Moscu,clima_actual
+listo gracias,despedida
+que bus pasa por aqui,transporte
+necesito abrigo,ropa
+pronostico para Argentina,pronostico
+va a llover el domingo en Berlin,pronostico
+hasta pronto,despedida
+hasta luego,despedida
+necesito sombrilla en Bogota,paraguas
+temperatura del jueves en Berlin,pronostico
+me llevo el paraguas en Paris,paraguas
+cual es el aeropuerto de Roma,vuelo
+vuelos baratos a Tokio,vuelo
+esta lloviendo en Paris,clima_actual
+aeropuerto mas cercano a Seul,vuelo
+pideme un carro a Buenos Aires,taxi
+escribe un poema,otro
+necesito sombrilla en Chile,paraguas
+buen dia,saludo
+hace calor en Lima ahorita,clima_actual
+vuelo a Ecuador manana,vuelo
+hay tren de El Cairo a Moscu,transporte
+que bus pasa por aqui,transporte
+que tiempo hace ahora mismo en Argentina,clima_actual
+necesito paraguas en Espana,paraguas
+clima de los proximos dias en Quito,pronostico
+aeropuerto mas cercano a Sidney,vuelo
+hace falta sueter en Chile,ropa
+va a llover el domingo en Toronto,pronostico
+dime el clima de Australia,clima_actual
+quiero comprar un vuelo,vuelo
+hace falta paraguas en El Cairo,paraguas
+buenos dias,saludo
+eso es todo,despedida
+me llevo el paraguas en Madrid,paraguas
+cual es tu nombre,otro
+necesito abrigo,ropa
+que ropa llevo para Roma el viernes,ropa
+vuelos baratos a Los Angeles,vuelo
+no se como usarte,ayuda
+quiero un uber para ir a Lisboa,taxi
+aeropuerto mas cercano a Roma,vuelo
+necesito sombrilla en Toronto,paraguas
+que ropa me pongo en Alemania,ropa
+vuelo a Bangkok manana,vuelo
+previsión del tiempo para Buenos Aires,pronostico
+como te uso,ayuda
+pideme un carro a Paris,taxi
+como estara el tiempo el viernes en Chile,pronostico
+llevo chaqueta a Bangkok,ropa
+me voy,despedida
+como llegar a Cuenca en transporte publico,transporte
+vuelos de Ciudad de Mexico a Ecuador,vuelo
+esta lloviendo en Roma,clima_actual
+pide un taxi a Japon,taxi
+como estara el tiempo el viernes en Santiago,pronostico
+hace frio en Italia,clima_actual
+instrucciones,ayuda
+hey,saludo
+llevo paraguas hoy,paraguas
+hasta luego,despedida
+necesito sombrilla en Sidney,paraguas
+hace falta paraguas en Guayaquil,paraguas
+quien es el presidente,otro
+que bus me lleva a Bangkok,transporte
+bye,despedida
+sera necesario el paraguas en Seul manana,paraguas
+llevame en taxi hasta Montevideo,taxi
+como me visto hoy en Londres,ropa
+donde esta la parada de bus,transporte
+hace falta sueter en Peru,ropa
+quiero un uber para ir a Ecuador,taxi
+que ropa me pongo en Japon,ropa
+saco el paraguas el sabado en Cuenca,paraguas
+que bus me lleva a Australia,transporte
+como debo vestirme en Lima manana,ropa
+como me visto hoy en Lisboa,ropa
+nos vemos,despedida
+saco el paraguas el sabado en Madrid,paraguas
+llevo paraguas o no en Los Angeles,paraguas
+hola,saludo
+como llego en bus a Quito,transporte
+que me pongo manana en Italia,ropa
+me llevo el paraguas en Australia,paraguas
+que vuelos hay a Australia el viernes,vuelo
+cual es la temperatura actual en Espana,clima_actual
+pide un uber,taxi
+cuales son tus funciones,ayuda
+metro mas cercano,transporte
+como estara el tiempo el viernes en Bogota,pronostico
+me pongo manga corta en Barcelona,ropa
+lloverá pasado manana en Australia,pronostico
+cuanto cobra un uber hasta Lima,taxi
+pide un uber,taxi
+estaciones de metro en Alemania,transporte
+como esta el tiempo en Dubai ahora,clima_actual
+busca vuelos desde Roma hasta Espana,vuelo
+clima Toronto,clima_actual
+estaciones de metro en Guayaquil,transporte
+clima de los proximos dias en Lima,pronostico
+pide un taxi a Tokio,taxi
+cuantos grados hay en Quito,clima_actual
+como esta el dia en Australia,clima_actual
+busca vuelos baratos,vuelo
+que clima hace en Buenos Aires,clima_actual
+que vuelos hay a Santiago el viernes,vuelo
+nos vemos,despedida
+que clima habra el martes en Nueva York,pronostico
+taxi desde Francia al aeropuerto,taxi
+que clima habra el fin de semana en Montevideo,pronostico
+gracias adios,despedida
+como estara el clima manana en Australia,pronostico
+llevo chaqueta a Argentina,ropa
+esta lloviendo en Nueva York,clima_actual
+como estara el clima manana en Paris,pronostico
+explicame que haces,ayuda
+quiero saber el clima en Bogota hoy,clima_actual
+busca restaurantes cerca,otro
+que onda,saludo
+cual es la temperatura actual en Caracas,clima_actual
+como esta el clima en Paris,clima_actual
+que preguntas puedo hacerte,ayuda
+quiero un vuelo de Bangkok a Japon,vuelo
+quiero un vuelo de Montevideo a Guayaquil,vuelo
+que clima habra el fin de semana en Barcelona,pronostico
+muchas gracias chao,despedida
+taxi al aeropuerto,taxi
+necesito un uber de Bangkok a Madrid,taxi
+quiero saber el clima en Moscu hoy,clima_actual
+pronostico del tiempo en Londres esta semana,pronostico
+dame el pronostico extendido de Barcelona,pronostico
+uber al aeropuerto,taxi
+esta lloviendo en Santiago,clima_actual
+temperatura del jueves en Peru,pronostico
+vuelos de Australia a Berlin,vuelo
+necesito abrigo en Paris,ropa
+cuanto cobra un uber hasta Barcelona,taxi
+pasajes de avion a Buenos Aires desde Bangkok,vuelo
+que aeropuerto hay cerca de mi,vuelo
+temperatura del jueves en Lima,pronostico
+necesito un uber de Paris a Ciudad de Mexico,taxi
+quien es el presidente,otro
+tengo que llevar impermeable en Sidney,paraguas
+que clima habra el fin de semana en Francia,pronostico
+pide un taxi a Espana,taxi
+buenas,saludo
+como esta el tiempo en Quito ahora,clima_actual
+dame el pronostico extendido de Chile,pronostico
+abre youtube,otro
+que ropa me pongo,ropa
+saludos,saludo
+metro mas cercano,transporte
+vuelos de Lima a Seul,vuelo
+estaciones de metro en Caracas,transporte
+que tiempo hace ahora mismo en Quito,clima_actual
+vuelo a Ciudad de Mexico manana,vuelo
+que sabes hacer,ayuda
+hola asistente,saludo
+me llevo el paraguas en Tokio,paraguas
+estaciones de metro en Moscu,transporte
+vuelos baratos a Guayaquil,vuelo
+cual es el aeropuerto de Londres,vuelo
+cuanto cuesta volar de Bogota a Canada,vuelo
+necesito paraguas en Asuncion,paraguas
+llama un taxi,taxi
+debo llevar paraguas manana en Sidney,paraguas
+cuantos grados hay en Roma,clima_actual
+necesito abrigo en Quito,ropa
+que hora es,otro
+dime el clima de Peru,clima_actual
+llevame en taxi hasta Tokio,taxi
+me hace falta el paraguas,paraguas
+hasta manana,despedida
+temperatura en Caracas,clima_actual
+temperatura en Japon,clima_actual
+no se como usarte,ayuda
+clima Montevideo,clima_actual
+hace falta paraguas en Londres,paraguas
+buen dia,saludo
+previsión del tiempo para Cuenca,pronostico
+vuelos baratos a Francia,vuelo
+hola que tal,saludo
+ruta en transporte publico hasta Colombia,transporte
+ayuda,ayuda
+esta lloviendo en Los Angeles,clima_actual
+vuelos de Moscu a Los Angeles,vuelo
+que clima habra el fin de semana en Ecuador,pronostico
+hace falta sueter en Italia,ropa
+paradas de bus en Ciudad de Mexico,transporte
+debo llevar chompa en Asuncion,ropa
+que ropa me pongo,ropa
+como esta el tiempo en Paris ahora,clima_actual
+llevo paraguas o no en Madrid,paraguas
+temperatura de manana en Lima,pronostico
+uber al aeropuerto,taxi
+como hago arroz,otro
+necesito paraguas en Dubai,paraguas
+quiero un vuelo de Asuncion a Alemania,vuelo
+cuentame un chiste,otro
+instrucciones,ayuda
+me pongo manga corta en Los Angeles,ropa
+me gusta el futbol,otro
+que onda,saludo
+holi,saludo
+cuanto cuesta volar de Cuenca a Asuncion,vuelo
+necesito paraguas en Berlin,paraguas
+adios,despedida
+quiero saber el clima en Alemania hoy,clima_actual
+necesito abrigo en La Paz,ropa
+como va a estar el tiempo en Los Angeles el lunes,pronostico
+como esta el clima en Guayaquil,clima_actual
+debo llevar paraguas manana en Australia,paraguas
+quiero comprar un vuelo,vuelo
+paradas de bus cerca,transporte
+cual es la capital de francia,otro
+debo llevar chompa en Espana,ropa
+como llego en bus a El Cairo,transporte
+quiero un uber para ir a Quito,taxi
+bye,despedida
+cuanto cuesta volar de Guayaquil a Berlin,vuelo
+cuanto cuesta un iphone,otro
+gracias adios,despedida
+taxi desde Toronto al aeropuerto,taxi
+temperatura de manana en Sidney,pronostico
+que sabes hacer,ayuda
+como esta el dia en Colombia,clima_actual
+hace frio en Asuncion,clima_actual
+que puedes hacer,ayuda
+clima Paris,clima_actual
+pide un taxi a Nueva York,taxi
+que clima habra el martes en Tokio,pronostico
+pideme un carro a Londres,taxi
+paradas de bus en Cuenca,transporte
+paradas de bus en Ecuador,transporte
+pide un taxi a Ecuador,taxi
+hey,saludo
+quien gano el partido,otro
+cuanto cuesta un taxi de Roma a Tokio,taxi
+ruta en transporte publico hasta Bangkok,transporte
+clima de los proximos dias en Caracas,pronostico
+va a llover manana en Francia,pronostico
+cuanto es dos mas dos,otro
+no se como usarte,ayuda
+hola,saludo
+como llegar a Bangkok en transporte publico,transporte
+eso es todo,despedida
+necesito paraguas en Montevideo,paraguas
+cual es la capital de francia,otro
+necesito abrigo en Santiago,ropa
+quiero comprar un vuelo,vuelo
+hola que tal,saludo
+hola como estas,saludo
+va a llover manana en Chile,pronostico
+me llevo el paraguas en Bangkok,paraguas
+cual es el aeropuerto de Francia,vuelo
+como estara el tiempo el viernes en Barcelona,pronostico
+previsión del tiempo para Francia,pronostico
+necesito un taxi aqui,taxi
+hace calor en Australia ahorita,clima_actual
+cuantos grados hay en Buenos Aires,clima_actual
+vuelo a Roma manana,vuelo
+vuelo a Argentina manana,vuelo
+esta lloviendo en Bangkok,clima_actual
+cuanto cobra un uber hasta Tokio,taxi
+que ropa me pongo,ropa
+hace frio en Londres,clima_actual
+pronostico del tiempo en Bogota esta semana,pronostico
+dame el pronostico extendido de Lisboa,pronostico
+hola,saludo
+llevo paraguas hoy en Nueva York,paraguas
+tengo que llevar impermeable en Santiago,paraguas
+quiero viajar en avion a Santiago,vuelo
+sera necesario el paraguas en Italia manana,paraguas
+que ropa llevo para Dubai el viernes,ropa
+paradas de bus en Dubai,transporte
+dime el clima de Toronto,clima_actual
+como esta el clima en Caracas,clima_actual
+llevo chaqueta a Montevideo,ropa
+busca vuelos baratos,vuelo
+temperatura en Sidney,clima_actual
+estacion de tren cerca de mi,transporte
+me pongo manga corta en Bogota,ropa
+hola asistente,saludo
+hasta manana,despedida
+llevo paraguas o no en El Cairo,paraguas
+que clima habra el fin de semana en Chile,pronostico
+cuanto es dos mas dos,otro
+que vuelos hay desde aqui a Londres,vuelo
+debo llevar paraguas manana en Espana,paraguas
+hace falta sueter en Los Angeles,ropa
+muchas gracias chao,despedida
+que ropa me pongo en Moscu,ropa
+quiero un uber para ir a Francia,taxi
+que onda,saludo
+como te uso,ayuda
+abre youtube,otro
+como esta el dia en Santiago,clima_actual
+va a llover el domingo en Montevideo,pronostico
+adios,despedida
+como llego en bus a Bogota,transporte
+como esta el clima en Barcelona,clima_actual
+como me visto hoy en Caracas,ropa
+uber al aeropuerto,taxi
+que ropa me pongo en Bangkok,ropa
+cual es tu nombre,otro
+sera necesario el paraguas en Buenos Aires manana,paraguas
+hara frio manana en Asuncion,pronostico
+paradas de bus en Roma,transporte
+necesito paraguas,paraguas
+que vuelos hay desde aqui a Peru,vuelo
+que tiempo hace ahora mismo en Alemania,clima_actual
+el sabado hara calor en La Paz,pronostico
+el sabado hara calor en Montevideo,pronostico
+temperatura del jueves en Australia,pronostico
+cuanto cuesta un taxi de Ecuador a Madrid,taxi
+buenas,saludo
+llevo paraguas hoy,paraguas
+hara frio manana en Caracas,pronostico
+taxi desde Peru al aeropuerto,taxi
+cual es el aeropuerto de Los Angeles,vuelo
+que vuelos hay a Seul el viernes,vuelo
+me pongo manga corta en Australia,ropa
+clima Nueva York,clima_actual
+vuelos de Montevideo a Seul,vuelo
+hace calor en Toronto ahorita,clima_actual
+busca restaurantes cerca,otro
+como debo vestirme en Los Angeles manana,ropa
+que clima habra el martes en Asuncion,pronostico
+cuanto cobra un uber hasta Santiago,taxi
+me voy,despedida
+pronostico del tiempo en Seul esta semana,pronostico
+pideme un carro a Caracas,taxi
+pronostico para Moscu,pronostico
+saco el paraguas el sabado en Moscu,paraguas
+cual es la capital de francia,otro
+llevo paraguas o no en Montevideo,paraguas
+cuantos grados hay en Seul,clima_actual
+hace frio en Alemania,clima_actual
+buenas noches,saludo
+estaciones de metro en Pekin,transporte
+quiero un vuelo de Seul a Guayaquil,vuelo
+aeropuerto mas cercano a Japon,vuelo
+buenos dias,saludo
+busca vuelos desde Seul hasta Peru,vuelo
+que tiempo hace ahora mismo en Peru,clima_actual
+busca vuelos baratos,vuelo
+cuanto cuesta volar de Londres a Montevideo,vuelo
+que me pongo manana en Bangkok,ropa
+que bus me lleva a Lisboa,transporte
+como esta el dia en Tokio,clima_actual
+va a llover el domingo en Londres,pronostico
+necesito un uber de Buenos Aires a Barcelona,taxi
+hara frio manana en Lima,pronostico
+como esta el tiempo en Roma ahora,clima_actual
+quien gano el partido,otro
+transporte publico cerca,transporte
+me voy,despedida
+cuanto cobra un uber hasta Moscu,taxi
+como estara el clima manana en Bogota,pronostico
+busca vuelos desde El Cairo hasta Lima,vuelo
+bye,despedida
+hay tren de Pekin a Lisboa,transporte
+clima de los proximos dias en Chile,pronostico
+hace frio en Canada,clima_actual
+paradas de bus en Argentina,transporte
+previsión del tiempo para Caracas,pronostico
+que vuelos hay desde aqui a Canada,vuelo
+que vuelos hay desde aqui a El Cairo,vuelo
+que bus me lleva a Paris,transporte
+quiero un vuelo de Toronto a El Cairo,vuelo
+hace calor en Paris ahorita,clima_actual
+cuanto cuesta un taxi de Barcelona a Santiago,taxi
+sera necesario el paraguas en Colombia manana,paraguas
+cuentame un chiste,otro
+chao,despedida
+llevo paraguas o no en Ciudad de Mexico,paraguas
+llevo paraguas hoy en Cuenca,paraguas
+quiero un vuelo de Chile a Caracas,vuelo
+necesito un taxi aqui,taxi
+aeropuerto mas cercano a Berlin,vuelo
+hola que tal,saludo
+pon musica,otro
+busca vuelos desde Berlin hasta Nueva York,vuelo
+pasajes de avion a Tokio desde Nueva York,vuelo
+ruta en transporte publico hasta Toronto,transporte
+buenas tardes,saludo
+llama un taxi,taxi
+previsión del tiempo para Londres,pronostico
+estaciones de metro en Berlin,transporte
+nos vemos,despedida
+hasta pronto,despedida
+como debo vestirme en El Cairo manana,ropa
+debo llevar chompa en Canada,ropa
+que clima hace en Guayaquil,clima_actual
+me gusta el futbol,otro
+como llegar a Caracas en transporte publico,transporte
+pasajes de avion a Ciudad de Mexico desde Buenos Aires,vuelo
+cuanto cuesta un taxi de Argentina a Nueva York,taxi
+llevo chaqueta a Canada,ropa
+cuantos grados hay en Canada,clima_actual
+dame el pronostico extendido de Madrid,pronostico
+como llegar a Pekin en transporte publico,transporte
+listo gracias,despedida
+llevo paraguas hoy en Japon,paraguas
+que vuelos hay desde aqui a Espana,vuelo
+hara frio manana en Australia,pronostico
+traduce hola al ingles,otro
+necesito un taxi aqui,taxi
+llevo paraguas hoy,paraguas
+que bus me lleva a Bogota,transporte
+ruta en transporte publico hasta Tokio,transporte
+cuanto cuesta un taxi de Lisboa a Ciudad de Mexico,taxi
+llevo chaqueta a Buenos Aires,ropa
+como llegar a Berlin en transporte publico,transporte
+me pongo manga corta en Paris,ropa
+escribe un poema,otro
+va a llover el domingo en Pekin,pronostico
+recomiendame una pelicula,otro
+lloverá pasado manana en Madrid,pronostico
+quiero un didi,taxi
+temperatura de manana en Australia,pronostico
+saco el paraguas el sabado en Berlin,paraguas
+pronostico para Madrid,pronostico
+necesito un uber de Berlin a Espana,taxi
+saludos,saludo
+como esta el tiempo en Japon ahora,clima_actual
+saludos,saludo
+como me visto hoy,ropa
+como estara el tiempo el viernes en Italia,pronostico
+llevo paraguas o no en Francia,paraguas
+que puedes hacer,ayuda
+cuales son tus funciones,ayuda
+cual es la temperatura actual en Francia,clima_actual
+lloverá pasado manana en Montevideo,pronostico
+ruta en transporte publico hasta Roma,transporte
+pideme un carro a El Cairo,taxi
+que ropa llevo para Bogota el viernes,ropa
+como va a estar el tiempo en Asuncion el lunes,pronostico
+que mas,saludo
+necesito abrigo en Londres,ropa
+hace falta paraguas en Australia,paraguas
+dime el clima de La Paz,clima_actual
+cuanto cobra un uber hasta Francia,taxi
+que preguntas puedo hacerte,ayuda
+hay tren de Ecuador a Asuncion,transporte
+necesito ayuda,ayuda
+que vuelos hay a Peru el viernes,vuelo
+donde esta la parada de bus,transporte
+llevo paraguas hoy en Chile,paraguas
+clima Japon,clima_actual
+cuanto cuesta un taxi de Japon a Paris,taxi
+quiero un didi,taxi
