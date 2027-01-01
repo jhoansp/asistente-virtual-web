@@ -1,0 +1,57 @@
+# Monitor diario de fuentes: consulta cada servicio que usa Orbi y la antiguedad
+# de las copias diarias (src/monitor_fuentes.py). No necesita API keys.
+# - El informe queda en el resumen del workflow (pestana Actions).
+# - Si un tema se queda sin servicio, abre un issue "Fuentes caidas" con la
+#   etiqueta "monitor" (o le agrega un comentario si ya esta abierto).
+# - Cuando todo vuelve a responder, comenta y cierra ese issue.
+name: Monitor de fuentes
+
+on:
+  schedule:
+    - cron: "23 14 * * *" # 14:23 UTC, una vez al dia
+  workflow_dispatch: # permite lanzarlo a mano desde la pestana Actions
+
+permissions:
+  contents: read
+  issues: write # para abrir, comentar y cerrar el issue del monitor
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # Solo usa la biblioteca estandar de Python: no hace falta instalar nada
+      - name: Revisar fuentes
+        id: monitor
+        continue-on-error: true
+        run: python src/monitor_fuentes.py informe.md
+
+      - name: Resumen
+        run: cat informe.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Abrir o cerrar el issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          abierto=$(gh issue list --label monitor --state open --json number -q '.[0].number')
+          if [ "${{ steps.monitor.outcome }}" = "failure" ]; then
+            gh label create monitor --color B60205 --description "Avisos del monitor de fuentes" --force
+            if [ -n "$abierto" ]; then
+              gh issue comment "$abierto" --body-file informe.md
+            else
+              gh issue create --title "Fuentes caidas" --label monitor --body-file informe.md
+            fi
+          elif [ -n "$abierto" ]; then
+            gh issue comment "$abierto" --body-file informe.md
+            gh issue close "$abierto" --reason completed
+          fi
+
+      # El workflow queda en rojo mientras un tema este sin servicio
+      - name: Resultado
+        if: steps.monitor.outcome == 'failure'
+        run: exit 1

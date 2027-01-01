@@ -189,6 +189,22 @@ en medio se haya hablado de otra cosa. Si el seguimiento ya es una pregunta clar
 tema ("y cómo quedó el Barcelona" después del clima), se responde como pregunta nueva. En
 la web, el pie de la respuesta muestra cómo se entendió ("entendí: ...").
 
+### Monitor diario de fuentes
+
+`.github/workflows/monitor.yml` corre cada día `src/monitor_fuentes.py`, sin API keys:
+- Hace una consulta pequeña a cada servicio (Open-Meteo, Nominatim, los tres
+  servidores de Overpass, ESPN, TheSportsDB, CoinGecko, Kitsu y Jikan) y comprueba
+  que la respuesta traiga los datos esperados, no solo que conteste. Un fallo se
+  reintenta una vez a los 10 segundos.
+- Revisa que las copias `bolsa.json` y `deportes.json` no tengan más de 2 días.
+- Agrupa las fuentes que son respaldo unas de otras: si cae una pero su respaldo
+  responde, solo se anota; si un tema se queda sin ninguna, el workflow queda en rojo
+  y abre un issue "Fuentes caídas" (etiqueta `monitor`), que se cierra solo cuando
+  todo vuelve a responder.
+- El informe completo queda en el resumen de cada ejecución, en la pestaña Actions.
+
+Para correrlo a mano: `python src/monitor_fuentes.py`.
+
 ### Fuentes y licencias
 
 La página tiene un panel "Fuentes y créditos" (bajo el cuadro de texto) con las
@@ -335,6 +351,7 @@ src/control_calidad.py    impide publicar un modelo que empeora
 src/evaluar_comprension.py  prueba masiva y ciega con variantes con errores de tipeo
 src/corregir.py           "¿quisiste decir ...?": lugares, equipos y palabras mal escritas
 src/seguimiento.py        preguntas de seguimiento ("¿y mañana?", "¿y en Lima?")
+src/monitor_fuentes.py    monitor diario: revisa cada fuente y las copias diarias
 web/                      página web (HTML, CSS y JS)
 tests/                    pruebas sin red (Python, paridad con JS y navegador)
 .github/workflows/        publicación en Pages, reentrenamiento semanal y datos de bolsa y deportes
