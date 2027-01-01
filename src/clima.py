@@ -146,6 +146,7 @@ def geocodificar(nombre, obtener_json=obtener_json_http):
     encuentra, en Nominatim. LugarNoEncontrado si ninguno lo tiene.
     """
     error_red = None
+    sin_resultado = False
     for buscar in (_geocodificar_open_meteo, _geocodificar_nominatim):
         try:
             lugar = buscar(nombre, obtener_json)
@@ -154,8 +155,11 @@ def geocodificar(nombre, obtener_json=obtener_json_http):
             continue
         if lugar:
             return lugar
-    # Si alguno fallo por la red no se sabe si el lugar existe: se informa el error
-    if error_red:
+        sin_resultado = True
+    # Si una fuente respondio que no existe (y la otra fallo por la red), lo mas
+    # probable es que el nombre este mal escrito. Solo si todas fallaron por la
+    # red no se sabe si el lugar existe: entonces se informa el error
+    if error_red and not sin_resultado:
         raise error_red
     raise LugarNoEncontrado(nombre)
 

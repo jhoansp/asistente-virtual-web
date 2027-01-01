@@ -103,6 +103,21 @@ class TestAsistente(unittest.TestCase):
     def test_lugar_no_encontrado(self):
         self.assertIn("No encontré", self.preguntar("que clima hace en Xyzlandia"))
 
+    def test_geocodificar_respaldo_caido(self):
+        """Open-Meteo dice que no existe y Nominatim no responde: mal escrito, no error de red."""
+        def red(url, parametros):
+            if url == clima.URL_GEOCODIFICACION:
+                return {}  # sin resultados
+            raise urllib.error.URLError("Nominatim caido")
+        with self.assertRaises(clima.LugarNoEncontrado):
+            clima.geocodificar("Qutio", red)
+
+        def todo_caido(url, parametros):
+            raise urllib.error.URLError("sin red")
+        # Si ninguna fuente respondio no se sabe si existe: error de red
+        with self.assertRaises(urllib.error.URLError):
+            clima.geocodificar("Quito", todo_caido)
+
     def test_sin_lugar(self):
         self.assertIn("De qué ciudad", self.preguntar("como esta el clima"))
 

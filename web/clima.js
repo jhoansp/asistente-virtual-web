@@ -139,16 +139,20 @@ async function geocodificarNominatim(nombre, obtenerJson) {
  */
 export async function geocodificar(nombre, obtenerJson = obtenerJsonHttp) {
   let errorRed = null;
+  let sinResultado = false;
   for (const buscar of [geocodificarOpenMeteo, geocodificarNominatim]) {
     try {
       const lugar = await buscar(nombre, obtenerJson);
       if (lugar) return lugar;
+      sinResultado = true;
     } catch (error) {
       errorRed = error;
     }
   }
-  // Si alguno fallo por la red no se sabe si el lugar existe: se informa el error
-  if (errorRed) throw errorRed;
+  // Si una fuente respondio que no existe (y la otra fallo por la red), lo mas
+  // probable es que el nombre este mal escrito. Solo si todas fallaron por la
+  // red no se sabe si el lugar existe: entonces se informa el error
+  if (errorRed && !sinResultado) throw errorRed;
   throw new LugarNoEncontrado(nombre);
 }
 
