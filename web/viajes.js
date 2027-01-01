@@ -279,6 +279,7 @@ async function responderTransporte(texto, { obtenerJson, obtenerUbicacion }) {
   const enlaceMaps = { etiqueta: `Ver ${busqueda} (Google Maps)`,
     url: enlaceMapsBuscar(origenN ? `${busqueda} en ${origenN}` : busqueda) };
   const donde = origenN ? `en ${origenN}` : "cerca de ti";
+  const cercanas = origenN ? `en ${origenN}` : "a ti";
   let paradas;
   try {
     const lugar = origenN ? await clima.geocodificar(origenN, obtenerJson) : await ubicacion(obtenerUbicacion, "");
@@ -291,7 +292,7 @@ async function responderTransporte(texto, { obtenerJson, obtenerUbicacion }) {
     return { respuesta: `OpenStreetMap no tiene ${busqueda} a menos de ${radio} m. Prueba en Google Maps:`,
       enlaces: [enlaceMaps] };
   }
-  const lineas = [`${busqueda[0].toUpperCase()}${busqueda.slice(1)} más cercanas ${donde} (OpenStreetMap):`,
+  const lineas = [`${busqueda[0].toUpperCase()}${busqueda.slice(1)} más cercanas ${cercanas} (OpenStreetMap):`,
     ...paradas.map((p) => `- ${p.nombre}, ${textoDistancia(p.distancia)}`)];
   const enlaces = paradas.slice(0, ENLACES_PARADAS)
     .map((p) => ({ etiqueta: p.nombre, url: enlaceMapsBuscar(`${p.latitud},${p.longitud}`) }));

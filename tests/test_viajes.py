@@ -135,7 +135,7 @@ class TestRespuestas(unittest.TestCase):
     def test_paradas_cerca_del_usuario(self):
         madrid = dict(QUITO, latitud=40.42, longitud=-3.70)
         respuesta, _ = self.transporte("hay metro cerca de aca", ubicacion=madrid)
-        self.assertIn("cerca de ti (OpenStreetMap)", respuesta)
+        self.assertIn("más cercanas a ti (OpenStreetMap)", respuesta)
 
     def test_servidor_caido_usa_el_siguiente(self):
         pedidos = []

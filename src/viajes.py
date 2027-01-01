@@ -301,6 +301,7 @@ def responder_transporte(texto, obtener_json=clima.obtener_json_http, hoy=None, 
     consulta_maps = f"{busqueda} en {origen_n}" if origen_n else busqueda
     enlace_maps = (f"Ver {busqueda} (Google Maps)", enlace_maps_buscar(consulta_maps))
     donde = f"en {origen_n}" if origen_n else "cerca de ti"
+    cercanas = f"en {origen_n}" if origen_n else "a ti"
     try:
         lugar = (clima.geocodificar(origen_n, obtener_json) if origen_n
                  else _ubicacion(obtener_ubicacion, ""))
@@ -311,7 +312,7 @@ def responder_transporte(texto, obtener_json=clima.obtener_json_http, hoy=None, 
     if not paradas:
         return (f"OpenStreetMap no tiene {busqueda} a menos de {radio} m. "
                 "Prueba en Google Maps:", [enlace_maps])
-    lineas = [f"{busqueda.capitalize()} más cercanas {donde} (OpenStreetMap):"]
+    lineas = [f"{busqueda.capitalize()} más cercanas {cercanas} (OpenStreetMap):"]
     lineas += [f"- {p['nombre']}, {texto_distancia(p['distancia'])}" for p in paradas]
     enlaces = [(p["nombre"], enlace_maps_buscar(f"{p['latitud']},{p['longitud']}"))
                for p in paradas[:ENLACES_PARADAS]]

@@ -191,7 +191,7 @@ function comprobar(condicion, mensaje) {
     r = await preguntar("Paradas de bus cerca");
     e = await enlaces();
     const servidores = new Set(pedidosOverpass.map((u) => new URL(u).hostname));
-    comprobar(r.includes("Paradas de bus más cercanas cerca de ti (OpenStreetMap)") && r.includes("- La Y, a ") &&
+    comprobar(r.includes("Paradas de bus más cercanas a ti (OpenStreetMap)") && r.includes("- La Y, a ") &&
       r.includes("Parada sin nombre") && e[0].texto === "La Y" && servidores.size === 2,
       "paradas con OpenStreetMap usando el servidor de respaldo: " + r.split("\n")[1]);
 
