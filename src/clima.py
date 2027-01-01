@@ -206,6 +206,24 @@ def describir_met(simbolo):
     return f"{texto} con tormenta" if tormenta else texto
 
 
+# Intensidad del resumen diario segun la lluvia total del dia (mm): un chaparron de
+# una hora no hace "lluvia intensa" a todo el dia
+MM_LIGERA = 2.0
+MM_INTENSA = 10.0
+
+
+def ajustar_intensidad(simbolo, mm):
+    """'heavyrain_day' con 3 mm en el dia -> 'rain'; con 1 mm -> 'lightrain'. Sin precipitacion, igual."""
+    base = (simbolo or "").split("_")[0]
+    tormenta = "andthunder" if base.endswith("andthunder") else ""
+    base = base.removesuffix("andthunder")
+    raiz = base.removeprefix("light").removeprefix("heavy")
+    if raiz not in ("rain", "rainshowers", "sleet", "sleetshowers", "snow", "snowshowers"):
+        return simbolo
+    prefijo = "light" if mm < MM_LIGERA else "heavy" if mm >= MM_INTENSA else ""
+    return prefijo + raiz + tormenta
+
+
 def _fuerza_met(simbolo):
     """Posicion del simbolo en la escala (la tormenta suma): para elegir el mas fuerte del dia."""
     base = (simbolo or "").split("_")[0]
@@ -313,7 +331,8 @@ def pronostico_met(lugar, dias=7, obtener_json=obtener_json_http, unidad="celsiu
             # Sin probabilidad en la region: None, y se usa la lluvia en mm
             "prob_lluvia": max(d["probs"]) if d["probs"] else None,
             "lluvia_mm": math.floor(d["mm"] * 10 + 0.5) / 10,  # 1 decimal, .5 hacia arriba (como JS)
-            "descripcion": describir_met(max(d["simbolos"], key=_fuerza_met)) if d["simbolos"] else "sin datos",
+            "descripcion": (describir_met(ajustar_intensidad(max(d["simbolos"], key=_fuerza_met), d["mm"]))
+                            if d["simbolos"] else "sin datos"),
             "uv_max": max(d["uv"]) if d["uv"] else None,
             "amanecer": None,
             "atardecer": None,

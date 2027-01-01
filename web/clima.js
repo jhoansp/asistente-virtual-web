@@ -188,6 +188,21 @@ export function describirMet(simbolo) {
   return tormenta ? `${texto} con tormenta` : texto;
 }
 
+// Intensidad del resumen diario segun la lluvia total del dia (mm), igual que en Python
+const MM_LIGERA = 2.0;
+const MM_INTENSA = 10.0;
+
+/** 'heavyrain_day' con 3 mm en el dia -> 'rain'; con 1 mm -> 'lightrain'. Sin precipitacion, igual. */
+export function ajustarIntensidad(simbolo, mm) {
+  let base = baseMet(simbolo);
+  const tormenta = base.endsWith("andthunder") ? "andthunder" : "";
+  base = base.replace(/andthunder$/, "");
+  const raiz = base.replace(/^light/, "").replace(/^heavy/, "");
+  if (!["rain", "rainshowers", "sleet", "sleetshowers", "snow", "snowshowers"].includes(raiz)) return simbolo;
+  const prefijo = mm < MM_LIGERA ? "light" : mm >= MM_INTENSA ? "heavy" : "";
+  return prefijo + raiz + tormenta;
+}
+
 /** Posicion del simbolo en la escala (la tormenta suma): para elegir el mas fuerte del dia. */
 function fuerzaMet(simbolo) {
   const base = baseMet(simbolo);
@@ -274,7 +289,8 @@ export async function pronosticoMet(lugar, dias = 7, obtenerJson = obtenerJsonHt
     minima: convertir(Math.min(...d.temps), 0, unidad)[0],
     prob_lluvia: d.probs.length ? Math.max(...d.probs) : null, // sin probabilidad: se usan los mm
     lluvia_mm: Math.floor(d.mm * 10 + 0.5) / 10,
-    descripcion: d.simbolos.length ? describirMet(d.simbolos.reduce((a, b) => (fuerzaMet(b) > fuerzaMet(a) ? b : a)))
+    descripcion: d.simbolos.length
+      ? describirMet(ajustarIntensidad(d.simbolos.reduce((a, b) => (fuerzaMet(b) > fuerzaMet(a) ? b : a)), d.mm))
       : "sin datos",
     uv_max: d.uv.length ? Math.max(...d.uv) : null,
     amanecer: null, atardecer: null, fuente: "MET Norway",

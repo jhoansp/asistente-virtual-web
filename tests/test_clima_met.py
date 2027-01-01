@@ -61,6 +61,12 @@ class TestMet(unittest.TestCase):
         self.assertEqual(clima.describir_met("fair_night"), "mayormente despejado")
         self.assertEqual(clima.describir_met("nuevo"), "condición desconocida")
 
+    def test_intensidad_por_mm(self):
+        self.assertEqual(clima.ajustar_intensidad("heavyrain_day", 3.3), "rain")
+        self.assertEqual(clima.ajustar_intensidad("heavyrainshowersandthunder_day", 1.0), "lightrainshowersandthunder")
+        self.assertEqual(clima.ajustar_intensidad("lightrain", 15), "heavyrain")
+        self.assertEqual(clima.ajustar_intensidad("cloudy_day", 5), "cloudy_day")
+
     def test_actual(self):
         c = clima.clima_actual_met(QUITO, red_open_meteo_caida(respuesta_met()))
         self.assertEqual(c["fuente"], "MET Norway")
