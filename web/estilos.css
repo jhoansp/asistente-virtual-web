@@ -73,7 +73,8 @@ body {
 }
 
 /* Base del vidrio, compartida por paneles, burbujas y botones */
-.cabecera, .mensajes, .mensaje.bot, .sugerencias button, .formulario, .unidad, .enlaces a, .votos button {
+.cabecera, .mensajes, .mensaje.bot, .sugerencias button, .formulario, .unidad, .enlaces a, .votos button,
+.confirmar button {
   background: var(--vidrio);
   -webkit-backdrop-filter: var(--desenfoque);
   backdrop-filter: var(--desenfoque);
@@ -320,3 +321,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Botones "Sí" / "No" bajo un "¿quisiste decir ...?" */
+.confirmar {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.confirmar button {
+  padding: 5px 18px;
+  border-radius: 999px;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.confirmar button:hover { filter: brightness(1.15); }

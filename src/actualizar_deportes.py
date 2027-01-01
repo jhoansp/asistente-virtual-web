@@ -16,6 +16,7 @@ Uso: python src/actualizar_deportes.py
 
 import json
 import sys
+import urllib.error
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -28,6 +29,8 @@ MAX_FALLIDOS = 0.2
 # el ultimo y el proximo partido de un equipo si ESPN y TheSportsDB fallan)
 DIAS_ATRAS = 21
 DIAS_ADELANTE = 30
+# Las selecciones juegan pocas veces al ano: su ventana es mas larga
+DIAS_SELECCIONES = 90
 ESTADISTICAS = ("rank", "playoffSeed", "points", "gamesPlayed", "wins", "losses", "winPercent")
 
 
@@ -63,16 +66,53 @@ def _meses(ahora):
     return [f"{f.year}{f.month:02d}" for f in (anterior, primero, siguiente)]
 
 
-def calendario(url_jornada, obtener_json, ahora):
+def calendario(url_jornada, obtener_json, ahora, extra=None):
     """Partidos de la liga en la ventana de dias, sin repetidos y en orden."""
     desde, hasta = ahora - timedelta(days=DIAS_ATRAS), ahora + timedelta(days=DIAS_ADELANTE)
     vistos, eventos = set(), []
     for mes in _meses(ahora):
-        for e in obtener_json(url_jornada, {"dates": mes}).get("events", []):
+        for e in obtener_json(url_jornada, {"dates": mes, **(extra or {})}).get("events", []):
             fecha = deportes.leer_fecha(e["date"])
             if e.get("id") not in vistos and desde <= fecha <= hasta:
                 vistos.add(e.get("id"))
                 eventos.append(e)
+    return recortar_eventos({"events": sorted(eventos, key=lambda e: e["date"])})
+
+
+def _meses_entre(desde, hasta):
+    """'AAAAMM' de cada mes entre dos fechas (ambas incluidas)."""
+    meses, f = [], desde.replace(day=1)
+    while f <= hasta:
+        meses.append(f"{f.year}{f.month:02d}")
+        f = (f + timedelta(days=32)).replace(day=1)
+    return meses
+
+
+def calendario_selecciones(obtener_json, ahora):
+    """
+    Partidos de selecciones (Mundial, amistosos, eliminatorias y copas) en una
+    ventana larga, con los nombres en espanol. Sirve de respaldo cuando ESPN no
+    responde desde el navegador. URLError si no respondio ningun torneo.
+    """
+    desde, hasta = ahora - timedelta(days=DIAS_SELECCIONES), ahora + timedelta(days=DIAS_SELECCIONES)
+    torneos = list(dict.fromkeys(t for lista in deportes.COMPETICIONES_SELECCION.values() for t in lista))
+    vistos, eventos, error, respondio = set(), [], None, False
+    for torneo in torneos:
+        for mes in _meses_entre(desde, hasta):
+            try:
+                datos = obtener_json(f"{deportes.ESPN}/soccer/{torneo}/scoreboard",
+                                     {"dates": mes, **deportes.EN_ESPANOL})
+            except clima.ERRORES_DE_RED as e:
+                error = e
+                continue
+            respondio = True
+            for e in datos.get("events", []):
+                fecha = deportes.leer_fecha(e["date"])
+                if e.get("id") not in vistos and desde <= fecha <= hasta:
+                    vistos.add(e.get("id"))
+                    eventos.append(e)
+    if not respondio:
+        raise error or urllib.error.URLError("sin respuesta")
     return recortar_eventos({"events": sorted(eventos, key=lambda e: e["date"])})
 
 
@@ -83,12 +123,18 @@ def actualizar(obtener_json=clima.obtener_json_http, ahora=None, anterior=None):
     ligas, fallidos, pedidos = {}, [], 0
     for liga, info in deportes.LIGAS.items():
         deporte = info["deporte"]
+        extra = deportes.parametros_liga(liga)
         url_tabla = f"{deportes.ESPN_TABLAS}/{deporte}/{liga}/standings"
         url_jornada = f"{deportes.ESPN}/{deporte}/{liga}/scoreboard"
-        for tipo, pedir in (
-                ("tabla", lambda: recortar_tabla(obtener_json(url_tabla, {}))),
-                ("jornada", lambda: recortar_eventos(obtener_json(url_jornada, {}))),
-                ("calendario", lambda: calendario(url_jornada, obtener_json, ahora))):
+        if info.get("solo_equipos"):
+            # Las selecciones no tienen tabla ni jornada propias: solo su calendario
+            pedidos_liga = (("calendario", lambda: calendario_selecciones(obtener_json, ahora)),)
+        else:
+            pedidos_liga = (
+                ("tabla", lambda: recortar_tabla(obtener_json(url_tabla, extra))),
+                ("jornada", lambda: recortar_eventos(obtener_json(url_jornada, extra))),
+                ("calendario", lambda: calendario(url_jornada, obtener_json, ahora, extra)))
+        for tipo, pedir in pedidos_liga:
             clave = f"{liga}/{tipo}"
             pedidos += 1
             try:

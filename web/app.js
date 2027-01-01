@@ -1,6 +1,6 @@
 // Conecta la interfaz del chat con el asistente.
 
-import { ClasificadorIntenciones, RESPUESTAS_FIJAS, responder } from "./asistente.js";
+import { ClasificadorIntenciones, Conversacion, RESPUESTAS_FIJAS } from "./asistente.js";
 import { guardarFrase, registroActivo, UMBRAL_GUARDAR } from "./registro.js";
 
 const mensajes = document.getElementById("mensajes");
@@ -35,6 +35,7 @@ mostrarUnidad();
 ort.env.wasm.numThreads = 1;
 
 let clasificador = null;
+let conversacion = null; // recuerda el ultimo "¿quisiste decir ...?"
 
 /** Agrega una burbuja al chat y la devuelve. */
 function agregarMensaje(texto, tipo, detalle) {
@@ -87,6 +88,23 @@ function agregarVotos(burbuja, datos) {
   burbuja.appendChild(caja);
 }
 
+/** Botones "Sí" / "No" bajo un "¿quisiste decir ...?": responden como si se escribieran. */
+function agregarConfirmacion(burbuja) {
+  const caja = document.createElement("div");
+  caja.className = "confirmar";
+  for (const etiqueta of ["Sí", "No"]) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = etiqueta;
+    boton.addEventListener("click", () => {
+      caja.remove(); // se contesta una sola vez
+      preguntar(etiqueta);
+    });
+    caja.appendChild(boton);
+  }
+  burbuja.insertBefore(caja, burbuja.querySelector(".detalle"));
+}
+
 function habilitar(activo) {
   entrada.disabled = !activo;
   enviar.disabled = !activo;
@@ -100,11 +118,15 @@ async function preguntar(texto) {
   habilitar(false);
   const pensando = agregarMensaje("Consultando...", "bot pensando");
   try {
-    const r = await responder(texto, clasificador, { unidad });
+    // Si el mensaje anterior tenia botones Si/No sin usar, se quitan: ya se respondio escribiendo
+    for (const caja of mensajes.querySelectorAll(".confirmar")) caja.remove();
+    const r = await conversacion.decir(texto, { unidad });
     pensando.remove();
     const burbuja = agregarMensaje(r.respuesta, "bot", `${r.intencion} · ${Math.round(r.confianza * 100)}%`);
     agregarEnlaces(burbuja, r.enlaces);
-    if (registroActivo) {
+    if (r.pendiente) agregarConfirmacion(burbuja);
+    // Las respuestas a un "si" o "no" no son frases para entrenar: no llevan votos
+    if (registroActivo && r.intencion !== "confirmacion") {
       const datos = { texto, intencion: r.intencion, confianza: r.confianza };
       agregarVotos(burbuja, datos);
       // Las frases dudosas se guardan solas para revisarlas despues
@@ -134,6 +156,7 @@ sugerencias.addEventListener("click", (evento) => {
 habilitar(false);
 try {
   clasificador = await ClasificadorIntenciones.cargar();
+  conversacion = new Conversacion(clasificador);
   agregarMensaje(RESPUESTAS_FIJAS.saludo, "bot");
   entrada.placeholder = "Pregúntale a Orbi: clima, vuelos, taxi...";
   // El aviso de privacidad solo se muestra si de verdad se guardan frases

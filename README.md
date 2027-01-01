@@ -59,11 +59,17 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
   y próximo partido de un equipo (con la hora de tu zona), tabla de posiciones (con el puesto
   del equipo, aunque esté en otro grupo) y partidos de la jornada. 17 ligas de fútbol
   (España, Inglaterra, Italia, Alemania, Francia, Portugal, Países Bajos, Ecuador, Colombia,
-  Argentina, México, Brasil, Perú, Chile, MLS, Champions y Libertadores), NBA, NFL y MLB.
-  Los 392 equipos están en `web/datos/equipos.json` (`data/generar_equipos.py`), porque ESPN
+  Argentina, México, Brasil, Perú, Chile, MLS, Champions y Libertadores), Mundial, NBA, NFL
+  y MLB. También las selecciones nacionales ("cuándo juega Ecuador", "cómo le fue a la tri",
+  "resultados de la selección colombiana"): sus partidos se juntan del Mundial, los amistosos,
+  la eliminatoria y la copa de su confederación, con los nombres en español. Un club gana a
+  una selección ("Emelec de Ecuador" es Emelec) salvo que se pida la selección. Los
+  392 clubes y 198 selecciones están en `web/datos/equipos.json` (`data/generar_equipos.py`), porque ESPN
   no deja pedir su lista desde el navegador. Desde algunos navegadores o redes, el CDN de ESPN
   niega el acceso (filtra robots): por eso hay una copia de tablas y jornadas que el workflow
-  `datos.yml` publica dos veces al día, y TheSportsDB para los partidos de un equipo.
+  `datos.yml` publica dos veces al día (con los partidos de selecciones de 90 días atrás y
+  90 adelante), y TheSportsDB para los partidos de un equipo. Años pasados ("quién ganó el
+  mundial de 2010") se responden con honestidad: solo hay resultados recientes.
 - `bolsa` ("cómo está la bolsa hoy", "cómo va Apple", "mejores inversiones", "precio del
   bitcoin"): índices y lo que más subió y bajó en el día, ficha de un activo (día, mes, año,
   volatilidad, tendencia frente a la media de 200 días, caída máxima) y un ranking por
@@ -146,6 +152,26 @@ python src/evaluar_comprension.py            # prueba masiva
 python src/evaluar_comprension.py --ciega    # prueba ciega
 python src/evaluar_comprension.py --detalle  # lista cada fallo, tambien con ruido
 ```
+
+### Corrección de errores ("¿quisiste decir ...?")
+
+Cuando algo parece mal escrito, Orbi no adivina: pregunta y espera la respuesta.
+- Lugar que no existe: busca el más parecido entre 32671 ciudades y países
+  (`web/datos/ciudades.json`, de GeoNames, licencia CC BY 4.0, vía `data/generar_ciudades.py`; entre dos igual de
+  parecidos gana la ciudad con aeropuerto grande). "clima en Qutio" -> "Perdona, no encontré
+  'Qutio'. ¿Quisiste decir Quito (Ecuador)?". Sirve para clima, vuelos, taxi y transporte.
+- Equipo mal escrito: "cuándo juega emelek" -> "¿Quisiste decir Emelec?".
+- Frase que el modelo no entiende: corrige las palabras que no conoce con un diccionario de
+  543 palabras bien escritas (`web/datos/palabras.json`, sale de las plantillas del
+  entrenamiento) y, si así se entiende, pregunta "¿Quisiste decir '...'?". En las pruebas
+  masiva y ciega, de 50 frases con tipeos que no entendía, 26 reciben la sugerencia correcta
+  y 2 una equivocada (que se rechaza con "no").
+
+La respuesta: "sí" (o el botón Sí) responde la frase corregida; "no" pide el nombre
+correcto y lo usa en la misma frase; "no, es Manta" lo usa directamente. Una pregunta nueva
+olvida la sugerencia. La comparación usa la distancia de edición con letras cambiadas de
+lugar (1 error hasta 5 letras, 2 hasta 9, 3 en nombres más largos), y la misma regla está en
+`src/corregir.py` y `web/corregir.js`.
 
 ## Usar el modelo ONNX
 
@@ -259,7 +285,8 @@ data/prueba_manual.csv    frases de prueba escritas a mano
 data/prueba_masiva.csv    prueba masiva de comprension (frases largas y coloquiales)
 data/prueba_ciega.csv     prueba ciega, escrita despues de ajustar el modelo
 data/generar_aeropuertos.py  aeropuertos de OurAirports para web/datos/
-data/generar_equipos.py   equipos de ESPN para web/datos/
+data/generar_equipos.py   equipos y selecciones de ESPN para web/datos/
+data/generar_ciudades.py  ciudades y paises (GeoNames) para sugerir lugares mal escritos
 src/features.py           normalización y vectorización del texto (se replicará en JS)
 src/entrenar.py           entrenamiento y evaluación
 src/exportar_onnx.py      exportación a ONNX y verificación contra scikit-learn
@@ -279,6 +306,7 @@ src/construir_sitio.py    arma _site/ para GitHub Pages
 src/descargar_revisadas.py  descarga de Supabase las frases revisadas
 src/control_calidad.py    impide publicar un modelo que empeora
 src/evaluar_comprension.py  prueba masiva y ciega con variantes con errores de tipeo
+src/corregir.py           "¿quisiste decir ...?": lugares, equipos y palabras mal escritas
 supabase/esquema.sql      tabla, reglas de seguridad y vista de revisión
 supabase/actualizar_intenciones.sql  lista de intenciones para una tabla ya creada
 web/                      página web (HTML, CSS y JS)

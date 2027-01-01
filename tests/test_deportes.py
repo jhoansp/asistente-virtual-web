@@ -140,7 +140,10 @@ class TestCopia(unittest.TestCase):
         from datetime import datetime, timezone
         nuevo = actualizar_deportes.actualizar(espn, datetime(2027, 1, 1, 5, 17, tzinfo=timezone.utc))
         self.assertEqual(nuevo["actualizado"], "2027-01-01T05:17Z")
-        self.assertEqual(len(nuevo["ligas"]), 3 * len(deportes.LIGAS))
+        # Las selecciones no son una liga: en la copia solo tienen calendario
+        ligas_reales = [l for l, info in deportes.LIGAS.items() if not info.get("solo_equipos")]
+        self.assertEqual(len(nuevo["ligas"]), 3 * len(ligas_reales) + 1)
+        self.assertIn("selecciones/calendario", nuevo["ligas"])
         # Lo recortado se lee igual que la respuesta completa
         r_vivo, _ = deportes.responder("tabla de la NBA", red(ESPN_REAL), zona=ZONA, copia=None)
         r_copia, _ = deportes.responder("tabla de la NBA", red({}, caidos=[deportes.ESPN_TABLAS]),

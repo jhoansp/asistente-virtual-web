@@ -10,6 +10,7 @@ import * as anime from "./anime.js";
 import * as deportes from "./deportes.js";
 import * as bolsa from "./bolsa.js";
 import * as compras from "./compras.js";
+import * as corregir from "./corregir.js";
 
 // Por debajo de esta confianza se pide reformular (igual que en Python)
 export const UMBRAL_CONFIANZA = 0.45;
@@ -195,16 +196,64 @@ const CONSEJOS = { paraguas: responderParaguas, ropa: responderRopa };
  * Devuelve {respuesta, intencion, confianza, enlaces} para una frase.
  * enlaces: [{etiqueta, url}] (vuelos, taxi y transporte); vacio en el resto.
  */
+export const SIN_PENDIENTE = "No tengo ninguna pregunta pendiente. ¿En qué te ayudo?";
+export const NO_ENTENDI = "No estoy seguro de haberte entendido. Prueba con algo como 'qué clima hace en Quito'.";
+
+const cargar = async (x) => (typeof x === "function" ? x() : x);
+
+/**
+ * Si 'nombre' parece un lugar mal escrito: {respuesta, pendiente} con la
+ * pregunta "¿quisiste decir ...?"; si no se parece a ninguno, null.
+ */
+async function sugerenciaLugar(texto, nombre, ciudades) {
+  let lista;
+  try {
+    lista = await cargar(ciudades);
+  } catch {
+    return null; // sin la lista de ciudades no se sugiere nada
+  }
+  const sugerido = corregir.sugerirLugar(nombre, lista);
+  if (!sugerido) return null;
+  const plantilla = corregir.reemplazar(texto, nombre, corregir.HUECO);
+  return {
+    respuesta: `Perdona, no encontré '${nombre}'. ¿Quisiste decir ${corregir.mostrarLugar(sugerido)}?`,
+    pendiente: { corregido: corregir.reemplazar(texto, nombre, sugerido[0]),
+      plantilla: plantilla.includes(corregir.HUECO) ? plantilla : null },
+  };
+}
+
+/**
+ * Responde una frase. Devuelve {respuesta, intencion, confianza, enlaces} y,
+ * cuando pregunta "¿quisiste decir ...?", tambien pendiente:
+ * {corregido: frase corregida, plantilla: frase con corregir.HUECO o null}.
+ */
 export async function responder(texto, clasificador,
   { obtenerJson = clima.obtenerJsonHttp, hoy = new Date(),
     obtenerUbicacion = clima.ubicacionDelNavegador, unidad = "celsius",
     aeropuertos = viajes.cargarAeropuertos, equipos = deportes.cargarEquipos,
-    datosBolsa = bolsa.cargar, pais = compras.paisDelNavegador() } = {}) {
+    datosBolsa = bolsa.cargar, pais = compras.paisDelNavegador(),
+    ciudades = corregir.cargarLugares, palabras = corregir.cargarPalabras } = {}) {
+  if (corregir.esSi(texto) || corregir.esNo(texto)) {
+    // Un "si" o "no" suelto responde a una pregunta; si no hay ninguna pendiente se dice
+    return { respuesta: SIN_PENDIENTE, intencion: "confirmacion", confianza: 1, enlaces: [] };
+  }
   const { intencion, confianza } = await clasificador.predecir(texto);
-  const salida = (respuesta, enlaces = []) => ({ respuesta, intencion, confianza, enlaces });
+  const salida = (respuesta, enlaces = [], pendiente = null) =>
+    (pendiente ? { respuesta, intencion, confianza, enlaces, pendiente } : { respuesta, intencion, confianza, enlaces });
 
   if (confianza < UMBRAL_CONFIANZA) {
-    return salida("No estoy seguro de haberte entendido. Prueba con algo como 'qué clima hace en Quito'.");
+    // Quizas es un error de tipeo: se corrigen las palabras desconocidas y,
+    // si asi se entiende, se pregunta antes de responder
+    let corregida = null;
+    try {
+      corregida = corregir.corregirFrase(texto, corregir.palabrasConocidas(clasificador.vocabulario),
+        await cargar(palabras));
+    } catch { /* sin diccionario no se corrige */ }
+    if (corregida && (await clasificador.predecir(corregida)).confianza >= UMBRAL_CONFIANZA) {
+      return salida(`Perdona, no te entendí bien. ¿Quisiste decir '${corregida}'?`, [],
+        { corregido: corregida, plantilla: null });
+    }
+    return salida(NO_ENTENDI);
   }
   if (intencion in RESPUESTAS_FIJAS) return salida(RESPUESTAS_FIJAS[intencion]);
   // Calculos locales: no hace falta lugar ni red
@@ -227,6 +276,17 @@ export async function responder(texto, clasificador,
       const r = intencion === "deportes"
         ? await deportes.responder(texto, { obtenerJson, equipos })
         : await bolsa.responder(texto, { obtenerJson, datos: datosBolsa });
+      if (intencion === "deportes" && r.respuesta === deportes.AYUDA) {
+        // No encontro equipo ni liga: quizas esta mal escrito ("emelek")
+        const sugerido = deportes.sugerirEquipo(texto, await cargar(equipos),
+          corregir.palabrasConocidas(clasificador.vocabulario));
+        if (sugerido) {
+          const [escrito, nombre] = sugerido;
+          const plantilla = corregir.normalizar(texto).replace(escrito, corregir.HUECO);
+          return salida(`Perdona, no reconocí '${escrito}'. ¿Quisiste decir ${nombre}?`, [],
+            { corregido: plantilla.replace(corregir.HUECO, nombre), plantilla });
+        }
+      }
       return salida(r.respuesta, r.enlaces);
     } catch (error) {
       const tema = intencion === "deportes" ? "los deportes" : "la bolsa";
@@ -244,6 +304,8 @@ export async function responder(texto, clasificador,
           "por ejemplo 'vuelo de Quito a Madrid'.");
       }
       if (error instanceof clima.LugarNoEncontrado) {
+        const sugerencia = await sugerenciaLugar(texto, error.message, ciudades);
+        if (sugerencia) return salida(sugerencia.respuesta, [], sugerencia.pendiente);
         return salida(`No encontré '${error.message}'. Revisa cómo está escrito.`);
       }
       return salida(`No pude consultar el lugar en este momento (${error.message}).`);
@@ -274,8 +336,36 @@ export async function responder(texto, clasificador,
         "por ejemplo 'qué clima hace en Quito'.");
     }
     if (error instanceof clima.LugarNoEncontrado) {
+      const sugerencia = await sugerenciaLugar(texto, nombre, ciudades);
+      if (sugerencia) return salida(sugerencia.respuesta, [], sugerencia.pendiente);
       return salida(`No encontré '${nombre}'. Revisa cómo está escrito.`);
     }
     return salida(`No pude consultar el clima en este momento (${error.message}).`);
+  }
+}
+
+/**
+ * Recuerda la ultima sugerencia "¿quisiste decir ...?" para entender la
+ * respuesta: "si" responde la frase corregida, "no" pide el nombre correcto
+ * y "no, es Quevedo" lo usa directamente (como Conversacion en Python).
+ */
+export class Conversacion {
+  constructor(clasificador, opciones = {}) {
+    this.clasificador = clasificador;
+    this.opciones = opciones;
+    this.pendiente = null;
+  }
+
+  /** Igual que responder, teniendo en cuenta la sugerencia pendiente. */
+  async decir(texto, opciones = {}) {
+    if (this.pendiente) {
+      const [accion, valor, nuevo] = corregir.atender(texto, this.pendiente);
+      this.pendiente = nuevo;
+      if (accion === "decir") return { respuesta: valor, intencion: "confirmacion", confianza: 1, enlaces: [] };
+      if (accion === "preguntar") texto = valor;
+    }
+    const r = await responder(texto, this.clasificador, { ...this.opciones, ...opciones });
+    this.pendiente = r.pendiente || null;
+    return r;
   }
 }

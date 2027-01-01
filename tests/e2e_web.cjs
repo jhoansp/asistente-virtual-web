@@ -286,6 +286,26 @@ function comprobar(condicion, mensaje) {
     r = await preguntar("clima en Xyzlandia");
     comprobar(r.includes("No encontré"), "lugar inexistente: " + r.split("\n")[0]);
 
+    // Lugar mal escrito: pregunta "¿quisiste decir ...?" con botones Si/No
+    r = await preguntar("clima en Qutio");
+    comprobar(r.includes("¿Quisiste decir Quito (Ecuador)?") &&
+      await pagina.locator(".mensaje.bot").last().locator(".confirmar button").count() === 2,
+      "lugar mal escrito sugiere: " + r.split("\n")[0]);
+    const antesSi = await pagina.locator(".mensaje.bot:not(.pensando)").count();
+    await pagina.locator(".confirmar button", { hasText: "Sí" }).click();
+    await pagina.waitForFunction((n) => document.querySelectorAll(".mensaje.bot:not(.pensando)").length > n, antesSi);
+    r = await pagina.locator(".mensaje.bot:not(.pensando)").last().innerText();
+    comprobar(r.includes("En Quito, Ecuador") && await pagina.locator(".confirmar").count() === 0,
+      "el botón Sí responde con el lugar corregido: " + r.split("\n")[0]);
+    // "no, es ..." corrige con el nombre que da la persona
+    r = await preguntar("clima en Madird");
+    comprobar(r.includes("¿Quisiste decir Madrid (España)?"), "otra sugerencia: " + r.split("\n")[0]);
+    r = await preguntar("no, es Tokio");
+    comprobar(r.includes("En Tokio, Japón") && await pagina.locator(".confirmar").count() === 0,
+      "'no, es Tokio' usa el nombre dado y quita los botones: " + r.split("\n")[0]);
+    r = await preguntar("si");
+    comprobar(r.includes("No tengo ninguna pregunta pendiente"), "un 'si' suelto: " + r.split("\n")[0]);
+
     r = await preguntar("hola");
     comprobar(r.startsWith("Hola"), "saludo");
 

@@ -12,6 +12,7 @@ a mano para medir el modelo con frases que nunca vio en forma de plantilla.
 import csv
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -376,7 +377,9 @@ EJEMPLOS_POR_PLANTILLA = 6
 def _equipos():
     """Nombres de equipos reales (web/datos/equipos.json), en minusculas."""
     ruta = Path(__file__).resolve().parent.parent / "web" / "datos" / "equipos.json"
-    equipos = json.loads(ruta.read_text(encoding="utf-8"))
+    # Solo clubes: las selecciones se agregaron despues y el modelo ya las clasifica
+    # bien ("cuando juega ecuador"); asi el dataset no cambia sin necesidad
+    equipos = [e for e in json.loads(ruta.read_text(encoding="utf-8")) if e[0] != "selecciones"]
     return sorted({n.lower() for e in equipos for n in (e[2], e[3]) if len(n) > 3})
 
 
@@ -487,7 +490,26 @@ def generar():
     return filas
 
 
+def palabras_limpias():
+    """
+    Palabras bien escritas de las plantillas (sin comodines ni tipeos), para
+    sugerir "¿quisiste decir ...?" con palabras reales y no con las copias con
+    errores que se agregan al entrenamiento. No usa el azar: no cambia el dataset.
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    from corregir import normalizar
+    textos = [t for i in PLANTILLAS for t in PLANTILLAS[i] + PLANTILLAS_EXTRA.get(i, [])] + MULETILLAS + CORTESIAS
+    palabras = set()
+    for t in textos:
+        sin_comodines = re.sub(r"\{[a-z_]+\}", " ", t)
+        palabras.update(p for p in normalizar(sin_comodines).split() if len(p) >= 4 and p.isalpha())
+    return sorted(palabras)
+
+
 if __name__ == "__main__":
+    # Diccionario para corregir palabras mal escritas (web/datos/palabras.json)
+    ruta_palabras = Path(__file__).resolve().parent.parent / "web" / "datos" / "palabras.json"
+    ruta_palabras.write_text(json.dumps(palabras_limpias(), ensure_ascii=False), encoding="utf-8")
     salida = Path(__file__).parent / "intenciones.csv"
     filas = generar()
     with salida.open("w", newline="", encoding="utf-8") as f:

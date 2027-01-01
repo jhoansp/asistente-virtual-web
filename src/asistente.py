@@ -17,6 +17,7 @@ import bolsa
 import clima
 import compras
 import contabilidad
+import corregir
 import deportes
 import viajes
 from extraer import extraer_dia, extraer_lugar, pide_ubicacion
@@ -185,6 +186,38 @@ def responder_ropa(lugar, texto, obtener_json, unidad="celsius"):
 CONSEJOS = {"paraguas": responder_paraguas, "ropa": responder_ropa}
 
 
+SIN_PENDIENTE = "No tengo ninguna pregunta pendiente. ¿En qué te ayudo?"
+NO_ENTENDI = "No estoy seguro de haberte entendido. Prueba con algo como 'qué clima hace en Quito'."
+
+
+def sugerencia_lugar(texto, nombre):
+    """
+    Si 'nombre' parece un lugar mal escrito: (respuesta, pendiente) con la
+    pregunta "¿quisiste decir ...?"; si no se parece a ninguno, None.
+    pendiente guarda la frase corregida y la plantilla para otro nombre.
+    """
+    sugerido = corregir.sugerir_lugar(nombre)
+    if not sugerido:
+        return None
+    plantilla = corregir.reemplazar(texto, nombre, corregir.HUECO)
+    pendiente = {"corregido": corregir.reemplazar(texto, nombre, sugerido[0]),
+                 "plantilla": plantilla if corregir.HUECO in plantilla else None}
+    return (f"Perdona, no encontré '{nombre}'. ¿Quisiste decir {corregir.mostrar_lugar(sugerido)}?", pendiente)
+
+
+def responder_completo(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=None,
+                       obtener_ubicacion=None, unidad="celsius"):
+    """
+    Como responder, pero devuelve (respuesta, intencion, confianza, pendiente).
+    pendiente no es None cuando la respuesta pregunta "¿quisiste decir ...?":
+    {"corregido": frase corregida, "plantilla": frase con corregir.HUECO o None}.
+    """
+    extra = {}
+    respuesta, intencion, confianza = _responder(texto, clasificador, obtener_json, hoy, obtener_ubicacion,
+                                                 unidad, extra)
+    return respuesta, intencion, confianza, extra.get("pendiente")
+
+
 def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=None,
               obtener_ubicacion=None, unidad="celsius"):
     """
@@ -192,12 +225,25 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
     obtener_ubicacion: funcion sin argumentos que devuelve un lugar (como el de
     clima.geocodificar) para "clima aqui". En la consola no hay, asi que es None.
     """
+    return _responder(texto, clasificador, obtener_json, hoy, obtener_ubicacion, unidad, {})
+
+
+def _responder(texto, clasificador, obtener_json, hoy, obtener_ubicacion, unidad, extra):
+    """extra: dict donde se deja el "pendiente" si se pregunta "¿quisiste decir ...?"."""
     hoy = hoy or date.today()
+    if corregir.es_si(texto) or corregir.es_no(texto):
+        # Un "si" o "no" suelto responde a una pregunta; si no hay ninguna pendiente se dice
+        return SIN_PENDIENTE, "confirmacion", 1.0
     intencion, confianza = clasificador.predecir(texto)
 
     if confianza < UMBRAL_CONFIANZA:
-        return ("No estoy seguro de haberte entendido. Prueba con algo como "
-                "'qué clima hace en Quito'.", intencion, confianza)
+        # Quizas es un error de tipeo: se corrigen las palabras desconocidas y,
+        # si asi se entiende, se pregunta antes de responder
+        corregida = corregir.corregir_frase(texto, corregir.palabras_conocidas(clasificador.vocabulario))
+        if corregida and clasificador.predecir(corregida)[1] >= UMBRAL_CONFIANZA:
+            extra["pendiente"] = {"corregido": corregida, "plantilla": None}
+            return f"Perdona, no te entendí bien. ¿Quisiste decir '{corregida}'?", intencion, confianza
+        return NO_ENTENDI, intencion, confianza
     if intencion in RESPUESTAS_FIJAS:
         return RESPUESTAS_FIJAS[intencion], intencion, confianza
     if intencion == "contabilidad":
@@ -208,10 +254,22 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
     if intencion == "compras":
         # Sin red: busquedas listas y, si hay precios, el calculo del ahorro
         return con_enlaces(*compras.responder(texto)), intencion, confianza
-    if intencion in ("deportes", "bolsa"):
+    if intencion == "deportes":
+        respuesta = responder_en_linea(intencion, texto, obtener_json)
+        if respuesta == deportes.AYUDA:
+            # No encontro equipo ni liga: quizas esta mal escrito ("emelek")
+            sugerido = deportes.sugerir_equipo(texto, deportes.cargar_equipos(),
+                                               corregir.palabras_conocidas(clasificador.vocabulario))
+            if sugerido:
+                escrito, nombre = sugerido
+                plantilla = corregir.normalizar(texto).replace(escrito, corregir.HUECO, 1)
+                extra["pendiente"] = {"corregido": plantilla.replace(corregir.HUECO, nombre), "plantilla": plantilla}
+                respuesta = f"Perdona, no reconocí '{escrito}'. ¿Quisiste decir {nombre}?"
+        return respuesta, intencion, confianza
+    if intencion == "bolsa":
         return responder_en_linea(intencion, texto, obtener_json), intencion, confianza
     if intencion in viajes.RESPONDEDORES:
-        return responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion), intencion, confianza
+        return responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion, extra), intencion, confianza
 
     # clima_actual, pronostico, paraguas o ropa: hace falta un lugar.
     # "aqui"/"mi ubicacion" se revisa antes: "en mi ubicacion" no es una ciudad
@@ -235,19 +293,27 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
         else:
             respuesta = responder_pronostico(lugar, texto, obtener_json, unidad)
     except clima.LugarNoEncontrado:
-        respuesta = f"No encontré '{nombre}'. Revisa cómo está escrito."
+        sugerencia = sugerencia_lugar(texto, nombre)
+        if sugerencia:
+            respuesta, extra["pendiente"] = sugerencia
+        else:
+            respuesta = f"No encontré '{nombre}'. Revisa cómo está escrito."
     except (urllib.error.URLError, TimeoutError, KeyError) as error:
         respuesta = f"No pude consultar el clima en este momento ({error})."
     return respuesta, intencion, confianza
 
 
-def responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion):
+def responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion, extra=None):
     """Vuelo, taxi o transporte: el texto seguido de los enlaces, uno por linea."""
     try:
         respuesta, enlaces = viajes.RESPONDEDORES[intencion](texto, obtener_json, hoy, obtener_ubicacion)
     except viajes.FaltaDato as error:
         return str(error)
     except clima.LugarNoEncontrado as error:
+        sugerencia = sugerencia_lugar(texto, str(error))
+        if sugerencia and extra is not None:
+            extra["pendiente"] = sugerencia[1]
+            return sugerencia[0]
         return f"No encontré '{error}'. Revisa cómo está escrito."
     except (urllib.error.URLError, TimeoutError, KeyError) as error:
         return f"No pude consultar el lugar en este momento ({error})."
@@ -278,6 +344,32 @@ def responder_anime(texto, obtener_json, hoy):
     return "\n".join([respuesta] + [f"  {etiqueta}: {url}" for etiqueta, url in enlaces])
 
 
+class Conversacion:
+    """
+    Recuerda la ultima sugerencia "¿quisiste decir ...?" para entender la
+    respuesta: "si" responde la frase corregida, "no" pide el nombre correcto
+    y "no, es Quevedo" lo usa directamente.
+    """
+
+    def __init__(self, clasificador, **opciones):
+        self.clasificador = clasificador
+        self.opciones = opciones  # obtener_json, hoy, obtener_ubicacion, unidad
+        self.pendiente = None
+
+    def decir(self, texto):
+        """Devuelve (respuesta, intencion, confianza) teniendo en cuenta la sugerencia pendiente."""
+        if self.pendiente:
+            accion, valor, nuevo = corregir.atender(texto, self.pendiente)
+            self.pendiente = nuevo
+            if accion == "decir":
+                return valor, "confirmacion", 1.0
+            if accion == "preguntar":
+                texto = valor
+        respuesta, intencion, confianza, self.pendiente = responder_completo(
+            texto, self.clasificador, **self.opciones)
+        return respuesta, intencion, confianza
+
+
 def main():
     clasificador = ClasificadorIntenciones()
     argumentos = sys.argv[1:]
@@ -289,6 +381,7 @@ def main():
             print(f"> {frase}\n[{intencion} {confianza:.0%}] {respuesta}\n")
         return
     print(RESPUESTAS_FIJAS["saludo"] + " (escribe 'salir' para terminar)")
+    conversacion = Conversacion(clasificador, unidad=unidad)
     while True:
         try:
             frase = input("> ").strip()
@@ -297,7 +390,7 @@ def main():
         if frase.lower() in {"salir", "exit", "quit"}:
             break
         if frase:
-            print(responder(frase, clasificador, unidad=unidad)[0])
+            print(conversacion.decir(frase)[0])
 
 
 if __name__ == "__main__":

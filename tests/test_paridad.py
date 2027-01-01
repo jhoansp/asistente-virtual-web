@@ -135,6 +135,9 @@ FRASES_DEPORTES = [
     "como van los Lakers", "tabla de la NBA", "partidos de la champions", "la champions como va", "ultimo partido del Bayern",
     "tabla de la liga ecuatoriana", "en que puesto va Emelec", "resultados de la nfl", "hola", "",
     "¿Cómo quedó el BARÇA?", "en que posicion esta el Deportivo Cuenca",
+    # Selecciones nacionales y Mundial
+    "cuando juega ecuador", "como le fue a la tri", "resultados de la seleccion ecuatoriana",
+    "tabla del mundial", "partidos del mundial", "quien gano el mundial de 2010", "tabla de posiciones de ecuador",
 ]
 
 
