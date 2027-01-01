@@ -22,6 +22,9 @@ export const URLS_OVERPASS = [
   "https://overpass.private.coffee/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
 ];
+// Los servidores de Overpass fallan a ratos (504 por carga): si los tres
+// fallan se da una segunda vuelta, que suele funcionar
+const VUELTAS_OVERPASS = 2;
 const PARADAS_MAXIMAS = 5;
 const ENLACES_PARADAS = 3; // cuantas paradas llevan boton a Google Maps
 
@@ -231,7 +234,8 @@ export function consultaOverpass(latitud, longitud, radio, filtros) {
  */
 export async function paradasCercanas(latitud, longitud, radio, filtros, obtenerJson) {
   const data = consultaOverpass(latitud, longitud, radio, filtros);
-  const datos = await clima.conAlternativas(URLS_OVERPASS.map((url) => () => obtenerJson(url, { data })));
+  const urls = Array.from({ length: VUELTAS_OVERPASS }, () => URLS_OVERPASS).flat();
+  const datos = await clima.conAlternativas(urls.map((url) => () => obtenerJson(url, { data })));
   const paradas = [];
   for (const e of datos.elements || []) {
     // Nodos traen lat/lon; vias y relaciones traen el centro

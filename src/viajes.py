@@ -43,6 +43,9 @@ URLS_OVERPASS = [
     "https://overpass.private.coffee/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
 ]
+# Los servidores de Overpass fallan a ratos (504 por carga): si los tres
+# fallan se da una segunda vuelta, que suele funcionar
+VUELTAS_OVERPASS = 2
 PARADAS_MAXIMAS = 5
 ENLACES_PARADAS = 3  # cuantas paradas llevan boton a Google Maps
 
@@ -252,7 +255,8 @@ def paradas_cercanas(latitud, longitud, radio, filtros, obtener_json):
     """
     consulta = consulta_overpass(latitud, longitud, radio, filtros)
     datos = clima.con_alternativas(
-        [lambda url=url: obtener_json(url, {"data": consulta}) for url in URLS_OVERPASS])
+        [lambda url=url: obtener_json(url, {"data": consulta})
+         for url in URLS_OVERPASS * VUELTAS_OVERPASS])
     paradas = []
     for e in datos.get("elements", []):
         # Nodos traen lat/lon; vias y relaciones traen el centro

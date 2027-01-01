@@ -149,6 +149,19 @@ class TestRespuestas(unittest.TestCase):
         self.assertIn("- Sol", respuesta)
         self.assertEqual([u for u in pedidos if "interpreter" in u], viajes.URLS_OVERPASS[:2])
 
+    def test_segunda_vuelta_si_fallan_todos(self):
+        intentos = []
+
+        def falla_la_primera_vuelta(url, parametros):
+            if url in viajes.URLS_OVERPASS:
+                intentos.append(url)
+                if len(intentos) <= len(viajes.URLS_OVERPASS):
+                    raise urllib.error.HTTPError(url, 504, "Gateway Timeout", None, None)
+            return geocodificador_falso(url, parametros)
+        respuesta, _ = self.transporte("paradas de bus en Madrid", falla_la_primera_vuelta)
+        self.assertIn("- Sol", respuesta)
+        self.assertEqual(len(intentos), len(viajes.URLS_OVERPASS) + 1)
+
     def test_todos_caidos_queda_google_maps(self):
         def overpass_caido(url, parametros):
             if url in viajes.URLS_OVERPASS:
