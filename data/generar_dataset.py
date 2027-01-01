@@ -48,6 +48,8 @@ PLANTILLAS = {
         "hace sol en {lugar}",
         "me puedes decir el clima de {lugar}",
         "podrias decirme la temperatura en {lugar}",
+        # "tiene" tambien se usa para el clima, no solo para episodios de anime
+        "cuantos grados tiene {lugar} hoy",
     ],
     "pronostico": [
         "va a llover manana en {lugar}",
@@ -82,6 +84,8 @@ PLANTILLAS = {
         "sera necesario el paraguas en {lugar} manana",
         "llevo paraguas o no en {lugar}",
         "necesito paraguas", "llevo paraguas hoy", "me hace falta el paraguas",
+        # "impermeable" tambien es para la lluvia
+        "llevo impermeable manana en {lugar}", "necesito impermeable hoy", "me pongo el impermeable",
     ],
     "ropa": [
         "que ropa me pongo en {lugar}",
@@ -152,6 +156,16 @@ PLANTILLAS = {
         "calcula la utilidad de costo 40 y venta 55", "ayudame con contabilidad",
         "calculadora de intereses", "como calculo el iva",
     ],
+    # Anime: Kitsu y Jikan (MyAnimeList), sin API key
+    "anime": [
+        "de que trata naruto", "informacion del anime one piece", "cuantos episodios tiene bleach",
+        "de que va attack on titan", "puntuacion de kimetsu no yaiba", "es bueno el anime death note",
+        "sinopsis de jujutsu kaisen", "cuando salio dragon ball z", "dime sobre el anime frieren",
+        "top anime", "mejores animes de la historia", "recomiendame un anime",
+        "animes de esta temporada", "que animes se estrenan ahora", "estrenos de anime",
+        "ranking de anime", "animes populares", "busca el anime spy x family",
+        "cuantas temporadas tiene haikyuu", "que anime me recomiendas", "datos del anime chainsaw man",
+    ],
     "saludo": [
         "hola", "buenas", "buenos dias", "buenas tardes", "buenas noches",
         "hola que tal", "hey", "que mas", "saludos", "holi",
@@ -161,6 +175,7 @@ PLANTILLAS = {
         "adios", "chao", "hasta luego", "nos vemos", "gracias adios",
         "eso es todo", "hasta pronto", "bye", "me voy", "muchas gracias chao",
         "listo gracias", "hasta manana",
+        "hasta la vista", "nos vemos luego", "bueno adios", "hasta otra", "cuidate chao",
     ],
     "ayuda": [
         "ayuda", "que puedes hacer", "como funcionas", "que sabes hacer",

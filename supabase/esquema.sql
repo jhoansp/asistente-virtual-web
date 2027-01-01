@@ -16,7 +16,7 @@ create table if not exists public.frases (
   -- Lo llena quien revisa; debe ser una de las intenciones del modelo
   intencion_correcta  text        check (intencion_correcta in
                         ('saludo', 'despedida', 'clima_actual', 'pronostico', 'paraguas', 'ropa',
-                         'vuelo', 'taxi', 'transporte', 'contabilidad', 'ayuda', 'otro')),
+                         'vuelo', 'taxi', 'transporte', 'contabilidad', 'anime', 'ayuda', 'otro')),
   revisada            boolean     not null default false,
   creada              timestamptz not null default now()
 );

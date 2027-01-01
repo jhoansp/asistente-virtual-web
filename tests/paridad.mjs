@@ -3,6 +3,7 @@
 
 import { normalizar, rasgos } from "../web/features.js";
 import { extraerDia, extraerLugar, extraerRuta, pideUbicacion } from "../web/extraer.js";
+import { extraerTitulo } from "../web/anime.js";
 
 let entrada = "";
 for await (const trozo of process.stdin) entrada += trozo;
@@ -19,5 +20,6 @@ const salida = frases.map((f) => ({
   dia: extraerDia(f, fechaHoy),
   ubicacion: pideUbicacion(f),
   ruta: extraerRuta(f),
+  titulo: extraerTitulo(f),
 }));
 process.stdout.write(JSON.stringify(salida));

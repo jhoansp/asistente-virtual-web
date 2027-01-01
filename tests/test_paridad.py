@@ -16,6 +16,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "src"))
 
+from anime import extraer_titulo  # noqa: E402
 from extraer import extraer_dia, extraer_lugar, extraer_ruta, pide_ubicacion  # noqa: E402
 from features import normalizar, rasgos  # noqa: E402
 
@@ -30,6 +31,7 @@ EXTRA = [
     "temperatura donde estoy", "aquiles en Quito", "acapulco",
     "uber desde aqui a la Ciudad de Mexico", "vuelos para Madrid desde Bogotá",
     "taxi de quito hasta cumbaya", "paradas de bus cerca", "a la", "desde desde hasta",
+    "de qué trata El viaje de Chihiro", "cuantos episodios tiene Attack on Titan?", "anime", "de de",
 ]
 
 
@@ -60,6 +62,7 @@ class TestParidad(unittest.TestCase):
                 self.assertEqual(r["ubicacion"], pide_ubicacion(frase))
                 origen, destino = extraer_ruta(frase)
                 self.assertEqual(r["ruta"], {"origen": origen, "destino": destino})
+                self.assertEqual(r["titulo"], extraer_titulo(frase))
 
     def test_todas_las_frases(self):
         frases = (leer_textos(RAIZ / "data" / "intenciones.csv")

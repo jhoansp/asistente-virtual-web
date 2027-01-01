@@ -12,6 +12,7 @@ import sys
 import urllib.error
 from datetime import date, timedelta
 
+import anime
 import clima
 import contabilidad
 import viajes
@@ -33,8 +34,9 @@ RESPUESTAS_FIJAS = {
              "('¿qué me pongo hoy en Madrid?'). También busco vuelos ('vuelo de Quito a Madrid'), "
              "te abro Uber con la ruta ('taxi al aeropuerto') o la ruta en bus o metro "
              "('cómo llego en metro a Sol'). Y hago cálculos: IVA, descuentos, intereses, "
-             "cuotas de préstamo, depreciación y margen ('préstamo de 10000 al 12% a 24 meses').",
-    "otro": "Por ahora sé de clima, vuelos, taxis, transporte público y cálculos de contabilidad. Prueba con "
+             "cuotas de préstamo, depreciación y margen ('préstamo de 10000 al 12% a 24 meses'). "
+             "También sé de anime ('de qué trata Frieren', 'top anime').",
+    "otro": "Por ahora sé de clima, vuelos, taxis, transporte público, contabilidad y anime. Prueba con "
             "'qué clima hace en Bogotá' o 'vuelo de Lima a Madrid'.",
 }
 
@@ -196,6 +198,8 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
     if intencion == "contabilidad":
         # Calculos locales: no hace falta lugar ni red
         return contabilidad.responder(texto), intencion, confianza
+    if intencion == "anime":
+        return responder_anime(texto, obtener_json, hoy), intencion, confianza
     if intencion in viajes.RESPONDEDORES:
         return responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion), intencion, confianza
 
@@ -237,6 +241,15 @@ def responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion):
         return f"No encontré '{error}'. Revisa cómo está escrito."
     except (urllib.error.URLError, TimeoutError, KeyError) as error:
         return f"No pude consultar el lugar en este momento ({error})."
+    return "\n".join([respuesta] + [f"  {etiqueta}: {url}" for etiqueta, url in enlaces])
+
+
+def responder_anime(texto, obtener_json, hoy):
+    """Anime: el texto seguido de los enlaces, uno por linea."""
+    try:
+        respuesta, enlaces = anime.responder(texto, obtener_json, hoy)
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as error:
+        return f"No pude consultar el anime en este momento ({error})."
     return "\n".join([respuesta] + [f"  {etiqueta}: {url}" for etiqueta, url in enlaces])
 
 

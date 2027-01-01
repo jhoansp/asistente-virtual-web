@@ -20,7 +20,7 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
 ## Intenciones
 
 `saludo`, `despedida`, `clima_actual`, `pronostico`, `paraguas`, `ropa`, `vuelo`, `taxi`,
-`transporte`, `contabilidad`, `ayuda`, `otro`
+`transporte`, `contabilidad`, `anime`, `ayuda`, `otro`
 
 - `paraguas` ("¿llevo paraguas mañana en Quito?"): según la probabilidad de lluvia del día
   pedido: 50% o más, sí; de 20% a 49%, por si acaso; menos de 20%, no hace falta.
@@ -50,6 +50,10 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
   - Depreciación lineal con valor residual y margen de ganancia ("compro a 80 y vendo a 100").
   - Lee "1.500", "1,500.50", "1.500,50", "2,5%", "10 mil" y "2 millones"; escribe 1.234,56.
 
+- `anime` ("de qué trata Frieren", "top anime", "animes de esta temporada"): ficha con año,
+  episodios, estado, puntuación y sinopsis (en inglés), el ranking o los estrenos de la
+  temporada actual. Fuentes sin key: Kitsu, Jikan (MyAnimeList) y Kitsu por su dominio antiguo.
+
 ## Redundancia
 
 Si un servicio no responde, se usa otro:
@@ -57,6 +61,7 @@ Si un servicio no responde, se usa otro:
 | Qué | Primero | Alternativa |
 |---|---|---|
 | Buscar un lugar | Open-Meteo | Nominatim (OpenStreetMap), que además encuentra barrios y direcciones |
+| Anime | Kitsu (kitsu.app) | Jikan (MyAnimeList), luego kitsu.io |
 | Paradas cercanas | overpass-api.de | overpass.private.coffee, luego overpass.kumi.systems |
 | Paradas, si Overpass no responde o no hay ubicación | | enlace de búsqueda en Google Maps |
 
@@ -194,6 +199,7 @@ src/predecir.py           clasificación usando solo el .onnx
 src/extraer.py            extracción de lugar y día con reglas (se replicará en JS)
 src/clima.py              cliente de Open-Meteo (geocodificación, actual, pronóstico)
 src/contabilidad.py       IVA, porcentajes, intereses, préstamos, depreciación y margen
+src/anime.py              anime con Kitsu y Jikan
 src/viajes.py             vuelos, taxi y transporte (aeropuerto cercano y enlaces)
 src/asistente.py          asistente por consola que une todo
 src/construir_sitio.py    arma _site/ para GitHub Pages

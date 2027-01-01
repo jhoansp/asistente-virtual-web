@@ -93,6 +93,13 @@ function comprobar(condicion, mensaje) {
   const pedidosOverpass = [];
   await pagina.route(/nominatim\.openstreetmap\.org/, (ruta) =>
     ruta.fulfill({ json: [], headers: { "Access-Control-Allow-Origin": "*" } }));
+  // Anime falso: Kitsu "caido" para probar que responde Jikan (MyAnimeList)
+  await pagina.route(/kitsu\.(app|io)|api\.jikan\.moe/, (ruta) => {
+    if (!ruta.request().url().includes("jikan")) return ruta.abort();
+    ruta.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { data: [{
+      title: "Sousou no Frieren", title_english: "Frieren: Beyond Journey's End", year: 2023, episodes: 28,
+      score: 9.29, status: "Finished Airing", synopsis: "An elf mage.", url: "https://myanimelist.net/anime/52991" }] } });
+  });
   await pagina.route(/overpass/, (ruta) => {
     const u = ruta.request().url();
     pedidosOverpass.push(u);
@@ -200,6 +207,12 @@ function comprobar(condicion, mensaje) {
     r = await preguntar("Préstamo de 10000 al 12% a 24 meses");
     comprobar(r.includes("cuota mensual 470,73") && r.includes("contabilidad") && pedidosClima.length === pedidosAntes,
       "contabilidad: " + r.split("\n")[0]);
+
+    r = await preguntar("¿De qué trata Frieren?");
+    e = await enlaces();
+    comprobar(r.includes("Sousou no Frieren (Frieren: Beyond Journey's End): 2023, 28 episodios, terminado.") &&
+      r.includes("9,3/10 en MyAnimeList") && r.includes("anime") && e[0].url === "https://myanimelist.net/anime/52991",
+      "anime con Jikan de respaldo: " + r.split("\n")[0]);
 
     r = await preguntar("clima en Xyzlandia");
     comprobar(r.includes("No encontré"), "lugar inexistente: " + r.split("\n")[0]);
