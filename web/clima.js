@@ -131,7 +131,7 @@ async function geocodificarOpenMeteo(nombre, obtenerJson) {
     const r = (datos.results || [])[0];
     if (r) {
       return {
-        nombre: r.name, pais: r.country || "", latitud: r.latitude,
+        nombre: r.name, pais: PAISES_OFICIALES[r.country] ?? (r.country || ""), latitud: r.latitude,
         longitud: r.longitude, zona_horaria: r.timezone || "auto",
       };
     }
@@ -157,6 +157,27 @@ async function geocodificarNominatim(nombre, obtenerJson) {
  * Busca un lugar: primero en Open-Meteo y, si falla la red o no lo encuentra,
  * en Nominatim. LugarNoEncontrado si ninguno lo tiene.
  */
+// Nombres de pais que Open-Meteo da de forma coloquial: se usa el oficial en espanol
+const PAISES_OFICIALES = { Holanda: "Países Bajos" };
+
+// Radio de busqueda de un sitio de la ciudad alrededor del usuario (grados, unos 30 km)
+const RADIO_CERCA = 0.3;
+
+/**
+ * Un sitio de la ciudad ('parque la Carolina') cerca de la referencia, con
+ * Nominatim limitado a los alrededores. null si no aparece cerca.
+ */
+export async function geocodificarCerca(nombre, referencia, obtenerJson = obtenerJsonHttp) {
+  const { latitud: lat, longitud: lon } = referencia;
+  const datos = await obtenerJson(URL_NOMINATIM, {
+    q: nombre, format: "jsonv2", limit: 1, "accept-language": "es", bounded: 1,
+    viewbox: `${lon - RADIO_CERCA},${lat + RADIO_CERCA},${lon + RADIO_CERCA},${lat - RADIO_CERCA}`,
+  });
+  if (!datos?.length) return null;
+  const r = datos[0];
+  return { nombre: r.name || r.display_name.split(",")[0], latitud: Number(r.lat), longitud: Number(r.lon) };
+}
+
 export async function geocodificar(nombre, obtenerJson = obtenerJsonHttp) {
   let errorRed = null;
   let sinResultado = false;

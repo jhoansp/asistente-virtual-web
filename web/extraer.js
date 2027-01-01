@@ -170,3 +170,61 @@ export function extraerDia(texto, hoy = new Date()) {
   if (t.includes(" manana ")) return 1;
   return 0;
 }
+
+// ---------------- Destinos dentro de la ciudad (como en src/extraer.py) ----------------
+// "quiero llegar al mercado de la Ofelia", "taxi al parque la Carolina": el destino
+// es todo lo que sigue a "a/al/hasta/hacia" hasta una palabra que ya no es parte del nombre.
+const MARCAS_IR = new Set(["a", "al", "hasta", "hacia"]);
+// Verbos tras "a" que no son destino ("ayudame a llegar al ...")
+const VERBOS_TRAS_A = new Set(["llegar", "ir", "irme", "ver", "buscar", "encontrar", "pedir", "comprar", "saber",
+  "conocer"]);
+// Palabras que terminan el destino
+const FIN_DESTINO = new Set(["desde", "dame", "dime", "damelo", "por", "porfa", "porfis", "porfavor", "favor", "con",
+  "y", "que", "como", "ahora", "hoy", "manana", "rapido", "urgente", "en", "gracias", "ya", "ahorita", "para", "pls",
+  "please", "o", "mas", "cuanto", "cuesta", "cobra", "sale"]);
+// Primeras palabras de un sitio de la ciudad (no una ciudad): se busca cerca del usuario
+const SITIOS_LOCALES = new Set(["parque", "mercado", "centro", "hospital", "clinica", "universidad", "colegio",
+  "escuela", "estadio", "museo", "iglesia", "basilica", "catedral", "terminal", "plaza", "hotel", "restaurante",
+  "mall", "calle", "avenida", "av", "barrio", "zoologico", "teatro", "banco", "farmacia", "supermercado",
+  "gasolinera", "cine", "biblioteca", "embajada", "consulado", "ministerio", "municipio", "edificio", "torre",
+  "conjunto", "urbanizacion", "mitad", "mirador", "cerro", "laguna", "volcan", "estacion", "parada", "coliseo",
+  "polideportivo", "cementerio", "feria", "casa", "oficina", "aeropuerto", "panecillo", "comisariato", "megamaxi",
+  "supermaxi"]);
+const ARTICULOS_INICIO = new Set(["el", "la", "los", "las", "un", "una"]);
+const ARTICULOS_FIN = new Set([...ARTICULOS_INICIO, "mi", "tu", "de", "del"]);
+
+/** 'quiero llegar al mercado de la ofelia dame ...' -> 'mercado de la ofelia' (o null). */
+export function extraerDestino(texto) {
+  const originales = texto.replace(/[¿?¡!.,;:"]/g, " ").split(/\s+/).filter(Boolean);
+  const normalizadas = originales.map(normalizar);
+  for (let i = 0; i < normalizadas.length; i++) {
+    if (!MARCAS_IR.has(normalizadas[i]) || i + 1 >= normalizadas.length || VERBOS_TRAS_A.has(normalizadas[i + 1])) continue;
+    const partes = [];
+    for (let j = i + 1; j < originales.length; j++) {
+      if (FIN_DESTINO.has(normalizadas[j]) || MARCAS_IR.has(normalizadas[j])) break;
+      partes.push([originales[j], normalizadas[j]]);
+    }
+    // Sin articulos ni "de" sueltos en las puntas ("a la mitad del mundo" -> "mitad del mundo")
+    while (partes.length && ARTICULOS_INICIO.has(partes[0][1])) partes.shift();
+    while (partes.length && ARTICULOS_FIN.has(partes[partes.length - 1][1])) partes.pop();
+    const nombre = partes.map(([o]) => o).join(" ");
+    if (nombre && !EXPRESIONES_UBICACION.includes(normalizar(nombre)) && !NO_LUGAR.has(partes[0][1])) return nombre;
+  }
+  return null;
+}
+
+/** true si el destino es un sitio de la ciudad ('parque la Carolina'), no una ciudad. */
+export function esSitioLocal(destino) {
+  const palabras = normalizar(destino || "").split(" ").filter(Boolean);
+  return palabras.length > 0 && (SITIOS_LOCALES.has(palabras[0]) || ["mi", "tu"].includes(palabras[0]));
+}
+
+/** {origen, destino} de un viaje con el destino completo; un origen dentro del destino se descarta. */
+export function rutaLocal(texto) {
+  let { origen, destino } = extraerRuta(texto);
+  const completo = extraerDestino(texto);
+  if (completo && (!destino || normalizar(completo).includes(normalizar(destino)))) destino = completo;
+  // El origen empieza dentro del nombre del destino: era un "de" del nombre
+  if (origen && destino && normalizar(destino).split(" ").includes(normalizar(origen).split(" ")[0])) origen = null;
+  return { origen, destino };
+}

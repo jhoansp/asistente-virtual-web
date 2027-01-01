@@ -6,7 +6,7 @@
 // respaldo; si ninguno responde queda el enlace de Google Maps.
 
 import * as clima from "./clima.js";
-import { extraerDia, extraerRuta, pideUbicacion } from "./extraer.js";
+import { esSitioLocal, extraerDia, extraerRuta, pideUbicacion, rutaLocal } from "./extraer.js";
 import { normalizar } from "./features.js";
 
 // Para vuelos: si no hay aeropuerto a menos de KM_PROPIO (el de la ciudad), uno
@@ -58,6 +58,20 @@ export function cargarAeropuertos(url = "datos/aeropuertos.json") {
   return aeropuertosCargados;
 }
 
+// OurAirports da los nombres en ingles: el tipo se pasa al espanol (como en Python)
+const TIPOS_AEROPUERTO = [["International Airport", "Aeropuerto Internacional"],
+  ["Regional Airport", "Aeropuerto Regional"], ["National Airport", "Aeropuerto Nacional"],
+  ["Domestic Airport", "Aeropuerto Nacional"], ["Municipal Airport", "Aeropuerto Municipal"],
+  ["Air Base", "Base Aérea"], ["Airport", "Aeropuerto"]];
+
+/** 'Mariscal Sucre International Airport' -> 'Aeropuerto Internacional Mariscal Sucre'. */
+export function nombreAeropuerto(nombre) {
+  for (const [ingles, espanol] of TIPOS_AEROPUERTO) {
+    if (nombre.endsWith(" " + ingles)) return `${espanol} ${nombre.slice(0, -ingles.length - 1)}`;
+  }
+  return nombre;
+}
+
 /** Distancia en linea recta (formula del haversine). */
 export function distanciaKm(lat1, lon1, lat2, lon2) {
   const rad = (x) => (x * Math.PI) / 180;
@@ -76,7 +90,8 @@ export function aeropuertoCercano(latitud, longitud, aeropuertos, preferirGrande
     const grande = conDistancia.find(([dg, ag]) => ag[6] && dg <= KM_PREFERIR_GRANDE);
     if (grande) [d, a] = grande;
   }
-  return { iata: a[0], nombre: a[1], ciudad: a[2], pais: a[3], latitud: a[4], longitud: a[5], distancia: d };
+  return { iata: a[0], nombre: nombreAeropuerto(a[1]), ciudad: a[2], pais: a[3], latitud: a[4], longitud: a[5],
+    distancia: d };
 }
 
 // ----------------------------------------------------------------- enlaces
@@ -185,8 +200,18 @@ async function responderVuelo(texto, { obtenerJson, hoy, obtenerUbicacion, aerop
   };
 }
 
+/** Un sitio de la ciudad cerca del origen o del usuario; null si no hay ubicacion o no aparece. */
+async function sitioCerca(nombre, origen, obtenerUbicacion, obtenerJson) {
+  try {
+    const referencia = origen || await ubicacion(obtenerUbicacion, "");
+    return await clima.geocodificarCerca(nombre, referencia, obtenerJson);
+  } catch {
+    return null;
+  }
+}
+
 async function responderTaxi(texto, { obtenerJson, obtenerUbicacion, aeropuertos }) {
-  const { origen: origenN, destino: destinoN } = extraerRuta(texto);
+  const { origen: origenN, destino: destinoN } = rutaLocal(texto);
   const origen = origenN && !pideUbicacion(texto) ? await clima.geocodificar(origenN, obtenerJson) : null;
   let destino = null;
   if (destinoN && normalizar(destinoN).split(" ").includes("aeropuerto")) {
@@ -195,6 +220,9 @@ async function responderTaxi(texto, { obtenerJson, obtenerUbicacion, aeropuertos
       await ubicacion(obtenerUbicacion, "¿Desde qué ciudad? Por ejemplo: 'taxi de Quito al aeropuerto'.");
     const a = aeropuertoCercano(referencia.latitud, referencia.longitud, await aeropuertos(), false);
     destino = { nombre: a.nombre, latitud: a.latitud, longitud: a.longitud };
+  } else if (destinoN && esSitioLocal(destinoN)) {
+    // "taxi al parque la Carolina": se busca cerca, no en todo el mundo
+    destino = await sitioCerca(destinoN, origen, obtenerUbicacion, obtenerJson);
   } else if (destinoN) {
     try {
       destino = await clima.geocodificar(destinoN, obtenerJson);
@@ -213,6 +241,9 @@ async function responderTaxi(texto, { obtenerJson, obtenerUbicacion, aeropuertos
       const km = distanciaKm(origen.latitud, origen.longitud, destino.latitud, destino.longitud);
       respuesta += ` Son unos ${clima.redondear(km)} km en línea recta.`;
     }
+  } else if (destinoN) {
+    respuesta = `No encontré '${destinoN}' en el mapa abierto: abre Uber y escribe el destino en la app. ` +
+      "Google Maps suele encontrarlo aunque tenga un error de escritura.";
   } else {
     respuesta = "Abre Uber (usa tu ubicación como origen) y escribe el destino en la app.";
   }
@@ -265,7 +296,7 @@ function textoDistancia(metros) {
 
 /** Ruta en Google Maps, o las paradas cercanas con OpenStreetMap. */
 async function responderTransporte(texto, { obtenerJson, obtenerUbicacion }) {
-  let { origen: origenN, destino: destinoN } = extraerRuta(texto);
+  let { origen: origenN, destino: destinoN } = rutaLocal(texto);
   const palabras = new Set(normalizar(texto).split(" "));
   const [, busqueda, radio, filtros] = MEDIOS.find(([claves]) => claves.some((c) => palabras.has(c))) || MEDIO_GENERAL;
   if (pideUbicacion(texto)) origenN = null;

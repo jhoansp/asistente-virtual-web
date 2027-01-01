@@ -325,12 +325,21 @@ PLANTILLAS_EXTRA = {
         "hay taxis seguros en {lugar}", "que app uso para pedir taxi en {lugar}", "transporte privado a {lugar}",
         "consigueme un carro", "pide un cabify", "quiero un indrive", "llamame un taxi", "pideme un uber",
         "cuanto cobra el taxi hasta {lugar}", "necesito que me lleven a {lugar}", "taxi ya",
+        # Taxi a un sitio de la ciudad
+        "quiero un taxi a {sitio}", "pide un uber a {sitio}", "taxi a {sitio}", "necesito un taxi para ir a {sitio}",
+        "pideme un carro hasta {sitio}", "llevame en uber a {sitio}",
     ],
     "transporte": [
         "donde tomo el bus en {lugar}", "parada mas cercana", "donde tomo el metro", "hay trolebus cerca",
         "donde esta la estacion mas cercana", "rutas de bus en {lugar}", "linea de metro en {lugar}",
         "como me muevo en bus por {lugar}", "tranvia en {lugar}", "metrovia cerca", "ecovia cerca de aqui",
         "transporte publico en {lugar}",
+        # Como llegar a un sitio de la ciudad (ruta en Google Maps)
+        "como llego a {sitio}", "como llegar a {sitio}", "quiero llegar a {sitio}", "quiero ir a {sitio}",
+        "como voy a {sitio}", "indicame como llegar a {sitio}", "dame la ruta a {sitio}",
+        "como llego a {sitio} desde aqui", "ruta para ir a {sitio} desde mi ubicacion", "donde queda {sitio}",
+        "necesito llegar a {sitio}", "ayudame a llegar a {sitio}", "por donde se va a {sitio}",
+        "como hago para llegar a {sitio}", "guiame hasta {sitio}",
     ],
     "contabilidad": [
         "cuanto es el 10 por ciento de 50", "cuanto es 200 mas iva", "cuanto es mi decimo tercero si gano 600",
@@ -354,6 +363,10 @@ PLANTILLAS_EXTRA = {
         "como se dice gato en ingles", "cual es la capital de japon", "que es la inteligencia artificial",
         "te quiero", "eres un robot", "como estas tu", "que opinas de la politica", "haz mi tarea",
         "escribeme una carta", "cuantos planetas hay", "por que el cielo es azul",
+        # "al" que no es un destino (traducciones y conversiones), para no confundirlo con rutas
+        "traduce good morning al frances", "pasa este texto al ingles", "traduceme thank you al portugues",
+        "como se traduce casa al aleman", "convierte esta frase al italiano", "traduce buenas noches al japones",
+        "quien llego primero a la luna", "cuando llego colon a america", "como se va al cielo",
     ],
 }
 
@@ -365,6 +378,19 @@ ANIMES = [
     "oshi no ko", "dandadan", "solo leveling", "sailor moon", "dragon ball", "pokemon", "code geass",
 ]
 
+# Sitios de una ciudad para {sitio} (rutas y taxis dentro de la ciudad). Con articulo:
+# "a el" y "de el" se contraen despues ("al mercado central")
+SITIOS = [
+    "el mercado central", "el parque el ejido", "el centro comercial el recreo", "el hospital del seguro",
+    "la universidad catolica", "el estadio atahualpa", "la terminal de quitumbe", "el museo de la ciudad",
+    "la plaza de la independencia", "el hotel quito", "el centro historico", "la basilica",
+    "el mercado de iñaquito", "el parque bicentenario", "el zoologico de guayllabamba", "la terminal terrestre",
+    "el malecon 2000", "el cerro santa ana", "el parque de las iguanas", "la catedral", "el teleferico",
+    "el centro comercial san luis", "la clinica pichincha", "el aeropuerto", "la embajada de españa",
+    "el supermaxi de la prensa", "la calle la ronda", "la avenida amazonas", "mi casa", "mi trabajo",
+    "el parque metropolitano", "el mirador de guapulo", "el colegio mejia", "la feria de san roque",
+]
+
 # Ruido de entrenamiento: muletillas y cortesias (distintas de las de la prueba)
 # y errores de tipeo, para que el modelo entienda frases como se escriben de verdad
 MULETILLAS = ["oye", "hola", "necesito saber", "una consulta", "una duda", "tengo una duda", "una cosita", "dime", "quiero saber", "me puedes decir",
@@ -372,6 +398,7 @@ MULETILLAS = ["oye", "hola", "necesito saber", "una consulta", "una duda", "teng
 CORTESIAS = ["por fa", "gracias de antemano", "ahora", "ya", "urgente", "te lo agradezco", "porfis"]
 
 EJEMPLOS_POR_PLANTILLA = 6
+EJEMPLOS_SITIO = 3
 
 
 def _equipos():
@@ -417,7 +444,13 @@ PRODUCTOS = [
     "teclado mecanico", "parlante jbl", "aspiradora", "microondas", "celular motorola", "tenis adidas",
 ]
 # Otros comodines (ademas de {lugar}) y la lista con que se rellenan
-COMODINES = {"equipo": _equipos, "activo": _activos, "producto": lambda: PRODUCTOS, "anime": lambda: ANIMES}
+COMODINES = {"equipo": _equipos, "activo": _activos, "producto": lambda: PRODUCTOS, "anime": lambda: ANIMES,
+             "sitio": lambda: SITIOS}
+
+
+def contraer(texto):
+    """'llego a el mercado' -> 'llego al mercado'; 'de el' -> 'del'."""
+    return re.sub(r"\bde el\b", "del", re.sub(r"\ba el\b", "al", texto))
 
 
 def con_tipeo(texto):
@@ -473,8 +506,10 @@ def generar():
             comodin = next((c for c in COMODINES if "{" + c + "}" in plantilla), None)
             if comodin:
                 # {equipo}, {activo} o {producto}: varios valores al azar de su lista
-                for valor in random.sample(COMODINES[comodin](), EJEMPLOS_POR_PLANTILLA):
-                    filas.append((plantilla.format(**{comodin: valor}), intencion))
+                # Los sitios tienen muchas plantillas: menos ejemplos para no desequilibrar las clases
+                cuantos = EJEMPLOS_SITIO if comodin == "sitio" else EJEMPLOS_POR_PLANTILLA
+                for valor in random.sample(COMODINES[comodin](), cuantos):
+                    filas.append((contraer(plantilla.format(**{comodin: valor})), intencion))
             elif "{lugar}" in plantilla:
                 # Rellena con varios lugares distintos elegidos al azar;
                 # {destino} recibe otro lugar para que la ruta no sea X a X

@@ -188,6 +188,18 @@ function comprobar(condicion, mensaje) {
     comprobar(r.includes("Tokio, Japón ahora") && r.includes("clima_actual"),
       "'¿y hoy?' vuelve al clima de ahora: " + r.split("\n")[0].slice(0, 60));
 
+    // Como llegar a un sitio de la ciudad y taxi a un sitio (frases reales que fallaban)
+    r = await preguntar("ayudame quier llegar al mercado de la ofelia dame ubicaciones desde mi ubicacion");
+    comprobar(r.includes("hasta mercado de la ofelia en Google Maps") && r.includes("transporte"),
+      "ruta al mercado de la Ofelia: " + r.split("\n")[0].slice(0, 80));
+    r = await preguntar("quiero un taxi al parque la carolian");
+    comprobar(r.includes("No encontré 'parque la carolian'") && r.includes("Ver la ruta (Google Maps)"),
+      "taxi a un sitio que el mapa no tiene: " + r.split("\n")[0].slice(0, 80));
+    // El pais de compras sale de la zona horaria antes que del idioma del navegador
+    comprobar(await pagina.evaluate(async () =>
+      (await import("./compras.js")).paisDelNavegador("es-ES", "America/Guayaquil")) === "ecuador",
+    "compras: zona horaria de Ecuador gana al idioma es-ES");
+
     // Respaldo del clima: con Open-Meteo "caido" (429) responde MET Norway y lo dice
     openMeteoCaido = true;
     r = await preguntar("que clima hace en Tokio");
@@ -309,8 +321,8 @@ function comprobar(condicion, mensaje) {
       e.some((x) => x.url === "https://www.amazon.com/s?k=iphone+15"),
       "compras con el ahorro estimado: " + r.split("\n")[3]);
     const paisColombia = await pagina.evaluate(async () =>
-      (await import("./compras.js")).paisDelNavegador("es-CO"));
-    comprobar(paisColombia === "colombia", "país de compras según el idioma del navegador (es-CO)");
+      (await import("./compras.js")).paisDelNavegador("es-CO", "UTC"));
+    comprobar(paisColombia === "colombia", "país de compras según el idioma del navegador (es-CO) si la zona horaria no dice el país");
 
     r = await preguntar("clima en Xyzlandia");
     comprobar(r.includes("No encontré"), "lugar inexistente: " + r.split("\n")[0]);

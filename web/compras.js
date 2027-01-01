@@ -57,9 +57,32 @@ const MULTIPLICADORES = { mil: 1000, millon: 1000000, millones: 1000000 };
 const esNumero = (t) => /^\d/.test(t);
 const hay = (lista, conjunto) => lista.some((t) => conjunto.has(t));
 
-/** El pais del navegador (navigator.language "es-EC") o Ecuador. */
-export function paisDelNavegador(idioma = globalThis.navigator?.language || "") {
-  return PAIS_POR_REGION[(idioma.split("-")[1] || "").toUpperCase()] || contabilidad.PAIS_POR_DEFECTO;
+// Zona horaria del dispositivo -> pais. Va antes que el idioma: muchos navegadores en
+// America vienen en "es-ES" o "es" y eso no dice donde esta la persona
+const PAIS_POR_ZONA = {
+  "America/Guayaquil": "ecuador", "Pacific/Galapagos": "ecuador", "America/Bogota": "colombia",
+  "America/Lima": "peru", "America/Santiago": "chile", "America/Punta_Arenas": "chile",
+  "America/Montevideo": "uruguay", "America/Caracas": "venezuela", "America/La_Paz": "bolivia",
+  "America/Asuncion": "paraguay", "America/Guatemala": "guatemala", "America/Costa_Rica": "costa rica",
+  "America/Panama": "panama", "America/Santo_Domingo": "republica dominicana", "Europe/Madrid": "espana",
+  "Atlantic/Canary": "espana", "Africa/Ceuta": "espana", "America/Buenos_Aires": "argentina",
+};
+
+/** Pais por la zona horaria ("America/Guayaquil"), o null si no es de un pais con tienda. */
+export function paisPorZona(zona = "") {
+  if (PAIS_POR_ZONA[zona]) return PAIS_POR_ZONA[zona];
+  if (zona.startsWith("America/Argentina/")) return "argentina";
+  // Mexico tiene varias zonas: Mexico_City, Monterrey, Cancun, Tijuana, Merida...
+  if (["Mexico_City", "Monterrey", "Cancun", "Tijuana", "Merida", "Chihuahua", "Hermosillo", "Mazatlan",
+    "Matamoros", "Bahia_Banderas", "Ojinaga", "Ciudad_Juarez"].includes(zona.replace("America/", ""))) return "mexico";
+  return null;
+}
+
+/** El pais de la persona: por la zona horaria, si no por el idioma ("es-EC"), si no Ecuador. */
+export function paisDelNavegador(idioma = globalThis.navigator?.language || "",
+  zona = globalThis.Intl?.DateTimeFormat().resolvedOptions().timeZone || "") {
+  return paisPorZona(zona) || PAIS_POR_REGION[(idioma.split("-")[1] || "").toUpperCase()] ||
+    contabilidad.PAIS_POR_DEFECTO;
 }
 
 // Palabras que pueden ir justo antes de un precio; despues de cualquier otra
@@ -136,8 +159,56 @@ export function leerPrecios(texto) {
 }
 
 /** "donde compro un iphone 15 barato" -> "iphone 15" (misma regla que en Python). */
+// Ciudades grandes de los paises con tienda (como en src/compras.py): "tablet en Quito"
+// -> Ecuador, y "en quito" no es parte del producto
+const CIUDADES_PAIS = {
+  quito: "ecuador", guayaquil: "ecuador", cuenca: "ecuador", ambato: "ecuador", manta: "ecuador",
+  loja: "ecuador", machala: "ecuador", "santo domingo de los tsachilas": "ecuador",
+  "ciudad de mexico": "mexico", cdmx: "mexico", guadalajara: "mexico", monterrey: "mexico",
+  puebla: "mexico", tijuana: "mexico", cancun: "mexico", merida: "mexico",
+  bogota: "colombia", medellin: "colombia", cali: "colombia", barranquilla: "colombia",
+  cartagena: "colombia", bucaramanga: "colombia",
+  lima: "peru", arequipa: "peru", trujillo: "peru", cusco: "peru",
+  "santiago de chile": "chile", valparaiso: "chile", concepcion: "chile", antofagasta: "chile",
+  "buenos aires": "argentina", cordoba: "argentina", rosario: "argentina", mendoza: "argentina",
+  montevideo: "uruguay", caracas: "venezuela", maracaibo: "venezuela", "valencia venezuela": "venezuela",
+  "la paz": "bolivia", "santa cruz de la sierra": "bolivia", cochabamba: "bolivia",
+  asuncion: "paraguay", "ciudad de guatemala": "guatemala", "san jose de costa rica": "costa rica",
+  "ciudad de panama": "panama", "santo domingo": "republica dominicana",
+  "santiago de los caballeros": "republica dominicana", madrid: "espana", barcelona: "espana",
+  valencia: "espana", sevilla: "espana", bilbao: "espana", malaga: "espana", zaragoza: "espana",
+};
+// Como listas de palabras, de la mas larga a la mas corta (orden estable, igual que sorted de Python)
+const CIUDADES = Object.keys(CIUDADES_PAIS).map((c) => c.split(" "))
+  .map((c, i) => [c, i]).sort((a, b) => b[0].length - a[0].length || a[1] - b[1]).map(([c]) => c);
+const MARCA_LUGAR = "__lugar__"; // reemplaza "en <ciudad>": corta el producto
+
+/** ['tablet', 'en', 'quito'] -> ['tablet', '__lugar__']. */
+function marcarCiudades(tokens) {
+  const salida = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (["en", "de", "desde"].includes(tokens[i]) && i + 1 < tokens.length) {
+      const ciudad = CIUDADES.find((c) => c.every((p, k) => tokens[i + 1 + k] === p));
+      if (ciudad) {
+        salida.push(MARCA_LUGAR);
+        i += ciudad.length;
+        continue;
+      }
+    }
+    salida.push(tokens[i]);
+  }
+  return salida;
+}
+
+/** El pais de la primera ciudad conocida que nombra el texto, o null. */
+function ciudadEn(texto) {
+  const relleno = " " + contabilidad.tokens(texto).join(" ") + " ";
+  const ciudad = CIUDADES.find((c) => relleno.includes(` ${c.join(" ")} `));
+  return ciudad ? CIUDADES_PAIS[ciudad.join(" ")] : null;
+}
+
 export function extraerProducto(texto) {
-  const tokens = tokensCompras(texto).filter((t) => t !== "%");
+  const tokens = marcarCiudades(tokensCompras(texto).filter((t) => t !== "%"));
   const tramos = [];
   let actual = [];
   tokens.forEach((token, i) => {
@@ -155,7 +226,7 @@ export function extraerProducto(texto) {
         (i === 0 || NO_MODELO.has(tokens[i - 1]) || contabilidad.leerNumero(token) >= 100)));
     const paraAlguien = ["a", "para"].includes(token) && ["mi", "mis", "su", "tu"].includes(tokens[i + 1]) &&
       PERSONAS.has(tokens[i + 2]);
-    if (CORTES.has(token) || token === "envio" || token in MULTIPLICADORES || esPrecio || paraAlguien) {
+    if (CORTES.has(token) || token === MARCA_LUGAR || token === "envio" || token in MULTIPLICADORES || esPrecio || paraAlguien) {
       tramos.push(actual);
       actual = [];
     } else {
@@ -172,9 +243,11 @@ export function extraerProducto(texto) {
   return null;
 }
 
+/** El pais que nombra la frase, o el de una ciudad que nombra ("en Quito"), o el de por defecto. */
 function detectarPais(texto, porDefecto) {
   const relleno = " " + contabilidad.tokens(texto).join(" ") + " ";
-  return Object.keys(contabilidad.IVA_POR_PAIS).find((p) => relleno.includes(` ${p} `)) || porDefecto;
+  return Object.keys(contabilidad.IVA_POR_PAIS).find((p) => relleno.includes(` ${p} `)) || ciudadEn(texto) ||
+    porDefecto;
 }
 
 const codificar = (t) => encodeURIComponent(t).replace(/%20/g, "+");

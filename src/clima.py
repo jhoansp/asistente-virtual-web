@@ -130,6 +130,10 @@ def describir(codigo):
     return CODIGOS_WMO.get(codigo, f"condicion {codigo}")
 
 
+# Nombres de pais que Open-Meteo da de forma coloquial: se usa el oficial en espanol
+PAISES_OFICIALES = {"Holanda": "Países Bajos"}
+
+
 def _geocodificar_open_meteo(nombre, obtener_json):
     """
     Busca en Open-Meteo. Si no aparece con el nombre completo, prueba quitando
@@ -145,7 +149,7 @@ def _geocodificar_open_meteo(nombre, obtener_json):
             r = resultados[0]
             return {
                 "nombre": r["name"],
-                "pais": r.get("country", ""),
+                "pais": PAISES_OFICIALES.get(r.get("country", ""), r.get("country", "")),
                 "latitud": r["latitude"],
                 "longitud": r["longitude"],
                 "zona_horaria": r.get("timezone", "auto"),
@@ -169,6 +173,28 @@ def _geocodificar_nominatim(nombre, obtener_json):
         "longitud": float(r["lon"]),
         "zona_horaria": "auto",  # Open-Meteo la calcula con las coordenadas
     }
+
+
+# Radio de busqueda de un sitio de la ciudad alrededor del usuario (grados, unos 30 km)
+RADIO_CERCA = 0.3
+
+
+def geocodificar_cerca(nombre, referencia, obtener_json=obtener_json_http):
+    """
+    Un sitio de la ciudad ('parque la Carolina') cerca de la referencia (el
+    usuario o el origen), con Nominatim limitado a los alrededores. None si
+    no aparece cerca: mejor eso que un parque del mismo nombre en otro pais.
+    """
+    lat, lon = referencia["latitud"], referencia["longitud"]
+    datos = obtener_json(URL_NOMINATIM, {
+        "q": nombre, "format": "jsonv2", "limit": 1, "accept-language": "es", "bounded": 1,
+        "viewbox": f"{lon - RADIO_CERCA},{lat + RADIO_CERCA},{lon + RADIO_CERCA},{lat - RADIO_CERCA}",
+    })
+    if not datos:
+        return None
+    r = datos[0]
+    return {"nombre": r.get("name") or r["display_name"].split(",")[0],
+            "latitud": float(r["lat"]), "longitud": float(r["lon"])}
 
 
 def geocodificar(nombre, obtener_json=obtener_json_http):

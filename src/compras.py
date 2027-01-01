@@ -155,13 +155,61 @@ def leer_precios(texto):
     return precios
 
 
+# Ciudades grandes de los paises con tienda: "tablet en Quito" -> Ecuador, y "en quito"
+# no es parte del producto. Normalizadas (sin tildes, minusculas).
+CIUDADES_PAIS = {
+    "quito": "ecuador", "guayaquil": "ecuador", "cuenca": "ecuador", "ambato": "ecuador", "manta": "ecuador",
+    "loja": "ecuador", "machala": "ecuador", "santo domingo de los tsachilas": "ecuador",
+    "ciudad de mexico": "mexico", "cdmx": "mexico", "guadalajara": "mexico", "monterrey": "mexico",
+    "puebla": "mexico", "tijuana": "mexico", "cancun": "mexico", "merida": "mexico",
+    "bogota": "colombia", "medellin": "colombia", "cali": "colombia", "barranquilla": "colombia",
+    "cartagena": "colombia", "bucaramanga": "colombia",
+    "lima": "peru", "arequipa": "peru", "trujillo": "peru", "cusco": "peru",
+    "santiago de chile": "chile", "valparaiso": "chile", "concepcion": "chile", "antofagasta": "chile",
+    "buenos aires": "argentina", "cordoba": "argentina", "rosario": "argentina", "mendoza": "argentina",
+    "montevideo": "uruguay", "caracas": "venezuela", "maracaibo": "venezuela", "valencia venezuela": "venezuela",
+    "la paz": "bolivia", "santa cruz de la sierra": "bolivia", "cochabamba": "bolivia",
+    "asuncion": "paraguay", "ciudad de guatemala": "guatemala", "san jose de costa rica": "costa rica",
+    "ciudad de panama": "panama", "santo domingo": "republica dominicana", "santiago de los caballeros":
+    "republica dominicana", "madrid": "espana", "barcelona": "espana", "valencia": "espana", "sevilla": "espana",
+    "bilbao": "espana", "malaga": "espana", "zaragoza": "espana",
+}
+# Ciudades como listas de palabras, de la mas larga a la mas corta (gana "santo domingo de los tsachilas")
+_CIUDADES = sorted((c.split() for c in CIUDADES_PAIS), key=len, reverse=True)
+MARCA_LUGAR = "__lugar__"  # reemplaza "en <ciudad>" dentro de la frase: corta el producto
+
+
+def _marcar_ciudades(tokens):
+    """['tablet', 'en', 'quito'] -> ['tablet', '__lugar__']."""
+    salida, i = [], 0
+    while i < len(tokens):
+        if tokens[i] in ("en", "de", "desde") and i + 1 < len(tokens):
+            ciudad = next((c for c in _CIUDADES if tokens[i + 1:i + 1 + len(c)] == c), None)
+            if ciudad:
+                salida.append(MARCA_LUGAR)
+                i += 1 + len(ciudad)
+                continue
+        salida.append(tokens[i])
+        i += 1
+    return salida
+
+
+def ciudad_en(texto):
+    """El pais de la primera ciudad conocida que nombra el texto, o None."""
+    relleno = " " + " ".join(contabilidad._tokens(texto)) + " "
+    for ciudad in _CIUDADES:
+        if " " + " ".join(ciudad) + " " in relleno:
+            return CIUDADES_PAIS[" ".join(ciudad)]
+    return None
+
+
 def extraer_producto(texto):
     """
     'donde compro un iphone 15 barato' -> 'iphone 15'. La frase se parte en
     tramos por las palabras de corte y los precios; el producto es el primer
     tramo que queda con algo despues de quitar el relleno de las puntas.
     """
-    tokens = [t for t in _tokens(texto) if t != "%"]
+    tokens = _marcar_ciudades([t for t in _tokens(texto) if t != "%"])
     tramos, actual = [], []
     for i, token in enumerate(tokens):
         if _es_anio(tokens, i):
@@ -178,7 +226,7 @@ def extraer_producto(texto):
                 and (i == 0 or tokens[i - 1] in NO_MODELO or contabilidad.leer_numero(token) >= 100)))
         para_alguien = (token in {"a", "para"} and tokens[i + 1:i + 2] and tokens[i + 1] in {"mi", "mis", "su", "tu"}
                         and tokens[i + 2:i + 3] and tokens[i + 2] in PERSONAS)
-        if token in CORTES or token == "envio" or token in MULTIPLICADORES or es_precio or para_alguien:
+        if token in CORTES or token == MARCA_LUGAR or token == "envio" or token in MULTIPLICADORES or es_precio or para_alguien:
             tramos.append(actual)
             actual = []
         else:
@@ -196,8 +244,9 @@ def extraer_producto(texto):
 
 
 def detectar_pais(texto, por_defecto):
+    """El pais que nombra la frase, o el de una ciudad que nombra ("en Quito"), o el de por defecto."""
     relleno = " " + " ".join(contabilidad._tokens(texto)) + " "
-    return next((p for p in contabilidad.IVA_POR_PAIS if f" {p} " in relleno), por_defecto)
+    return next((p for p in contabilidad.IVA_POR_PAIS if f" {p} " in relleno), None) or ciudad_en(texto) or por_defecto
 
 
 def _codificar(texto):

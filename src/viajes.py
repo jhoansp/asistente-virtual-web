@@ -24,7 +24,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import clima
-from extraer import extraer_dia, extraer_ruta, pide_ubicacion
+from extraer import es_sitio_local, extraer_dia, extraer_ruta, pide_ubicacion, ruta_local
 from features import normalizar
 
 RUTA_AEROPUERTOS = Path(__file__).resolve().parent.parent / "web" / "datos" / "aeropuertos.json"
@@ -78,6 +78,20 @@ def cargar_aeropuertos(ruta=RUTA_AEROPUERTOS):
     return json.loads(Path(ruta).read_text(encoding="utf-8"))
 
 
+# OurAirports da los nombres en ingles: el tipo se pasa al espanol
+TIPOS_AEROPUERTO = [("International Airport", "Aeropuerto Internacional"), ("Regional Airport", "Aeropuerto Regional"),
+                    ("National Airport", "Aeropuerto Nacional"), ("Domestic Airport", "Aeropuerto Nacional"),
+                    ("Municipal Airport", "Aeropuerto Municipal"), ("Air Base", "Base Aérea"), ("Airport", "Aeropuerto")]
+
+
+def nombre_aeropuerto(nombre):
+    """'Mariscal Sucre International Airport' -> 'Aeropuerto Internacional Mariscal Sucre'."""
+    for ingles, espanol in TIPOS_AEROPUERTO:
+        if nombre.endswith(" " + ingles):
+            return f"{espanol} {nombre[:-len(ingles) - 1]}"
+    return nombre
+
+
 def distancia_km(lat1, lon1, lat2, lon2):
     """Distancia en linea recta (formula del haversine)."""
     f1, f2 = math.radians(lat1), math.radians(lat2)
@@ -99,7 +113,7 @@ def aeropuerto_cercano(latitud, longitud, preferir_grande=True, aeropuertos=None
         grandes = [(dg, ag) for dg, ag in con_distancia if ag[6] and dg <= KM_PREFERIR_GRANDE]
         if grandes:
             d, a = grandes[0]
-    return {"iata": a[0], "nombre": a[1], "ciudad": a[2], "pais": a[3],
+    return {"iata": a[0], "nombre": nombre_aeropuerto(a[1]), "ciudad": a[2], "pais": a[3],
             "latitud": a[4], "longitud": a[5], "distancia": d}
 
 
@@ -208,8 +222,17 @@ def responder_vuelo(texto, obtener_json, hoy, obtener_ubicacion=None):
              ("Skyscanner", enlace_skyscanner(ao["iata"], ad["iata"], fecha))])
 
 
+def _sitio_cerca(nombre, origen, obtener_ubicacion, obtener_json):
+    """Un sitio de la ciudad cerca del origen o del usuario; None si no hay ubicacion o no aparece."""
+    try:
+        referencia = origen or _ubicacion(obtener_ubicacion, "")
+        return clima.geocodificar_cerca(nombre, referencia, obtener_json)
+    except (FaltaDato, *clima.ERRORES_DE_RED):
+        return None
+
+
 def responder_taxi(texto, obtener_json, hoy, obtener_ubicacion=None):
-    origen_n, destino_n = extraer_ruta(texto)
+    origen_n, destino_n = ruta_local(texto)
     origen = (clima.geocodificar(origen_n, obtener_json)
               if origen_n and not pide_ubicacion(texto) else None)
     destino = None
@@ -219,6 +242,9 @@ def responder_taxi(texto, obtener_json, hoy, obtener_ubicacion=None):
                                           "'taxi de Quito al aeropuerto'.")
         a = aeropuerto_cercano(referencia["latitud"], referencia["longitud"], preferir_grande=False)
         destino = {"nombre": a["nombre"], "latitud": a["latitud"], "longitud": a["longitud"]}
+    elif destino_n and es_sitio_local(destino_n):
+        # "taxi al parque la Carolina": se busca cerca, no en todo el mundo
+        destino = _sitio_cerca(destino_n, origen, obtener_ubicacion, obtener_json)
     elif destino_n:
         try:
             destino = clima.geocodificar(destino_n, obtener_json)
@@ -233,6 +259,9 @@ def responder_taxi(texto, obtener_json, hoy, obtener_ubicacion=None):
             km = distancia_km(origen["latitud"], origen["longitud"],
                               destino["latitud"], destino["longitud"])
             respuesta += f" Son unos {clima.redondear(km)} km en línea recta."
+    elif destino_n:
+        respuesta = (f"No encontré '{destino_n}' en el mapa abierto: abre Uber y escribe el destino en la app. "
+                     "Google Maps suele encontrarlo aunque tenga un error de escritura.")
     else:
         respuesta = "Abre Uber (usa tu ubicación como origen) y escribe el destino en la app."
     enlaces = [("Pedir en Uber", enlace_uber(origen, destino))]
@@ -288,7 +317,7 @@ def texto_distancia(metros):
 
 def responder_transporte(texto, obtener_json=clima.obtener_json_http, hoy=None, obtener_ubicacion=None):
     """Ruta en Google Maps, o las paradas cercanas con OpenStreetMap."""
-    origen_n, destino_n = extraer_ruta(texto)
+    origen_n, destino_n = ruta_local(texto)
     palabras = set(normalizar(texto).split())
     _, busqueda, radio, filtros = next((m for m in MEDIOS if palabras & m[0]), MEDIO_GENERAL)
     if pide_ubicacion(texto):

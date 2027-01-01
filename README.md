@@ -173,6 +173,20 @@ olvida la sugerencia. La comparación usa la distancia de edición con letras ca
 lugar (1 error hasta 5 letras, 2 hasta 9, 3 en nombres más largos), y la misma regla está en
 `src/corregir.py` y `web/corregir.js`.
 
+### Sitios de la ciudad y país de compras
+
+- "Cómo llego al mercado de la Ofelia", "quiero ir al centro comercial El Jardín": el
+  destino es todo lo que sigue a "a/al/hasta/hacia", con sus "de" internos
+  (`extraer_destino` en `src/extraer.py`), y la respuesta es la ruta en Google Maps.
+- "Taxi al parque La Carolina": un sitio de la ciudad (parque, mercado, hospital...) se
+  busca con Nominatim solo en unos 30 km alrededor del usuario, para no cargar en Uber
+  un parque del mismo nombre en otro país. Si no aparece, Orbi lo dice y deja la ruta en
+  Google Maps, que tolera errores de escritura.
+- Compras: el país sale de la ciudad nombrada ("tablet en Quito" -> Ecuador), si no de
+  la zona horaria del dispositivo y solo al final del idioma del navegador (muchos
+  navegadores en América vienen en "es-ES").
+- Los aeropuertos se nombran en español ("Aeropuerto Internacional Mariscal Sucre").
+
 ### Respaldo del clima
 
 Si Open-Meteo falla (caída o límite de pedidos), el clima actual y el pronóstico

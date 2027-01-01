@@ -194,3 +194,69 @@ def extraer_dia(texto, hoy=None):
     if " manana " in t:
         return 1
     return 0
+
+
+# ---------------- Destinos dentro de la ciudad ----------------
+# "quiero llegar al mercado de la Ofelia", "taxi al parque la Carolina": el destino
+# es todo lo que sigue a "a/al/hasta/hacia" (con sus "de" y articulos internos)
+# hasta una palabra que ya no es parte del nombre.
+MARCAS_IR = {"a", "al", "hasta", "hacia"}
+# Verbos tras "a" que no son destino ("ayudame a llegar al ...")
+VERBOS_TRAS_A = {"llegar", "ir", "irme", "ver", "buscar", "encontrar", "pedir", "comprar", "saber", "conocer"}
+# Palabras que terminan el destino
+FIN_DESTINO = {"desde", "dame", "dime", "damelo", "por", "porfa", "porfis", "porfavor", "favor", "con", "y",
+               "que", "como", "ahora", "hoy", "manana", "rapido", "urgente", "en", "gracias", "ya", "ahorita",
+               "para", "pls", "please", "o", "mas", "cuanto", "cuesta", "cobra", "sale"}
+# Primeras palabras de un sitio de la ciudad (no una ciudad): se busca cerca del usuario
+SITIOS_LOCALES = {"parque", "mercado", "centro", "hospital", "clinica", "universidad", "colegio", "escuela",
+                  "estadio", "museo", "iglesia", "basilica", "catedral", "terminal", "plaza", "hotel", "restaurante",
+                  "mall", "calle", "avenida", "av", "barrio", "zoologico", "teatro", "banco", "farmacia",
+                  "supermercado", "gasolinera", "cine", "biblioteca", "embajada", "consulado", "ministerio",
+                  "municipio", "edificio", "torre", "conjunto", "urbanizacion", "mitad", "mirador", "cerro",
+                  "laguna", "volcan", "estacion", "parada", "coliseo", "polideportivo", "cementerio", "feria",
+                  "casa", "oficina", "aeropuerto", "panecillo", "comisariato", "megamaxi", "supermaxi"}
+ARTICULOS_DESTINO = {"el", "la", "los", "las", "un", "una", "mi", "tu"}
+
+
+def extraer_destino(texto):
+    """'quiero llegar al mercado de la ofelia dame ...' -> 'mercado de la ofelia' (o None)."""
+    originales = _SIGNOS.sub(" ", texto).split()
+    normalizadas = [normalizar(p) for p in originales]
+    for i, marca in enumerate(normalizadas):
+        if marca not in MARCAS_IR or i + 1 >= len(normalizadas) or normalizadas[i + 1] in VERBOS_TRAS_A:
+            continue
+        partes = []
+        for orig, norm in zip(originales[i + 1:], normalizadas[i + 1:]):
+            if norm in FIN_DESTINO or norm in MARCAS_IR:
+                break
+            partes.append((orig, norm))
+        # Sin articulos ni "de" sueltos en las puntas ("a la mitad del mundo" -> "mitad del mundo")
+        while partes and partes[0][1] in ARTICULOS_DESTINO - {"mi", "tu"}:
+            partes.pop(0)
+        while partes and partes[-1][1] in ARTICULOS_DESTINO | {"de", "del"}:
+            partes.pop()
+        nombre = " ".join(o for o, _ in partes)
+        if nombre and normalizar(nombre) not in EXPRESIONES_UBICACION and partes[0][1] not in NO_LUGAR:
+            return nombre
+    return None
+
+
+def es_sitio_local(destino):
+    """True si el destino es un sitio de la ciudad ('parque la Carolina'), no una ciudad."""
+    palabras = normalizar(destino or "").split()
+    return bool(palabras) and (palabras[0] in SITIOS_LOCALES or palabras[0] in ("mi", "tu"))
+
+
+def ruta_local(texto):
+    """
+    (origen, destino) de un viaje, con el destino completo de extraer_destino.
+    Un origen que es parte del destino ("de la Ofelia" en "mercado de la Ofelia") se descarta.
+    """
+    origen, destino = extraer_ruta(texto)
+    completo = extraer_destino(texto)
+    if completo and (not destino or normalizar(destino) in normalizar(completo)):
+        destino = completo
+    # El origen empieza dentro del nombre del destino: era un "de" del nombre
+    if origen and destino and normalizar(origen).split()[0] in normalizar(destino).split():
+        origen = None
+    return origen, destino

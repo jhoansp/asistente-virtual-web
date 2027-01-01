@@ -148,7 +148,7 @@ class TestConversacion(unittest.TestCase):
 
     def test_frase_mal_escrita(self):
         # Con el error el modelo duda (confianza baja); corregida se entiende
-        r = self.c.decir("oye amigo mqnana llueve en Quito")[0]
+        r = self.c.decir("oye amigo mqnana llueev en Quito")[0]
         self.assertEqual(r, "Perdona, no te entendí bien. ¿Quisiste decir 'oye amigo manana llueve en Quito'?")
         self.assertEqual(self.c.pendiente["corregido"], "oye amigo manana llueve en Quito")
 
