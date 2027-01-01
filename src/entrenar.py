@@ -45,7 +45,7 @@ def construir_vocabulario(textos):
 
 def main():
     textos, etiquetas = leer_csv(RAIZ / "data" / "intenciones.csv")
-    # Frases reales revisadas en Supabase (las baja src/descargar_revisadas.py).
+    # Frases reales revisadas en los reportes de GitHub (src/descargar_revisadas.py).
     # Solo se usan para entrenar; la prueba manual queda igual para comparar.
     n_revisadas = 0
     ruta_revisadas = RAIZ / "data" / "frases_revisadas.csv"
@@ -81,7 +81,7 @@ def main():
     dudosas = float((confianzas < UMBRAL_CONFIANZA).mean())
 
     # Resumen con valores calculados, no fijos
-    print(f"Ejemplos de entrenamiento: {len(textos)} ({n_revisadas} revisadas de Supabase)")
+    print(f"Ejemplos de entrenamiento: {len(textos)} ({n_revisadas} revisadas de los reportes)")
     print(f"Frases de prueba manual:   {len(textos_prueba)}")
     print(f"Tamano del vocabulario:    {len(vocabulario)}")
     print(f"Precision entrenamiento:   {acc_entreno:.1%}")

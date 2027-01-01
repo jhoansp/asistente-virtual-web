@@ -1,8 +1,7 @@
-# Reentrena el modelo con las frases revisadas en Supabase y lo publica.
+# Reentrena el modelo con las frases revisadas de los reportes de GitHub y lo publica.
 #
-# Requiere en Settings > Secrets and variables > Actions:
-#   Variables:  SUPABASE_URL          (ej. https://abcd1234.supabase.co)
-#   Secrets:    SUPABASE_SERVICE_KEY  (clave secreta del proyecto de Supabase)
+# No necesita keys ni secretos: lee los issues con la etiqueta "revisada" (que solo
+# puede poner el dueno del repositorio) con el token que el workflow ya trae.
 #
 # Pasos: descarga las revisadas -> si hay cambios, reentrena -> exporta a ONNX
 # (falla si no coincide con scikit-learn) -> control de calidad (falla si empeora)
@@ -16,6 +15,7 @@ on:
 
 permissions:
   contents: write # para hacer commit del modelo nuevo
+  issues: read    # para leer los reportes de frases
   actions: write  # para lanzar el workflow de Pages
 
 concurrency:
@@ -25,9 +25,6 @@ concurrency:
 jobs:
   reentrenar:
     runs-on: ubuntu-latest
-    env:
-      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
     steps:
       - uses: actions/checkout@v7
 
@@ -44,13 +41,9 @@ jobs:
 
       - name: Descargar frases revisadas
         id: descarga
-        run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_KEY" ]; then
-            echo "Supabase no esta configurado todavia; no hay nada que hacer."
-            echo "cambio=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          python src/descargar_revisadas.py
+        run: python src/descargar_revisadas.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Reentrenar y exportar
         if: steps.descarga.outputs.cambio == 'true'

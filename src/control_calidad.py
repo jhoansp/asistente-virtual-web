@@ -21,7 +21,7 @@ CAIDA_MAXIMA = 0.0
 # Margen permitido de subida en la fraccion de frases dudosas (bajo el umbral)
 SUBIDA_DUDOSAS = 0.0
 # Prueba masiva: caida maxima permitida frente al modelo anterior (las frases
-# revisadas de Supabase pueden mover un poco las variantes con ruido) y piso fijo
+# revisadas de los reportes pueden mover un poco las variantes con ruido) y piso fijo
 CAIDA_MASIVA = 0.005
 MINIMO_MASIVA_LIMPIAS = 0.97
 MINIMO_MASIVA_RUIDO = 0.92

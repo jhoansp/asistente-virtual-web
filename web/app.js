@@ -1,7 +1,7 @@
 // Conecta la interfaz del chat con el asistente.
 
 import { ClasificadorIntenciones, Conversacion, RESPUESTAS_FIJAS } from "./asistente.js";
-import { guardarFrase, registroActivo, UMBRAL_GUARDAR } from "./registro.js";
+import { enlaceReporte, INTENCIONES } from "./reportes.js";
 
 const mensajes = document.getElementById("mensajes");
 const formulario = document.getElementById("formulario");
@@ -70,21 +70,44 @@ function agregarEnlaces(burbuja, enlaces) {
   burbuja.insertBefore(caja, burbuja.querySelector(".detalle"));
 }
 
-/** Botones "Correcto" / "Incorrecto" bajo una respuesta; cada voto se guarda una vez. */
-function agregarVotos(burbuja, datos) {
+/**
+ * Botones "Correcto" / "Incorrecto" bajo una respuesta. Nada se envia solo:
+ * "Incorrecto" pregunta que se queria y ofrece un enlace para reportarlo en
+ * GitHub con la cuenta de la persona (ve el texto antes de publicarlo).
+ */
+function agregarVotos(burbuja, { texto, intencion }) {
   const caja = document.createElement("div");
   caja.className = "votos";
-  for (const [etiqueta, voto] of [["Correcto", 1], ["Incorrecto", -1]]) {
-    const boton = document.createElement("button");
-    boton.type = "button";
-    boton.textContent = etiqueta;
-    boton.addEventListener("click", async () => {
-      for (const b of caja.querySelectorAll("button")) b.disabled = true;
-      const ok = await guardarFrase({ ...datos, voto });
-      caja.textContent = ok ? "Gracias, lo usaré para mejorar." : "No se pudo guardar el voto.";
+  const correcto = document.createElement("button");
+  correcto.type = "button";
+  correcto.textContent = "Correcto";
+  correcto.addEventListener("click", () => { caja.textContent = "Gracias."; });
+  const incorrecto = document.createElement("button");
+  incorrecto.type = "button";
+  incorrecto.textContent = "Incorrecto";
+  incorrecto.addEventListener("click", () => {
+    caja.textContent = "";
+    const lista = document.createElement("select");
+    lista.setAttribute("aria-label", "¿Qué querías preguntar?");
+    const primera = new Option("¿Qué querías preguntar?", "");
+    primera.disabled = true;
+    primera.selected = true;
+    lista.appendChild(primera);
+    for (const [clave, nombre] of Object.entries(INTENCIONES)) {
+      if (clave !== intencion) lista.appendChild(new Option(nombre, clave));
+    }
+    const enlace = document.createElement("a");
+    enlace.textContent = "Reportar en GitHub (público)";
+    enlace.target = "_blank";
+    enlace.rel = "noopener noreferrer";
+    enlace.hidden = true;
+    lista.addEventListener("change", () => {
+      enlace.href = enlaceReporte(texto, intencion, lista.value);
+      enlace.hidden = false;
     });
-    caja.appendChild(boton);
-  }
+    caja.append(lista, enlace);
+  });
+  caja.append(correcto, incorrecto);
   burbuja.appendChild(caja);
 }
 
@@ -126,12 +149,7 @@ async function preguntar(texto) {
     agregarEnlaces(burbuja, r.enlaces);
     if (r.pendiente) agregarConfirmacion(burbuja);
     // Las respuestas a un "si" o "no" no son frases para entrenar: no llevan votos
-    if (registroActivo && r.intencion !== "confirmacion") {
-      const datos = { texto, intencion: r.intencion, confianza: r.confianza };
-      agregarVotos(burbuja, datos);
-      // Las frases dudosas se guardan solas para revisarlas despues
-      if (r.confianza < UMBRAL_GUARDAR) guardarFrase(datos);
-    }
+    if (r.intencion !== "confirmacion") agregarVotos(burbuja, { texto, intencion: r.intencion });
   } catch (error) {
     pensando.remove();
     agregarMensaje(`Ocurrió un error: ${error.message}`, "bot");
@@ -159,8 +177,6 @@ try {
   conversacion = new Conversacion(clasificador);
   agregarMensaje(RESPUESTAS_FIJAS.saludo, "bot");
   entrada.placeholder = "Pregúntale a Orbi: clima, vuelos, taxi...";
-  // El aviso de privacidad solo se muestra si de verdad se guardan frases
-  document.getElementById("aviso").hidden = !registroActivo;
   habilitar(true);
   entrada.focus();
   document.body.dataset.listo = "1"; // marca usada por la prueba automatica

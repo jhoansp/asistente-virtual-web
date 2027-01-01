@@ -337,3 +337,14 @@ body {
   cursor: pointer;
 }
 .confirmar button:hover { filter: brightness(1.15); }
+
+/* Reporte de una respuesta incorrecta: lista de intenciones y enlace a GitHub */
+.votos select {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--vidrio-borde);
+  background: var(--vidrio);
+  color: var(--texto);
+  font: inherit;
+}
+.votos a { color: var(--texto); align-self: center; }

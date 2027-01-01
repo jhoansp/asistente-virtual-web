@@ -133,13 +133,9 @@ function comprobar(condicion, mensaje) {
       { type: "node", lat: -0.2250, lon: -78.5100, tags: { highway: "bus_stop" } },
     ] } });
   });
-  // La prueba nunca debe escribir en el Supabase real: se bloquea cualquier supabase.co
-  // (las rutas registradas despues tienen prioridad, asi el Supabase falso sigue funcionando)
-  await pagina.route(/supabase\.co/, (ruta) => ruta.abort());
-  // Por defecto, configuracion vacia, sin importar lo que tenga web/config.js
-  const configVacia = (ruta) => ruta.fulfill({ contentType: "text/javascript",
-    body: 'export const SUPABASE_URL = "";\nexport const SUPABASE_CLAVE_PUBLICA = "";\n' });
-  await pagina.route(/\/config\.js$/, configVacia);
+  // La pagina no debe enviar datos a ningun lado: se anota cualquier POST/PUT
+  const envios = [];
+  pagina.on("request", (pedido) => { if (!["GET", "HEAD"].includes(pedido.method())) envios.push(pedido.url()); });
 
   try {
     await pagina.goto(url);
@@ -332,7 +328,6 @@ function comprobar(condicion, mensaje) {
       ruta.fulfill({ path: archivo, contentType: TIPOS[path.extname(archivo)] });
     });
     await sinPermiso.route(/open-meteo\.com/, rutaClima);
-    await sinPermiso.route(/supabase\.co/, (ruta) => ruta.abort());
     await sinPermiso.goto(url);
     await sinPermiso.waitForSelector("body[data-listo='1']", { timeout: 30000 });
     await sinPermiso.fill("#entrada", "va a llover mañana aqui");
@@ -342,44 +337,21 @@ function comprobar(condicion, mensaje) {
       (await sinPermiso.locator(".mensaje.bot").last().innerText()).split("\n")[0]);
     await sinPermiso.close();
 
-    // Sin Supabase configurado no hay votos, ni aviso, ni peticiones a Supabase
-    comprobar(await pagina.locator(".votos").count() === 0 && await pagina.locator("#aviso").isHidden(),
-      "sin configuración de Supabase no se muestran votos ni aviso");
-
-    // --- Supabase: config.js falso y servidor falso que registra los POST ---
-    const insertados = [];
-    await pagina.route(/\/config\.js$/, (ruta) => ruta.fulfill({ contentType: "text/javascript",
-      body: 'export const SUPABASE_URL = "https://falso.supabase.co";\n' +
-            'export const SUPABASE_CLAVE_PUBLICA = "sb_publishable_prueba";\n' }));
-    await pagina.route(/falso\.supabase\.co/, (ruta) => {
-      const pedido = ruta.request();
-      const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
-        "Access-Control-Allow-Methods": "POST, OPTIONS" };
-      if (pedido.method() === "POST") {
-        insertados.push({ url: pedido.url(), clave: pedido.headers()["apikey"], cuerpo: pedido.postDataJSON() });
-      }
-      ruta.fulfill({ status: pedido.method() === "POST" ? 201 : 204, headers: cors, body: "" });
-    });
-    await pagina.goto(url);
-    await pagina.waitForSelector("body[data-listo='1']");
-    comprobar(await pagina.locator("#aviso").isVisible(), "con Supabase configurado se muestra el aviso");
-
+    // --- Reportes sin keys: nada se envia solo; "Incorrecto" arma un enlace a GitHub ---
+    comprobar(await pagina.locator("#aviso").isVisible(), "aviso de privacidad visible");
+    await preguntar("cuanto cuesta un pasaje a Lima");
+    const ultima = pagina.locator(".mensaje.bot").last();
+    await ultima.getByRole("button", { name: "Incorrecto", exact: true }).click();
+    await ultima.locator("select").selectOption("compras"); // la intención que Orbi eligió no sale en la lista
+    const reporte = new URL(await ultima.locator(".votos a").getAttribute("href"));
+    comprobar(reporte.origin + reporte.pathname === "https://github.com/jhoansp/asistente-virtual-web/issues/new" &&
+      reporte.searchParams.get("body").startsWith("frase: cuanto cuesta un pasaje a Lima\n") &&
+      reporte.searchParams.get("body").includes("\ncorrecta: compras\n"),
+      "'Incorrecto' arma el reporte de GitHub con la frase y la intención elegida");
     await preguntar("que clima hace en Quito");
-    comprobar(insertados.length === 0, "una respuesta con confianza alta no se guarda sola");
     await pagina.locator(".mensaje.bot").last().getByRole("button", { name: "Correcto", exact: true }).click();
-    await pagina.waitForSelector("text=Gracias, lo usaré para mejorar.");
-    const voto = insertados.at(-1);
-    comprobar(voto && voto.url.endsWith("/rest/v1/frases") && voto.clave === "sb_publishable_prueba" &&
-      voto.cuerpo.texto === "que clima hace en Quito" && voto.cuerpo.voto === 1 &&
-      voto.cuerpo.intencion_predicha === "clima_actual", "el voto se envía a Supabase con los datos correctos");
-
-    await preguntar("asdf qwer");
-    await new Promise((ok) => setTimeout(ok, 300)); // el guardado automatico no se espera en la UI
-    const dudosa = insertados.at(-1);
-    comprobar(dudosa.cuerpo.texto === "asdf qwer" && dudosa.cuerpo.voto === null &&
-      dudosa.cuerpo.confianza < 0.6, `frase dudosa guardada sola (confianza ${Math.round(dudosa.cuerpo.confianza * 100)}%)`);
-    // Para la captura se vuelve a la configuracion vacia (la ultima ruta registrada gana)
-    await pagina.route(/\/config\.js$/, configVacia);
+    await pagina.waitForSelector("text=Gracias.");
+    comprobar(envios.length === 0, "la página no envía datos a ningún servidor (POST: " + envios.length + ")");
 
     comprobar(erroresConsola.length === 0, "sin errores de JavaScript " + erroresConsola.join("; "));
 

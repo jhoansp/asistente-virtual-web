@@ -1,17 +1,23 @@
 """
-Descarga de Supabase las frases revisadas y las guarda en data/frases_revisadas.csv.
+Descarga de los reportes de GitHub (issues) las frases revisadas y las guarda en
+data/frases_revisadas.csv para reentrenar.
 
-Solo baja filas con revisada = true e intencion_correcta llena: nunca se entrena
-con frases que nadie reviso. Se quitan duplicados (misma frase normalizada).
+Sin keys ni servicios externos: la pagina arma un enlace a "New issue" con la
+frase y la intencion correcta, y la persona lo envia con su propia cuenta de
+GitHub (ve lo que se publica antes de enviarlo). Aqui solo se leen los reportes
+con la etiqueta "revisada", que solo puede poner el dueno del repositorio (o
+quien tenga permiso de triage): nunca se entrena con frases que nadie reviso.
 
-Privacidad: el CSV NO se sube al repositorio (esta en .gitignore) porque el repo es
-publico y contiene texto escrito por visitantes. Solo se guarda su huella SHA-256 en
-modelo/revisadas_huella.txt para saber si hay frases nuevas desde el ultimo modelo.
+Cada reporte trae en su cuerpo lineas como:
+    frase: que clima hace en Qutio
+    entendi: otro
+    correcta: clima_actual
 
-Variables de entorno (en GitHub Actions vienen de Settings > Secrets and variables):
-    SUPABASE_URL            ej. https://abcd1234.supabase.co
-    SUPABASE_SERVICE_KEY    clave secreta (service_role o sb_secret_...), necesaria
-                            porque la clave publica no puede leer la tabla
+En GitHub Actions se usa el token que el workflow ya trae (GITHUB_TOKEN), con
+permiso de solo lectura de issues: no hay que crear ningun secreto.
+
+Privacidad: el CSV no se sube (esta en .gitignore); solo su huella SHA-256 en
+modelo/revisadas_huella.txt, para saber si hay frases nuevas desde el ultimo modelo.
 
 Salida: imprime cuantas frases hay y si el archivo cambio (para el workflow).
 """
@@ -32,48 +38,55 @@ SALIDA = RAIZ / "data" / "frases_revisadas.csv"
 HUELLA = RAIZ / "modelo" / "revisadas_huella.txt"
 INTENCIONES = {"saludo", "despedida", "clima_actual", "pronostico", "paraguas", "ropa",
                "vuelo", "taxi", "transporte", "contabilidad", "anime", "deportes", "bolsa", "compras", "ayuda", "otro"}
-TAMANO_PAGINA = 1000
+API = "https://api.github.com"
+ETIQUETA = "revisada"
+POR_PAGINA = 100
+LARGO_MAXIMO = 200  # lo mismo que acepta la pagina
 
 
-def obtener_json_supabase(url, clave):
-    """GET a la API REST de Supabase con la clave secreta."""
-    cabeceras = {"apikey": clave}
-    # Las claves antiguas son JWT (empiezan con eyJ) y tambien van como Bearer
-    if clave.startswith("eyJ"):
-        cabeceras["Authorization"] = f"Bearer {clave}"
-    peticion = urllib.request.Request(url, headers=cabeceras)
-    with urllib.request.urlopen(peticion, timeout=30) as respuesta:
+def obtener_json_github(url, token):
+    """GET a la API de GitHub; el token es opcional (sin el, el limite es mas bajo)."""
+    cabeceras = {"Accept": "application/vnd.github+json", "User-Agent": "asistente-virtual-web"}
+    if token:
+        cabeceras["Authorization"] = f"Bearer {token}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=30) as respuesta:
         return json.load(respuesta)
 
 
-def descargar(url_base, clave, obtener_json=obtener_json_supabase):
-    """Devuelve una lista de (texto, intencion) revisadas, sin duplicados."""
-    filas, desde = [], 0
+def leer_reporte(cuerpo):
+    """(frase, intencion_correcta) del cuerpo de un reporte, o None si no tiene el formato."""
+    campos = {}
+    for linea in (cuerpo or "").splitlines():
+        clave, separador, valor = linea.partition(":")
+        if separador:
+            campos.setdefault(clave.strip().lower(), valor.strip())
+    frase, correcta = campos.get("frase", ""), campos.get("correcta", "")
+    if not frase or correcta not in INTENCIONES or len(frase) > LARGO_MAXIMO:
+        return None
+    return frase, correcta
+
+
+def descargar(repositorio, token, obtener_json=obtener_json_github):
+    """Lista de (texto, intencion) de los reportes con la etiqueta 'revisada', sin duplicados."""
+    reportes, pagina = [], 1
     while True:
-        consulta = urllib.parse.urlencode({
-            "select": "texto,intencion_correcta",
-            "revisada": "eq.true",
-            "intencion_correcta": "not.is.null",
-            "order": "id",
-            "limit": TAMANO_PAGINA,
-            "offset": desde,
-        })
-        pagina = obtener_json(f"{url_base.rstrip('/')}/rest/v1/frases?{consulta}", clave)
-        filas.extend(pagina)
-        if len(pagina) < TAMANO_PAGINA:
+        consulta = urllib.parse.urlencode({"labels": ETIQUETA, "state": "all",
+                                           "per_page": POR_PAGINA, "page": pagina})
+        lote = obtener_json(f"{API}/repos/{repositorio}/issues?{consulta}", token)
+        # La API de issues tambien devuelve pull requests: se descartan
+        reportes.extend(r for r in lote if "pull_request" not in r)
+        if len(lote) < POR_PAGINA:
             break
-        desde += TAMANO_PAGINA
+        pagina += 1
 
     vistas, salida = set(), []
-    for fila in filas:
-        texto = (fila.get("texto") or "").strip()
-        intencion = fila.get("intencion_correcta")
-        clave_norm = normalizar(texto)
-        # Se descartan vacias, intenciones desconocidas y repetidas
-        if not clave_norm or intencion not in INTENCIONES or clave_norm in vistas:
+    # Del mas antiguo al mas nuevo, para que el orden del CSV (y su huella) sea estable
+    for reporte in sorted(reportes, key=lambda r: r.get("number", 0)):
+        fila = leer_reporte(reporte.get("body"))
+        if not fila or normalizar(fila[0]) in vistas or not normalizar(fila[0]):
             continue
-        vistas.add(clave_norm)
-        salida.append((texto, intencion))
+        vistas.add(normalizar(fila[0]))
+        salida.append(fila)
     return salida
 
 
@@ -94,12 +107,13 @@ def guardar(filas, ruta=SALIDA, ruta_huella=HUELLA):
 
 
 def main():
-    url = os.environ.get("SUPABASE_URL", "").strip()
-    clave = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
-    if not url or not clave:
-        print("Faltan SUPABASE_URL o SUPABASE_SERVICE_KEY", file=sys.stderr)
+    repositorio = os.environ.get("GITHUB_REPOSITORY", "jhoansp/asistente-virtual-web")
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    try:
+        filas = descargar(repositorio, token)
+    except OSError as error:
+        print(f"No se pudieron leer los reportes de GitHub: {error}", file=sys.stderr)
         sys.exit(1)
-    filas = descargar(url, clave)
     cambio = guardar(filas)
     print(f"Frases revisadas: {len(filas)}")
     print(f"Archivo cambiado: {'si' if cambio else 'no'}")

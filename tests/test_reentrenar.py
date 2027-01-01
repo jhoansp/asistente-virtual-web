@@ -1,4 +1,4 @@
-"""Pruebas de la descarga desde Supabase y del control de calidad (sin red)."""
+"""Pruebas de la descarga de reportes de GitHub y del control de calidad (sin red)."""
 
 import json
 import sys
@@ -14,40 +14,45 @@ import descargar_revisadas as dr  # noqa: E402
 from control_calidad import comparar  # noqa: E402
 
 
-def supabase_falso(filas):
-    """Imita la API REST: aplica limit/offset y guarda las consultas recibidas."""
+def github_falso(reportes):
+    """Imita la API de issues: pagina con per_page/page y guarda las consultas recibidas."""
     consultas = []
 
-    def obtener_json(url, clave):
+    def obtener_json(url, token):
         consultas.append(url)
         p = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(url).query))
-        desde, limite = int(p["offset"]), int(p["limit"])
-        return filas[desde:desde + limite]
+        pagina, tamano = int(p["page"]), int(p["per_page"])
+        return reportes[(pagina - 1) * tamano:pagina * tamano]
 
     return obtener_json, consultas
 
 
+def reporte(numero, frase, correcta, **extra):
+    return {"number": numero, "body": f"frase: {frase}\nentendi: otro\ncorrecta: {correcta}\n", **extra}
+
+
 class TestDescargar(unittest.TestCase):
     def test_filtra_y_quita_duplicados(self):
-        filas = [
-            {"texto": "clima en Quito", "intencion_correcta": "clima_actual"},
-            {"texto": "Clima en QUITO!", "intencion_correcta": "clima_actual"},  # duplicado
-            {"texto": "  ", "intencion_correcta": "saludo"},                     # vacia
-            {"texto": "dime algo", "intencion_correcta": "inventada"},           # no existe
-            {"texto": "dime algo", "intencion_correcta": "otro"},
+        reportes = [
+            reporte(3, "Clima en QUITO!", "clima_actual"),                 # duplicado (el 1 es mas antiguo)
+            reporte(1, "clima en Quito", "clima_actual"),
+            reporte(2, "dime algo", "inventada"),                          # intencion que no existe
+            reporte(4, "dime algo", "otro"),
+            {"number": 5, "body": "texto libre sin formato"},             # no sigue el formato
+            reporte(6, "x" * 300, "otro"),                                 # demasiado larga
+            reporte(7, "hola que tal", "saludo", pull_request={}),        # un pull request, no un reporte
         ]
-        obtener, consultas = supabase_falso(filas)
-        resultado = dr.descargar("https://x.supabase.co/", "clave", obtener)
+        obtener, consultas = github_falso(reportes)
+        resultado = dr.descargar("dueno/repo", "token", obtener)
         self.assertEqual(resultado, [("clima en Quito", "clima_actual"), ("dime algo", "otro")])
-        # Solo pide filas revisadas y con intencion correcta
-        self.assertIn("revisada=eq.true", consultas[0])
-        self.assertIn("intencion_correcta=not.is.null", consultas[0])
+        # Solo pide reportes con la etiqueta que pone el dueno del repositorio
+        self.assertIn("labels=revisada", consultas[0])
+        self.assertIn("/repos/dueno/repo/issues", consultas[0])
 
     def test_pagina_resultados(self):
-        filas = [{"texto": f"frase {i}", "intencion_correcta": "otro"}
-                 for i in range(dr.TAMANO_PAGINA + 5)]
-        obtener, consultas = supabase_falso(filas)
-        self.assertEqual(len(dr.descargar("https://x.supabase.co", "clave", obtener)), len(filas))
+        reportes = [reporte(i, f"frase {i}", "otro") for i in range(dr.POR_PAGINA + 5)]
+        obtener, consultas = github_falso(reportes)
+        self.assertEqual(len(dr.descargar("dueno/repo", "", obtener)), len(reportes))
         self.assertEqual(len(consultas), 2)
 
     def test_huella_detecta_cambios(self):
@@ -84,13 +89,11 @@ class TestControlCalidad(unittest.TestCase):
 
 class TestIntenciones(unittest.TestCase):
     def test_coinciden_con_el_modelo(self):
-        # Si se agrega una intencion al modelo hay que agregarla aqui y en supabase/
+        # Si se agrega una intencion al modelo hay que agregarla aqui y en web/reportes.js
         clases = json.loads((RAIZ / "modelo" / "clases.json").read_text(encoding="utf-8"))
         self.assertEqual(set(clases), dr.INTENCIONES)
-        for sql in ("esquema.sql", "actualizar_intenciones.sql"):
-            texto = (RAIZ / "supabase" / sql).read_text(encoding="utf-8")
-            with self.subTest(sql=sql):
-                self.assertTrue(all(f"'{c}'" in texto for c in clases))
+        reportes_js = (RAIZ / "web" / "reportes.js").read_text(encoding="utf-8")
+        self.assertTrue(all(f"{c}:" in reportes_js for c in clases))
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
 - [x] Paso 2: exportar a ONNX y verificar que las predicciones coinciden
 - [x] Paso 3: extraer la ciudad y consultar Open-Meteo
 - [x] Paso 4: interfaz web en GitHub Pages
-- [x] Paso 5: reentrenamiento automático con GitHub Actions y Supabase (falta configurar Supabase, ver abajo)
+- [x] Paso 5: reentrenamiento automático con GitHub Actions y reportes de GitHub (sin keys)
 
 ## Intenciones
 
@@ -223,36 +223,28 @@ cada push a `main` que toque la web, el modelo o el código. Para que funcione:
 1. El repositorio tiene que ser público (o la cuenta tener GitHub Pro para Pages privado).
 2. En *Settings > Pages > Build and deployment > Source* elegir **GitHub Actions**.
 
-## Reentrenamiento automático con Supabase
+## Reentrenamiento automático sin keys
 
-1. La página guarda en Supabase las frases con confianza menor al 60% y los votos
-   "Correcto"/"Incorrecto" de los usuarios. Con la clave pública solo se puede **insertar**:
-   nadie puede leer, cambiar ni borrar frases desde la web.
-2. Tú revisas las frases en Supabase (*Table Editor > frases*, o la vista
-   `frases_pendientes`): llenas `intencion_correcta` y marcas `revisada = true`.
-3. Cada lunes, `.github/workflows/reentrenar.yml` descarga solo las frases revisadas,
-   reentrena, exporta a ONNX y pasa un control de calidad: si la precisión en
+Orbi no usa bases de datos, cuentas ni keys: no guarda preguntas y la página no envía
+nada por su cuenta (la prueba del navegador lo comprueba).
+
+1. Bajo cada respuesta hay "Correcto" / "Incorrecto". "Incorrecto" pregunta qué se
+   quería y arma un enlace a un reporte nuevo (*issue*) de este repositorio, con la frase
+   y la intención correcta. La persona lo envía con su propia cuenta de GitHub, después de
+   ver el texto (es público).
+2. Tú revisas los reportes y, si la intención correcta está bien, les pones la etiqueta
+   `revisada`. Solo el dueño del repositorio (o quien tenga permiso de *triage*) puede poner
+   etiquetas, así que nadie más puede meter frases al entrenamiento.
+3. Cada lunes, `.github/workflows/reentrenar.yml` lee solo los reportes con esa etiqueta
+   (con el token que GitHub Actions ya trae; no hay que crear secretos), reentrena,
+   exporta a ONNX y pasa un control de calidad: si la precisión en
    `data/prueba_manual.csv` baja, o sube la fracción de esas frases con confianza bajo
    el umbral (45%, el asistente no las responde), o baja la prueba masiva (más de 0,5 puntos,
    o bajo 97% en las frases a mano y 92% con ruido), el modelo nuevo **no** se publica. Si pasa, hace commit
    del modelo y vuelve a publicar la página. También se puede lanzar a mano en *Actions*.
 
-Las frases de los visitantes no se suben al repositorio (es público): el workflow las
-descarga en cada ejecución y solo guarda su huella en `modelo/revisadas_huella.txt`.
-
-### Configurar Supabase (una sola vez)
-
-1. Crear un proyecto gratis en [supabase.com](https://supabase.com).
-2. En *SQL Editor*, pegar y ejecutar `supabase/esquema.sql`. Si la tabla ya existía de una
-   versión anterior, ejecutar además `supabase/actualizar_intenciones.sql` para que acepte
-   las intenciones nuevas.
-3. En *Project Settings > API Keys*, copiar la URL del proyecto y la clave **pública**
-   (publishable o anon) en `web/config.js`.
-4. En GitHub, *Settings > Secrets and variables > Actions*:
-   - pestaña *Variables*: `SUPABASE_URL` con la URL del proyecto;
-   - pestaña *Secrets*: `SUPABASE_SERVICE_KEY` con la clave **secreta** (secret o service_role).
-
-La clave secreta nunca va en `web/config.js` ni en ningún archivo del repositorio.
+Las frases revisadas no se copian al repositorio: el workflow las lee en cada ejecución y
+solo guarda su huella en `modelo/revisadas_huella.txt`.
 
 ## Pruebas
 
@@ -303,12 +295,10 @@ src/compras.py            búsquedas en tiendas y comparación de precios
 src/viajes.py             vuelos, taxi y transporte (aeropuerto cercano y enlaces)
 src/asistente.py          asistente por consola que une todo
 src/construir_sitio.py    arma _site/ para GitHub Pages
-src/descargar_revisadas.py  descarga de Supabase las frases revisadas
+src/descargar_revisadas.py  lee los reportes de GitHub con la etiqueta revisada
 src/control_calidad.py    impide publicar un modelo que empeora
 src/evaluar_comprension.py  prueba masiva y ciega con variantes con errores de tipeo
 src/corregir.py           "¿quisiste decir ...?": lugares, equipos y palabras mal escritas
-supabase/esquema.sql      tabla, reglas de seguridad y vista de revisión
-supabase/actualizar_intenciones.sql  lista de intenciones para una tabla ya creada
 web/                      página web (HTML, CSS y JS)
 tests/                    pruebas sin red (Python, paridad con JS y navegador)
 .github/workflows/        publicación en Pages, reentrenamiento semanal y datos de bolsa y deportes
