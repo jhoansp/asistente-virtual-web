@@ -348,3 +348,11 @@ body {
   font: inherit;
 }
 .votos a { color: var(--texto); align-self: center; }
+
+/* Panel de fuentes y creditos (cerrado por defecto, bajo el aviso) */
+.creditos { margin: 2px 8px 0; font-size: 0.74rem; color: var(--texto-suave); }
+.creditos summary { cursor: pointer; width: max-content; }
+.creditos ul { margin: 6px 0; padding-left: 18px; }
+.creditos li { margin: 2px 0; }
+.creditos p { margin: 4px 0 0; }
+.creditos a { color: var(--texto); }

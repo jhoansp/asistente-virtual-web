@@ -189,6 +189,25 @@ en medio se haya hablado de otra cosa. Si el seguimiento ya es una pregunta clar
 tema ("y cómo quedó el Barcelona" después del clima), se responde como pregunta nueva. En
 la web, el pie de la respuesta muestra cómo se entendió ("entendí: ...").
 
+### Fuentes y licencias
+
+La página tiene un panel "Fuentes y créditos" (bajo el cuadro de texto) con las
+atribuciones que piden las fuentes:
+
+| Fuente | Uso | Licencia o condición |
+|---|---|---|
+| Open-Meteo | clima y geocodificación | datos CC BY 4.0 (atribución visible) |
+| OpenStreetMap (Nominatim, Overpass) | lugares y paradas | ODbL (atribución visible) |
+| GeoNames (world-cities) | sugerencias de ciudades | CC BY 4.0 |
+| OurAirports | aeropuertos | dominio público |
+| ESPN, TheSportsDB | deportes | API no oficial de ESPN; TheSportsDB con su key pública de pruebas |
+| Yahoo Finance, Stooq | bolsa (copia diaria) | uso no comercial |
+| CoinGecko | criptomonedas | API gratis con atribución |
+| Kitsu, Jikan (MyAnimeList) | anime | APIs públicas |
+| ONNX Runtime Web | modelo en el navegador | MIT |
+
+Cada respuesta de deportes, bolsa, anime y transporte dice además de qué fuente salió.
+
 ## Usar el modelo ONNX
 
 ```bash

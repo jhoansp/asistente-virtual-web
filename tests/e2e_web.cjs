@@ -346,6 +346,11 @@ function comprobar(condicion, mensaje) {
 
     // --- Reportes sin keys: nada se envia solo; "Incorrecto" arma un enlace a GitHub ---
     comprobar(await pagina.locator("#aviso").isVisible(), "aviso de privacidad visible");
+    // Creditos visibles (Open-Meteo y GeoNames piden CC BY 4.0; OpenStreetMap, ODbL)
+    await pagina.locator("#creditos summary").click();
+    const creditos = await pagina.locator("#creditos").innerText();
+    comprobar(["Open-Meteo", "CC BY 4.0", "OpenStreetMap", "ODbL", "GeoNames", "OurAirports", "ESPN", "CoinGecko",
+      "Kitsu"].every((f) => creditos.includes(f)), "panel de fuentes y créditos con las atribuciones");
     await preguntar("cuanto cuesta un pasaje a Lima");
     const ultima = pagina.locator(".mensaje.bot").last();
     await ultima.getByRole("button", { name: "Incorrecto", exact: true }).click();
