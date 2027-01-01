@@ -16,7 +16,15 @@ import urllib.request
 
 URL_GEOCODIFICACION = "https://geocoding-api.open-meteo.com/v1/search"
 URL_CLIMA = "https://api.open-meteo.com/v1/forecast"
+# Alternativa para buscar lugares si Open-Meteo falla o no encuentra el nombre
+# (OpenStreetMap; tambien encuentra barrios y direcciones). Sin API key.
+URL_NOMINATIM = "https://nominatim.openstreetmap.org/search"
 TIEMPO_ESPERA = 10  # segundos
+# Nominatim y Overpass piden que cada programa se identifique (sin datos personales)
+AGENTE = "asistente-virtual-web (+https://github.com/jhoansp/asistente-virtual-web)"
+# Errores de red o de respuesta que hacen pasar a la siguiente alternativa
+# (urllib.error.URLError y TimeoutError son OSError; un JSON roto es ValueError)
+ERRORES_DE_RED = (OSError, ValueError)
 
 # Codigos de tiempo WMO que usa Open-Meteo, traducidos al espanol
 CODIGOS_WMO = {
@@ -67,8 +75,23 @@ class LugarNoEncontrado(Exception):
 def obtener_json_http(url, parametros):
     """Hace un GET y devuelve el JSON de la respuesta."""
     consulta = url + "?" + urllib.parse.urlencode(parametros)
-    with urllib.request.urlopen(consulta, timeout=TIEMPO_ESPERA) as respuesta:
+    pedido = urllib.request.Request(consulta, headers={"User-Agent": AGENTE})
+    with urllib.request.urlopen(pedido, timeout=TIEMPO_ESPERA) as respuesta:
         return json.load(respuesta)
+
+
+def con_alternativas(intentos):
+    """
+    Redundancia: prueba cada funcion (sin argumentos) en orden y devuelve el
+    primer resultado. Si todas fallan por la red, relanza el ultimo error.
+    """
+    ultimo = None
+    for intento in intentos:
+        try:
+            return intento()
+        except ERRORES_DE_RED as error:
+            ultimo = error
+    raise ultimo or ValueError("sin alternativas")
 
 
 def describir(codigo):
@@ -76,10 +99,10 @@ def describir(codigo):
     return CODIGOS_WMO.get(codigo, f"condicion {codigo}")
 
 
-def geocodificar(nombre, obtener_json=obtener_json_http):
+def _geocodificar_open_meteo(nombre, obtener_json):
     """
-    Busca un lugar por nombre. Si no aparece con el nombre completo, prueba
-    quitando la ultima palabra ("Quito centro" -> "Quito").
+    Busca en Open-Meteo. Si no aparece con el nombre completo, prueba quitando
+    la ultima palabra ("Quito centro" -> "Quito"). None si no lo encuentra.
     """
     palabras = nombre.split()
     while palabras:
@@ -97,6 +120,43 @@ def geocodificar(nombre, obtener_json=obtener_json_http):
                 "zona_horaria": r.get("timezone", "auto"),
             }
         palabras = palabras[:-1]
+    return None
+
+
+def _geocodificar_nominatim(nombre, obtener_json):
+    """Busca en Nominatim (OpenStreetMap). None si no lo encuentra."""
+    datos = obtener_json(URL_NOMINATIM, {
+        "q": nombre, "format": "jsonv2", "limit": 1, "addressdetails": 1, "accept-language": "es",
+    })
+    if not datos:
+        return None
+    r = datos[0]
+    return {
+        "nombre": r.get("name") or r["display_name"].split(",")[0],
+        "pais": (r.get("address") or {}).get("country", ""),
+        "latitud": float(r["lat"]),
+        "longitud": float(r["lon"]),
+        "zona_horaria": "auto",  # Open-Meteo la calcula con las coordenadas
+    }
+
+
+def geocodificar(nombre, obtener_json=obtener_json_http):
+    """
+    Busca un lugar por nombre: primero en Open-Meteo y, si falla la red o no lo
+    encuentra, en Nominatim. LugarNoEncontrado si ninguno lo tiene.
+    """
+    error_red = None
+    for buscar in (_geocodificar_open_meteo, _geocodificar_nominatim):
+        try:
+            lugar = buscar(nombre, obtener_json)
+        except ERRORES_DE_RED as error:
+            error_red = error
+            continue
+        if lugar:
+            return lugar
+    # Si alguno fallo por la red no se sabe si el lugar existe: se informa el error
+    if error_red:
+        raise error_red
     raise LugarNoEncontrado(nombre)
 
 

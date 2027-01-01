@@ -1,7 +1,7 @@
-# asistente-virtual-web
+# Orbi (asistente-virtual-web)
 
-Asistente virtual básico que entiende preguntas sobre el clima, vuelos, taxis y transporte
-público de cualquier ciudad o país. Un clasificador de intenciones pequeño (exportado a ONNX)
+Orbi es un asistente virtual gratis que entiende preguntas sobre el clima, vuelos, taxis y
+transporte público de cualquier ciudad o país. Un clasificador de intenciones pequeño (exportado a ONNX)
 corre en el navegador. Los datos del clima vienen de Open-Meteo y los aeropuertos de
 OurAirports.
 
@@ -35,7 +35,26 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
   del teléfono. DiDi, Cabify e inDrive no publican enlaces con ruta, así que solo se
   indica que se abran a mano; también se da la ruta en Google Maps.
 - `transporte` ("cómo llego en metro a Sol", "paradas de bus cerca"): ruta en transporte
-  público o búsqueda de paradas en Google Maps. No consulta ninguna API.
+  público en Google Maps, o las 5 paradas más cercanas (bus, metro, tren o tranvía) con
+  su distancia, sacadas de OpenStreetMap con la API de Overpass.
+
+## Redundancia
+
+Si un servicio no responde, se usa otro:
+
+| Qué | Primero | Alternativa |
+|---|---|---|
+| Buscar un lugar | Open-Meteo | Nominatim (OpenStreetMap), que además encuentra barrios y direcciones |
+| Paradas cercanas | overpass-api.de | overpass.private.coffee, luego overpass.kumi.systems |
+| Paradas, si Overpass no responde o no hay ubicación | | enlace de búsqueda en Google Maps |
+
+`clima.con_alternativas` (Python) y `conAlternativas` (JS) prueban cada opción en orden.
+
+## Interfaz
+
+Estilo "liquid glass": paneles translúcidos con desenfoque sobre un fondo de color, con
+modo oscuro. Si el navegador no soporta el desenfoque, o el sistema pide menos
+transparencia o menos animaciones, los paneles pasan a ser opacos y sin movimiento.
 
 Los aeropuertos (`web/datos/aeropuertos.json`) se regeneran con
 `python data/generar_aeropuertos.py`: solo los que tienen vuelos regulares y código IATA.

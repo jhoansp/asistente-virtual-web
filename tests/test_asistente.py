@@ -19,6 +19,8 @@ HOY = date(2026, 12, 18)  # viernes
 
 def api_falsa(url, parametros):
     """Imita las respuestas de Open-Meteo con datos fijos."""
+    if url == clima.URL_NOMINATIM:
+        return []  # la alternativa tampoco conoce los lugares inventados
     if url == clima.URL_GEOCODIFICACION:
         if parametros["name"].lower() == "quito":
             return {"results": [{"name": "Quito", "country": "Ecuador", "latitude": -0.22,

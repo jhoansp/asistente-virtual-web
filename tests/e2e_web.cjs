@@ -87,6 +87,21 @@ function comprobar(condicion, mensaje) {
     ruta.fulfill({ json: apiFalsa(ruta.request().url()), headers: { "Access-Control-Allow-Origin": "*" } });
   };
   await pagina.route(/open-meteo\.com/, rutaClima);
+  // OpenStreetMap falso: Nominatim no conoce nada (como Open-Meteo con lugares
+  // inventados) y Overpass responde con dos paradas; el primer servidor de
+  // Overpass esta "caido" para probar que se usa el siguiente
+  const pedidosOverpass = [];
+  await pagina.route(/nominatim\.openstreetmap\.org/, (ruta) =>
+    ruta.fulfill({ json: [], headers: { "Access-Control-Allow-Origin": "*" } }));
+  await pagina.route(/overpass/, (ruta) => {
+    const u = ruta.request().url();
+    pedidosOverpass.push(u);
+    if (u.startsWith("https://overpass-api.de/")) return ruta.abort();
+    ruta.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { elements: [
+      { type: "node", lat: -0.2195, lon: -78.5120, tags: { name: "La Y", highway: "bus_stop" } },
+      { type: "node", lat: -0.2250, lon: -78.5100, tags: { highway: "bus_stop" } },
+    ] } });
+  });
   // La prueba nunca debe escribir en el Supabase real: se bloquea cualquier supabase.co
   // (las rutas registradas despues tienen prioridad, asi el Supabase falso sigue funcionando)
   await pagina.route(/supabase\.co/, (ruta) => ruta.abort());
@@ -172,6 +187,13 @@ function comprobar(condicion, mensaje) {
     const maps = new URL(e[0].url);
     comprobar(r.includes("transporte") && maps.searchParams.get("travelmode") === "transit" &&
       maps.searchParams.get("destination") === "Sol", "transporte: " + r.split("\n")[0]);
+
+    r = await preguntar("Paradas de bus cerca");
+    e = await enlaces();
+    const servidores = new Set(pedidosOverpass.map((u) => new URL(u).hostname));
+    comprobar(r.includes("Paradas de bus más cercanas cerca de ti (OpenStreetMap)") && r.includes("- La Y, a ") &&
+      r.includes("Parada sin nombre") && e[0].texto === "La Y" && servidores.size === 2,
+      "paradas con OpenStreetMap usando el servidor de respaldo: " + r.split("\n")[1]);
 
     r = await preguntar("clima en Xyzlandia");
     comprobar(r.includes("No encontré"), "lugar inexistente: " + r.split("\n")[0]);

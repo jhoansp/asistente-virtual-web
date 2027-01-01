@@ -23,7 +23,7 @@ DIAS_PRONOSTICO = 7
 NOMBRES_DIA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 RESPUESTAS_FIJAS = {
-    "saludo": "Hola. Puedo decirte el clima de cualquier ciudad o país. Por ejemplo: "
+    "saludo": "Hola, soy Orbi. Te ayudo con el clima, vuelos, taxis y transporte de cualquier ciudad. Por ejemplo: "
               "'qué clima hace en Quito' o 'va a llover mañana en Madrid'.",
     "despedida": "Hasta luego.",
     "ayuda": "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto "

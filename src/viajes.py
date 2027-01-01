@@ -8,6 +8,10 @@ puesta a servicios que cualquiera puede abrir:
     y muestra el precio antes de pedir)
   - Google Maps (rutas en carro o transporte publico y busquedas cercanas)
 
+Las paradas cercanas se listan en el chat con OpenStreetMap (Overpass API).
+Hay tres servidores Overpass: si uno no responde se usa el siguiente, y si
+ninguno responde queda el enlace de Google Maps.
+
 El aeropuerto mas cercano sale de web/datos/aeropuertos.json (OurAirports,
 dominio publico), generado con data/generar_aeropuertos.py.
 """
@@ -33,14 +37,28 @@ KM_PREFERIR_GRANDE = 150
 RADIO_TIERRA_KM = 6371.0
 
 PALABRAS_VUELO = {"vuelo", "vuelos", "volar", "avion", "pasaje", "pasajes", "boleto", "boletos"}
-# Palabras del medio de transporte -> que buscar en Google Maps
-MEDIOS = [
-    ({"metro", "subte", "subterraneo"}, "estaciones de metro"),
-    ({"tren", "trenes"}, "estaciones de tren"),
-    ({"tranvia"}, "paradas de tranvía"),
-    ({"bus", "buses", "autobus", "colectivo", "micro", "omnibus"}, "paradas de bus"),
+# Servidores publicos de Overpass (OpenStreetMap), en orden de preferencia
+URLS_OVERPASS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
 ]
-BUSQUEDA_GENERAL = "paradas de transporte público"
+PARADAS_MAXIMAS = 5
+ENLACES_PARADAS = 3  # cuantas paradas llevan boton a Google Maps
+
+# Palabras del medio -> (que buscar en Google Maps, radio en metros, filtros de Overpass)
+MEDIOS = [
+    ({"metro", "subte", "subterraneo"}, "estaciones de metro", 1500,
+     ['nwr["station"="subway"]', 'nwr["railway"="station"]["subway"="yes"]']),
+    ({"tren", "trenes"}, "estaciones de tren", 3000,
+     ['nwr["railway"="station"]', 'nwr["railway"="halt"]']),
+    ({"tranvia"}, "paradas de tranvía", 1000, ['nwr["railway"="tram_stop"]']),
+    ({"bus", "buses", "autobus", "colectivo", "micro", "omnibus"}, "paradas de bus", 600,
+     ['nwr["highway"="bus_stop"]', 'nwr["amenity"="bus_station"]']),
+]
+MEDIO_GENERAL = (set(), "paradas de transporte público", 800,
+                 ['nwr["highway"="bus_stop"]', 'nwr["amenity"="bus_station"]',
+                  'nwr["railway"~"^(station|halt|tram_stop)$"]'])
 OTRAS_APPS = ("DiDi, Cabify o inDrive no permiten abrir la ruta desde otra página: "
               "ábrelas y escribe el destino allí.")
 
@@ -220,11 +238,53 @@ def responder_taxi(texto, obtener_json, hoy, obtener_ubicacion=None):
     return respuesta + " " + OTRAS_APPS, enlaces
 
 
-def responder_transporte(texto, obtener_json=None, hoy=None, obtener_ubicacion=None):
-    """No consulta ninguna API: Google Maps calcula la ruta o busca las paradas."""
+def consulta_overpass(latitud, longitud, radio, filtros):
+    """Consulta Overpass QL: elementos con esos filtros dentro del radio."""
+    partes = "".join(f"{f}(around:{radio},{latitud},{longitud});" for f in filtros)
+    return f"[out:json][timeout:15];({partes});out center 80;"
+
+
+def paradas_cercanas(latitud, longitud, radio, filtros, obtener_json):
+    """
+    Las paradas mas cercanas segun OpenStreetMap, probando cada servidor de
+    Overpass. Lista de {nombre, latitud, longitud, distancia (m)}; las paradas
+    con el mismo nombre (una a cada lado de la calle) cuentan una vez.
+    """
+    consulta = consulta_overpass(latitud, longitud, radio, filtros)
+    datos = clima.con_alternativas(
+        [lambda url=url: obtener_json(url, {"data": consulta}) for url in URLS_OVERPASS])
+    paradas = []
+    for e in datos.get("elements", []):
+        # Nodos traen lat/lon; vias y relaciones traen el centro
+        lat, lon = e.get("lat", e.get("center", {}).get("lat")), e.get("lon", e.get("center", {}).get("lon"))
+        if lat is None or lon is None:
+            continue
+        etiquetas = e.get("tags", {})
+        nombre = etiquetas.get("name") or (f"Parada {etiquetas['ref']}" if etiquetas.get("ref") else "Parada sin nombre")
+        paradas.append({"nombre": nombre, "latitud": lat, "longitud": lon,
+                        "distancia": distancia_km(latitud, longitud, lat, lon) * 1000})
+    paradas.sort(key=lambda x: x["distancia"])
+    vistas, unicas = set(), []
+    for parada in paradas:
+        if parada["nombre"] in vistas and parada["nombre"] != "Parada sin nombre":
+            continue
+        vistas.add(parada["nombre"])
+        unicas.append(parada)
+    return unicas[:PARADAS_MAXIMAS]
+
+
+def texto_distancia(metros):
+    """'a 120 m' o 'a 1,4 km'."""
+    if metros < 1000:
+        return f"a {clima.redondear(metros)} m"
+    return f"a {clima.redondear(metros / 100) / 10:.1f} km".replace(".", ",")
+
+
+def responder_transporte(texto, obtener_json=clima.obtener_json_http, hoy=None, obtener_ubicacion=None):
+    """Ruta en Google Maps, o las paradas cercanas con OpenStreetMap."""
     origen_n, destino_n = extraer_ruta(texto)
     palabras = set(normalizar(texto).split())
-    busqueda = next((b for claves, b in MEDIOS if palabras & claves), BUSQUEDA_GENERAL)
+    _, busqueda, radio, filtros = next((m for m in MEDIOS if palabras & m[0]), MEDIO_GENERAL)
     if pide_ubicacion(texto):
         origen_n = None
     if destino_n:
@@ -232,12 +292,26 @@ def responder_transporte(texto, obtener_json=None, hoy=None, obtener_ubicacion=N
         return (f"Ruta en transporte público{desde} hasta {destino_n} en Google Maps, "
                 "con horarios y transbordos:",
                 [("Ver la ruta (Google Maps)", enlace_maps_ruta(destino_n, origen_n, "transit"))])
-    if origen_n:
-        consulta = f"{busqueda} en {origen_n}"
-        return (f"Estas son las {busqueda} en {origen_n} según Google Maps:",
-                [(f"Ver {busqueda} (Google Maps)", enlace_maps_buscar(consulta))])
-    return (f"Estas son las {busqueda} cerca de ti según Google Maps (usa tu ubicación):",
-            [(f"Ver {busqueda} (Google Maps)", enlace_maps_buscar(busqueda))])
+
+    # Paradas cercanas: hace falta un punto (la ciudad nombrada o el usuario)
+    consulta_maps = f"{busqueda} en {origen_n}" if origen_n else busqueda
+    enlace_maps = (f"Ver {busqueda} (Google Maps)", enlace_maps_buscar(consulta_maps))
+    donde = f"en {origen_n}" if origen_n else "cerca de ti"
+    try:
+        lugar = (clima.geocodificar(origen_n, obtener_json) if origen_n
+                 else _ubicacion(obtener_ubicacion, ""))
+        paradas = paradas_cercanas(lugar["latitud"], lugar["longitud"], radio, filtros, obtener_json)
+    except (FaltaDato, clima.LugarNoEncontrado, *clima.ERRORES_DE_RED):
+        # Sin ubicacion o sin OpenStreetMap, Google Maps sigue sirviendo
+        return (f"Estas son las {busqueda} {donde} según Google Maps:", [enlace_maps])
+    if not paradas:
+        return (f"OpenStreetMap no tiene {busqueda} a menos de {radio} m. "
+                "Prueba en Google Maps:", [enlace_maps])
+    lineas = [f"{busqueda.capitalize()} más cercanas {donde} (OpenStreetMap):"]
+    lineas += [f"- {p['nombre']}, {texto_distancia(p['distancia'])}" for p in paradas]
+    enlaces = [(p["nombre"], enlace_maps_buscar(f"{p['latitud']},{p['longitud']}"))
+               for p in paradas[:ENLACES_PARADAS]]
+    return "\n".join(lineas), enlaces + [enlace_maps]
 
 
 # Intencion -> funcion que la responde

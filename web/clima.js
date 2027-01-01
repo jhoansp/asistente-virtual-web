@@ -2,6 +2,9 @@
 
 export const URL_GEOCODIFICACION = "https://geocoding-api.open-meteo.com/v1/search";
 export const URL_CLIMA = "https://api.open-meteo.com/v1/forecast";
+// Alternativa para buscar lugares si Open-Meteo falla o no encuentra el nombre
+// (OpenStreetMap; tambien encuentra barrios y direcciones). Sin API key.
+export const URL_NOMINATIM = "https://nominatim.openstreetmap.org/search";
 
 // Codigos de tiempo WMO que usa Open-Meteo, traducidos al espanol
 const CODIGOS_WMO = {
@@ -70,19 +73,36 @@ export function ubicacionDelNavegador({ tiempoEspera = 10000 } = {}) {
   });
 }
 
-/** GET que devuelve el JSON de la respuesta. */
+/** GET que devuelve el JSON de la respuesta (corta a los 10 s para pasar a la alternativa). */
 export async function obtenerJsonHttp(url, parametros) {
-  const respuesta = await fetch(url + "?" + new URLSearchParams(parametros));
+  const respuesta = await fetch(url + "?" + new URLSearchParams(parametros),
+    { signal: AbortSignal.timeout(10000) });
   if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
   return respuesta.json();
+}
+
+/**
+ * Redundancia: prueba cada funcion (async, sin argumentos) en orden y devuelve
+ * el primer resultado. Si todas fallan, relanza el ultimo error.
+ */
+export async function conAlternativas(intentos) {
+  let ultimo = new Error("sin alternativas");
+  for (const intento of intentos) {
+    try {
+      return await intento();
+    } catch (error) {
+      ultimo = error;
+    }
+  }
+  throw ultimo;
 }
 
 export function describir(codigo) {
   return CODIGOS_WMO[codigo] ?? `condición ${codigo}`;
 }
 
-/** Busca un lugar; si no aparece, prueba quitando la ultima palabra. */
-export async function geocodificar(nombre, obtenerJson = obtenerJsonHttp) {
+/** Busca en Open-Meteo, quitando la ultima palabra si no aparece; null si no esta. */
+async function geocodificarOpenMeteo(nombre, obtenerJson) {
   let palabras = nombre.split(/\s+/).filter(Boolean);
   while (palabras.length) {
     const datos = await obtenerJson(URL_GEOCODIFICACION, {
@@ -97,6 +117,38 @@ export async function geocodificar(nombre, obtenerJson = obtenerJsonHttp) {
     }
     palabras = palabras.slice(0, -1);
   }
+  return null;
+}
+
+/** Busca en Nominatim (OpenStreetMap); null si no esta. */
+async function geocodificarNominatim(nombre, obtenerJson) {
+  const datos = await obtenerJson(URL_NOMINATIM, {
+    q: nombre, format: "jsonv2", limit: 1, addressdetails: 1, "accept-language": "es",
+  });
+  const r = (datos || [])[0];
+  if (!r) return null;
+  return {
+    nombre: r.name || r.display_name.split(",")[0], pais: (r.address || {}).country || "",
+    latitud: Number(r.lat), longitud: Number(r.lon), zona_horaria: "auto",
+  };
+}
+
+/**
+ * Busca un lugar: primero en Open-Meteo y, si falla la red o no lo encuentra,
+ * en Nominatim. LugarNoEncontrado si ninguno lo tiene.
+ */
+export async function geocodificar(nombre, obtenerJson = obtenerJsonHttp) {
+  let errorRed = null;
+  for (const buscar of [geocodificarOpenMeteo, geocodificarNominatim]) {
+    try {
+      const lugar = await buscar(nombre, obtenerJson);
+      if (lugar) return lugar;
+    } catch (error) {
+      errorRed = error;
+    }
+  }
+  // Si alguno fallo por la red no se sabe si el lugar existe: se informa el error
+  if (errorRed) throw errorRed;
   throw new LugarNoEncontrado(nombre);
 }
 

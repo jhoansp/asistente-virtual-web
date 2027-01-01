@@ -5,6 +5,7 @@ geocodificador es falso y los enlaces se revisan por sus parametros.
 
 import sys
 import unittest
+import urllib.error
 from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -26,7 +27,21 @@ QUITO = {"nombre": "tu ubicación", "pais": "", "latitud": -0.18, "longitud": -7
          "zona_horaria": "auto"}
 
 
+# Respuesta falsa de Overpass: dos paradas con el mismo nombre (una a cada lado
+# de la calle), una sin nombre y una estacion que es via (trae "center")
+OVERPASS = {"elements": [
+    {"type": "node", "lat": 40.4205, "lon": -3.7005, "tags": {"name": "Sol", "highway": "bus_stop"}},
+    {"type": "node", "lat": 40.4206, "lon": -3.7004, "tags": {"name": "Sol", "highway": "bus_stop"}},
+    {"type": "node", "lat": 40.4230, "lon": -3.7000, "tags": {"highway": "bus_stop"}},
+    {"type": "way", "center": {"lat": 40.4300, "lon": -3.7000}, "tags": {"name": "Gran Vía"}},
+]}
+
+
 def geocodificador_falso(url, parametros):
+    if url == clima.URL_NOMINATIM:
+        return []
+    if url in viajes.URLS_OVERPASS:
+        return OVERPASS
     if url != clima.URL_GEOCODIFICACION:
         raise AssertionError("viajes no deberia consultar el clima")
     datos = LUGARES.get(parametros["name"].lower())
@@ -102,11 +117,67 @@ class TestRespuestas(unittest.TestCase):
         self.assertEqual((p["destination"], p["travelmode"]), ("Sol", "transit"))
         self.assertNotIn("origin", p)  # Maps usa la ubicacion del usuario
 
-    def test_transporte_cerca(self):
-        _, enlaces = viajes.responder_transporte("paradas de bus cerca")
+    def transporte(self, texto, obtener_json=geocodificador_falso, ubicacion=None):
+        return viajes.responder_transporte(texto, obtener_json, HOY,
+                                           (lambda: ubicacion) if ubicacion else None)
+
+    def test_paradas_con_openstreetmap(self):
+        respuesta, enlaces = self.transporte("paradas de bus cerca de Madrid")
+        lineas = respuesta.splitlines()
+        # Sol una sola vez, ordenadas por distancia, y la via con su centro
+        self.assertEqual(len(lineas), 1 + 3)
+        self.assertTrue(lineas[1].startswith("- Sol, a "), lineas)
+        self.assertIn("Parada sin nombre", lineas[2])
+        self.assertIn("Gran Vía, a 1,1 km", lineas[3])
+        self.assertEqual(parametros(enlaces[0][1])["query"], "40.4205,-3.7005")
+        self.assertEqual(parametros(enlaces[-1][1])["query"], "paradas de bus en Madrid")
+
+    def test_paradas_cerca_del_usuario(self):
+        madrid = dict(QUITO, latitud=40.42, longitud=-3.70)
+        respuesta, _ = self.transporte("hay metro cerca de aca", ubicacion=madrid)
+        self.assertIn("cerca de ti (OpenStreetMap)", respuesta)
+
+    def test_servidor_caido_usa_el_siguiente(self):
+        pedidos = []
+
+        def primero_caido(url, parametros):
+            pedidos.append(url)
+            if url == viajes.URLS_OVERPASS[0]:
+                raise urllib.error.URLError("caido")
+            return geocodificador_falso(url, parametros)
+        respuesta, _ = self.transporte("paradas de bus en Madrid", primero_caido)
+        self.assertIn("- Sol", respuesta)
+        self.assertEqual([u for u in pedidos if "interpreter" in u], viajes.URLS_OVERPASS[:2])
+
+    def test_todos_caidos_queda_google_maps(self):
+        def overpass_caido(url, parametros):
+            if url in viajes.URLS_OVERPASS:
+                raise TimeoutError()
+            return geocodificador_falso(url, parametros)
+        respuesta, enlaces = self.transporte("paradas de bus en Madrid", overpass_caido)
+        self.assertIn("según Google Maps", respuesta)
+        self.assertEqual(parametros(enlaces[0][1])["query"], "paradas de bus en Madrid")
+
+    def test_sin_ubicacion_queda_google_maps(self):
+        _, enlaces = self.transporte("paradas de bus cerca")
         self.assertEqual(parametros(enlaces[0][1])["query"], "paradas de bus")
-        _, enlaces = viajes.responder_transporte("estaciones de metro en Madrid")
-        self.assertEqual(parametros(enlaces[0][1])["query"], "estaciones de metro en Madrid")
+
+
+class TestRedundancia(unittest.TestCase):
+    def test_geocodificar_con_nominatim_si_open_meteo_falla(self):
+        def open_meteo_caido(url, parametros):
+            if url == clima.URL_GEOCODIFICACION:
+                raise urllib.error.HTTPError(url, 429, "Too Many Requests", None, None)
+            return [{"name": "Madrid", "display_name": "Madrid, España", "lat": "40.4167",
+                     "lon": "-3.7033", "address": {"country": "España"}}]
+        lugar = clima.geocodificar("Madrid", open_meteo_caido)
+        self.assertEqual((lugar["nombre"], lugar["pais"], lugar["latitud"]), ("Madrid", "España", 40.4167))
+
+    def test_ambos_caidos_informa_el_error(self):
+        def todo_caido(url, parametros):
+            raise urllib.error.URLError("sin red")
+        with self.assertRaises(urllib.error.URLError):
+            clima.geocodificar("Madrid", todo_caido)
 
 
 class TestAsistenteViajes(unittest.TestCase):

@@ -2,6 +2,8 @@
 // Se arman enlaces con la ruta ya puesta a Google Flights, Skyscanner, Uber y
 // Google Maps. El aeropuerto mas cercano sale de datos/aeropuertos.json
 // (OurAirports, dominio publico), que solo se descarga la primera vez que hace falta.
+// Las paradas cercanas salen de OpenStreetMap (Overpass), con tres servidores de
+// respaldo; si ninguno responde queda el enlace de Google Maps.
 
 import * as clima from "./clima.js";
 import { extraerDia, extraerRuta, pideUbicacion } from "./extraer.js";
@@ -14,14 +16,26 @@ const KM_PREFERIR_GRANDE = 150;
 const RADIO_TIERRA_KM = 6371.0;
 
 const PALABRAS_VUELO = new Set(["vuelo", "vuelos", "volar", "avion", "pasaje", "pasajes", "boleto", "boletos"]);
-// Palabras del medio de transporte -> que buscar en Google Maps
-const MEDIOS = [
-  [["metro", "subte", "subterraneo"], "estaciones de metro"],
-  [["tren", "trenes"], "estaciones de tren"],
-  [["tranvia"], "paradas de tranvía"],
-  [["bus", "buses", "autobus", "colectivo", "micro", "omnibus"], "paradas de bus"],
+// Servidores publicos de Overpass (OpenStreetMap), en orden de preferencia
+export const URLS_OVERPASS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
 ];
-const BUSQUEDA_GENERAL = "paradas de transporte público";
+const PARADAS_MAXIMAS = 5;
+const ENLACES_PARADAS = 3; // cuantas paradas llevan boton a Google Maps
+
+// Palabras del medio -> [que buscar en Google Maps, radio en metros, filtros de Overpass]
+const MEDIOS = [
+  [["metro", "subte", "subterraneo"], "estaciones de metro", 1500,
+    ['nwr["station"="subway"]', 'nwr["railway"="station"]["subway"="yes"]']],
+  [["tren", "trenes"], "estaciones de tren", 3000, ['nwr["railway"="station"]', 'nwr["railway"="halt"]']],
+  [["tranvia"], "paradas de tranvía", 1000, ['nwr["railway"="tram_stop"]']],
+  [["bus", "buses", "autobus", "colectivo", "micro", "omnibus"], "paradas de bus", 600,
+    ['nwr["highway"="bus_stop"]', 'nwr["amenity"="bus_station"]']],
+];
+const MEDIO_GENERAL = [[], "paradas de transporte público", 800,
+  ['nwr["highway"="bus_stop"]', 'nwr["amenity"="bus_station"]', 'nwr["railway"~"^(station|halt|tram_stop)$"]']];
 const OTRAS_APPS = "DiDi, Cabify o inDrive no permiten abrir la ruta desde otra página: " +
   "ábrelas y escribe el destino allí.";
 
@@ -205,12 +219,49 @@ async function responderTaxi(texto, { obtenerJson, obtenerUbicacion, aeropuertos
   return { respuesta: respuesta + " " + OTRAS_APPS, enlaces };
 }
 
-/** No consulta ninguna API: Google Maps calcula la ruta o busca las paradas. */
-async function responderTransporte(texto) {
+/** Consulta Overpass QL: elementos con esos filtros dentro del radio. */
+export function consultaOverpass(latitud, longitud, radio, filtros) {
+  const partes = filtros.map((f) => `${f}(around:${radio},${latitud},${longitud});`).join("");
+  return `[out:json][timeout:15];(${partes});out center 80;`;
+}
+
+/**
+ * Las paradas mas cercanas segun OpenStreetMap, probando cada servidor de Overpass.
+ * Lista de {nombre, latitud, longitud, distancia (m)}; mismo nombre cuenta una vez.
+ */
+export async function paradasCercanas(latitud, longitud, radio, filtros, obtenerJson) {
+  const data = consultaOverpass(latitud, longitud, radio, filtros);
+  const datos = await clima.conAlternativas(URLS_OVERPASS.map((url) => () => obtenerJson(url, { data })));
+  const paradas = [];
+  for (const e of datos.elements || []) {
+    // Nodos traen lat/lon; vias y relaciones traen el centro
+    const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
+    if (lat === undefined || lon === undefined) continue;
+    const t = e.tags || {};
+    const nombre = t.name || (t.ref ? `Parada ${t.ref}` : "Parada sin nombre");
+    paradas.push({ nombre, latitud: lat, longitud: lon, distancia: distanciaKm(latitud, longitud, lat, lon) * 1000 });
+  }
+  paradas.sort((a, b) => a.distancia - b.distancia);
+  const vistas = new Set(), unicas = [];
+  for (const p of paradas) {
+    if (vistas.has(p.nombre) && p.nombre !== "Parada sin nombre") continue;
+    vistas.add(p.nombre);
+    unicas.push(p);
+  }
+  return unicas.slice(0, PARADAS_MAXIMAS);
+}
+
+/** "a 120 m" o "a 1,4 km". */
+function textoDistancia(metros) {
+  if (metros < 1000) return `a ${clima.redondear(metros)} m`;
+  return `a ${(clima.redondear(metros / 100) / 10).toFixed(1).replace(".", ",")} km`;
+}
+
+/** Ruta en Google Maps, o las paradas cercanas con OpenStreetMap. */
+async function responderTransporte(texto, { obtenerJson, obtenerUbicacion }) {
   let { origen: origenN, destino: destinoN } = extraerRuta(texto);
   const palabras = new Set(normalizar(texto).split(" "));
-  const medio = MEDIOS.find(([claves]) => claves.some((c) => palabras.has(c)));
-  const busqueda = medio ? medio[1] : BUSQUEDA_GENERAL;
+  const [, busqueda, radio, filtros] = MEDIOS.find(([claves]) => claves.some((c) => palabras.has(c))) || MEDIO_GENERAL;
   if (pideUbicacion(texto)) origenN = null;
   if (destinoN) {
     const desde = origenN ? ` desde ${origenN}` : " desde donde estás";
@@ -219,16 +270,28 @@ async function responderTransporte(texto) {
       enlaces: [{ etiqueta: "Ver la ruta (Google Maps)", url: enlaceMapsRuta(destinoN, origenN, "transit") }],
     };
   }
-  if (origenN) {
-    return {
-      respuesta: `Estas son las ${busqueda} en ${origenN} según Google Maps:`,
-      enlaces: [{ etiqueta: `Ver ${busqueda} (Google Maps)`, url: enlaceMapsBuscar(`${busqueda} en ${origenN}`) }],
-    };
+
+  // Paradas cercanas: hace falta un punto (la ciudad nombrada o el usuario)
+  const enlaceMaps = { etiqueta: `Ver ${busqueda} (Google Maps)`,
+    url: enlaceMapsBuscar(origenN ? `${busqueda} en ${origenN}` : busqueda) };
+  const donde = origenN ? `en ${origenN}` : "cerca de ti";
+  let paradas;
+  try {
+    const lugar = origenN ? await clima.geocodificar(origenN, obtenerJson) : await ubicacion(obtenerUbicacion, "");
+    paradas = await paradasCercanas(lugar.latitud, lugar.longitud, radio, filtros, obtenerJson);
+  } catch {
+    // Sin ubicacion o sin OpenStreetMap, Google Maps sigue sirviendo
+    return { respuesta: `Estas son las ${busqueda} ${donde} según Google Maps:`, enlaces: [enlaceMaps] };
   }
-  return {
-    respuesta: `Estas son las ${busqueda} cerca de ti según Google Maps (usa tu ubicación):`,
-    enlaces: [{ etiqueta: `Ver ${busqueda} (Google Maps)`, url: enlaceMapsBuscar(busqueda) }],
-  };
+  if (!paradas.length) {
+    return { respuesta: `OpenStreetMap no tiene ${busqueda} a menos de ${radio} m. Prueba en Google Maps:`,
+      enlaces: [enlaceMaps] };
+  }
+  const lineas = [`${busqueda[0].toUpperCase()}${busqueda.slice(1)} más cercanas ${donde} (OpenStreetMap):`,
+    ...paradas.map((p) => `- ${p.nombre}, ${textoDistancia(p.distancia)}`)];
+  const enlaces = paradas.slice(0, ENLACES_PARADAS)
+    .map((p) => ({ etiqueta: p.nombre, url: enlaceMapsBuscar(`${p.latitud},${p.longitud}`) }));
+  return { respuesta: lineas.join("\n"), enlaces: [...enlaces, enlaceMaps] };
 }
 
 // Intencion -> funcion que la responde

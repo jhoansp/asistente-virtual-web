@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Asistente virtual</title>
-  <meta name="description" content="Clima, vuelos, taxis y transporte público de cualquier ciudad. El modelo corre en tu navegador.">
+  <title>Orbi · Tu asistente global</title>
+  <meta name="description" content="Orbi: clima, vuelos, taxis y transporte público de cualquier ciudad. Gratis, sin registro y el modelo corre en tu navegador.">
+  <meta name="theme-color" content="#eef1fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0e1a" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="estilos.css">
   <!-- onnxruntime-web (solo backend WASM), version fija -->
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
@@ -13,13 +15,20 @@
   <main class="app">
     <header class="cabecera">
       <div class="titulo">
-        <h1>Asistente virtual</h1>
+        <div class="marca">
+          <span class="logo" aria-hidden="true"></span>
+          <div>
+            <h1>Orbi</h1>
+            <p class="lema">Tu asistente global, gratis y sin registro</p>
+          </div>
+        </div>
         <!-- Cambia entre °C/km/h y °F/mph; aria-pressed indica si esta en °F -->
         <button id="unidad" type="button" class="unidad" aria-pressed="false"
                 aria-label="Cambiar a grados Fahrenheit">°C</button>
       </div>
-      <p class="subtitulo">El modelo corre en tu navegador. Datos de
-        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> y
+      <p class="subtitulo">El modelo corre en tu navegador. Datos abiertos de
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>,
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> y
         <a href="https://ourairports.com/" target="_blank" rel="noopener">OurAirports</a>.</p>
     </header>
 
@@ -34,13 +43,20 @@
       <button type="button">¿Llevo paraguas mañana en Bogotá?</button>
       <button type="button">Vuelo de Quito a Madrid</button>
       <button type="button">Pide un taxi al aeropuerto</button>
+      <button type="button">Paradas de bus cerca</button>
       <button type="button">¿Qué puedes hacer?</button>
     </div>
 
     <form id="formulario" class="formulario" autocomplete="off">
       <label for="entrada" class="solo-lectores">Escribe tu pregunta</label>
       <input id="entrada" type="text" placeholder="Cargando modelo..." disabled maxlength="200">
-      <button id="enviar" type="submit" disabled>Enviar</button>
+      <button id="enviar" type="submit" disabled aria-label="Enviar">
+        <!-- Flecha hacia arriba (icono en linea, sin archivos extra) -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 19V5M5 12l7-7 7 7"/>
+        </svg>
+      </button>
     </form>
     <p id="aviso" class="aviso" hidden>Las preguntas que el asistente no entiende bien y tus votos
       se guardan sin datos personales para mejorar el modelo. No escribas información privada.</p>

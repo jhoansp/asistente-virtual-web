@@ -135,7 +135,7 @@ habilitar(false);
 try {
   clasificador = await ClasificadorIntenciones.cargar();
   agregarMensaje(RESPUESTAS_FIJAS.saludo, "bot");
-  entrada.placeholder = "Ej.: clima en Lima";
+  entrada.placeholder = "Pregúntale a Orbi: clima, vuelos, taxi...";
   // El aviso de privacidad solo se muestra si de verdad se guardan frases
   document.getElementById("aviso").hidden = !registroActivo;
   habilitar(true);
