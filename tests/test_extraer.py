@@ -16,6 +16,17 @@ HOY = date(2026, 12, 18)
 
 class TestExtraerLugar(unittest.TestCase):
     CASOS = [
+        # Palabras que no son lugar (halladas con la prueba masiva)
+        ("me voy a mojar si salgo sin sombrilla", None),
+        ("que debo vestir para el frio de Ambato", "Ambato"),
+        ("va a hacer sol el domingo en la playa de Salinas", "Salinas"),
+        ("clima en Playa del Carmen", "Playa del Carmen"),
+        ("cual es el codigo del aeropuerto de Quito", "Quito"),
+        ("quiero un carro que me lleve a casa", None),
+        ("que app uso para pedir taxi en Lima", "Lima"),
+        ("cuantos grados marca Quito", "Quito"),  # sin preposicion, con mayuscula al final
+        ("Hola Orbi", None),
+        ("paradas del trole cerca", None),
         ("que clima hace en Quito", "Quito"),
         ("como esta el clima en Buenos Aires ahora", "Buenos Aires"),
         ("temperatura en Los Angeles", "Los Angeles"),
@@ -40,6 +51,7 @@ class TestExtraerLugar(unittest.TestCase):
 
 class TestExtraerDia(unittest.TestCase):
     CASOS = [
+        ("clima actual de Santo Domingo", 0),  # lugar, no el dia domingo
         ("que clima hace en Quito", 0),
         ("clima hoy en Lima", 0),
         ("va a llover mañana en Lima", 1),

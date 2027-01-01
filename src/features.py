@@ -4,7 +4,8 @@ Convierte texto en un vector numerico para el modelo.
 Esta logica se va a copiar tal cual a JavaScript para el navegador, por eso
 usa solo operaciones simples (sin librerias de NLP):
   1. normalizar: minusculas, sin tildes, solo letras/numeros/espacios
-  2. extraer rasgos: palabras, pares de palabras y trigramas de letras
+  2. extraer rasgos: palabras, pares de palabras, trigramas de letras y
+     letras ordenadas de cada palabra (iguala letras cambiadas: hloa = hola)
   3. vectorizar: 1.0 si el rasgo esta en el vocabulario, luego norma L2
 """
 
@@ -41,6 +42,11 @@ def rasgos(texto):
         marcada = "#" + p + "#"
         for i in range(len(marcada) - 2):
             salida.add("c:" + marcada[i:i + 3])
+    # Letras de la palabra ordenadas (s:): "hloa" y "hola" dan "ahlo", asi dos
+    # letras cambiadas de lugar no cambian el rasgo. Solo palabras de 3+ letras.
+    for p in palabras:
+        if len(p) >= 3:
+            salida.add("s:" + "".join(sorted(p)))
     return salida
 
 

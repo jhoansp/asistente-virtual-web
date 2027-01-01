@@ -46,7 +46,21 @@ NO_LUGAR = {"clima", "tiempo", "temperatura", "pronostico", "prevision",
             # Medios de transporte: "paradas de bus" no es un viaje desde "bus"
             "vuelo", "vuelos", "avion", "taxi", "taxis", "uber", "bus", "buses",
             "metro", "tren", "trenes", "tranvia", "transporte", "parada", "paradas",
-            "estacion", "estaciones", "ida", "vuelta", "precio", "pasaje", "pasajes"}
+            "estacion", "estaciones", "ida", "vuelta", "precio", "pasaje", "pasajes", "trole", "trolebus", "ecovia", "metrovia", "metrobus"}
+
+# Palabras que no son lugar cuando van en minuscula; con mayuscula si pueden
+# serlo ("Playa del Carmen", la estacion "Sol" de Madrid)
+GENERICAS = {
+            # Verbos que siguen a "a" ("me voy a mojar", "para pedir taxi")
+            "mojar", "mojarme", "salir", "llover", "granizar", "nevar", "comer", "trabajar", "estudiar",
+            "correr", "caminar", "pedir", "usar", "ponerme", "vestir", "vestirme", "volar", "llegar",
+            "dormir", "jugar", "pasear", "hacer",
+            # Lugares genericos: no son una ciudad ("a casa", "a la playa")
+            "casa", "playa", "montana", "trabajo", "oficina", "universidad", "colegio", "escuela",
+            "fiesta", "boda", "cine", "parque", "gimnasio", "calle",
+            # Palabras del clima y de otros temas ("para el frio de Ambato")
+            "frio", "calor", "lluvia", "sol", "viento", "nieve", "humedad", "granizo", "sombrilla",
+            "paraguas", "impermeable", "abrigo", "ropa", "chaqueta", "codigo", "app", "aplicacion"}
 
 DIAS_SEMANA = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
 
@@ -66,7 +80,7 @@ def _es_corte(original, normalizada):
     """Una palabra corta el lugar si es de corte y no viene con mayuscula."""
     if normalizada in PREPOSICIONES or normalizada in PREPOSICIONES_RUTA or normalizada in NO_LUGAR:
         return True
-    return normalizada in CORTES and not _es_mayuscula(original)
+    return (normalizada in CORTES or normalizada in GENERICAS) and not _es_mayuscula(original)
 
 
 def _candidatos(texto, marcas):
@@ -89,8 +103,8 @@ def _candidatos(texto, marcas):
         while j < len(originales):
             orig, norm = originales[j], normalizadas[j]
             siguiente = originales[j + 1] if j + 1 < len(originales) else ""
-            # "de" dentro del nombre: "Rio de Janeiro", "Ciudad de Mexico"
-            if norm == "de" and partes and _es_mayuscula(siguiente):
+            # "de"/"del" dentro del nombre: "Rio de Janeiro", "Playa del Carmen" (no "aeropuerto de Quito")
+            if norm in ("de", "del") and partes and _es_mayuscula(partes[0]) and _es_mayuscula(siguiente):
                 partes.append(orig)
                 j += 1
                 continue
@@ -122,7 +136,22 @@ def _elegir(nombres):
 
 def extraer_lugar(texto):
     """Devuelve el nombre del lugar tal como lo escribio el usuario, o None."""
-    return _elegir([nombre for _, nombre in _candidatos(texto, PREPOSICIONES)])
+    return _elegir([nombre for _, nombre in _candidatos(texto, PREPOSICIONES)]) or _mayusculas_al_final(texto)
+
+
+def _mayusculas_al_final(texto):
+    """
+    Sin preposicion ("cuantos grados marca Quito"): las palabras con mayuscula
+    del final, si no son la primera palabra de la frase (que va con mayuscula
+    por ser la primera) ni el nombre del asistente.
+    """
+    palabras = _SIGNOS.sub(" ", texto).split()
+    partes = []
+    for i in range(len(palabras) - 1, 0, -1):
+        if not _es_mayuscula(palabras[i]) or normalizar(palabras[i]) in CORTES | {"orbi"}:
+            break
+        partes.insert(0, palabras[i])
+    return " ".join(partes) or None
 
 
 def extraer_ruta(texto):
@@ -149,7 +178,8 @@ def extraer_dia(texto, hoy=None):
     Devuelve -1 para 'esta semana' / 'proximos dias': resumen de 7 dias.
     """
     hoy = hoy or date.today()
-    t = " " + normalizar(texto) + " "
+    # "Santo Domingo" es un lugar, no el dia domingo
+    t = (" " + normalizar(texto) + " ").replace(" santo domingo ", " santo_domingo ")
     if " pasado manana " in t:
         return 2
     if " fin de semana " in t:

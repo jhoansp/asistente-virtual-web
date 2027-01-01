@@ -274,10 +274,32 @@ def calcular_porcentaje(texto, palabras, datos):
     return f"El {porcentaje(tasa)} de {dinero(monto)} es {dinero(parte)}."
 
 
+def calcular_decimo(texto, palabras, datos):
+    """
+    Decimos de Ecuador. Decimo tercero: lo ganado en el ano dividido para 12
+    (con sueldo fijo, un sueldo por ano completo). Decimo cuarto: un salario
+    basico unificado, cuyo valor fija el Ministerio del Trabajo cada ano; no se
+    pone una cifra fija para no dar un dato viejo.
+    """
+    meses = datos["meses"] if datos["meses"] is not None else 12
+    if "cuarto" in palabras or "14" in palabras:
+        return ("El décimo cuarto sueldo (Ecuador) es un salario básico unificado por año completo, "
+                f"proporcional a los meses trabajados ({porcentaje(meses)[:-1]} de 12 = {porcentaje(meses / 12 * 100)} del SBU). "
+                "El valor del SBU lo fija el Ministerio del Trabajo cada año.")
+    sueldo = datos["montos"][0] if datos["montos"] else None
+    if sueldo is None:
+        return "Dime tu sueldo mensual, por ejemplo: 'décimo tercero si gano 800 al mes'."
+    return (f"Décimo tercero con sueldo de {dinero(sueldo)} al mes y {porcentaje(meses)[:-1]} meses trabajados: "
+            f"{dinero(sueldo * meses / 12)} (lo ganado en el año dividido para 12; si el sueldo cambió, "
+            "suma lo ganado en esos meses y divide para 12).")
+
+
 def responder(texto):
     """Elige el calculo segun las palabras de la frase y lo hace."""
     palabras = set(_tokens(texto))
     datos = extraer_datos(texto)
+    if "decimo" in palabras or "decimotercero" in palabras or "decimocuarto" in palabras or "aguinaldo" in palabras:
+        return calcular_decimo(texto, palabras | ({"cuarto"} if "decimocuarto" in palabras else set()), datos)
     if palabras & PALABRAS_MARGEN or (datos["costo"] is not None and datos["venta"] is not None):
         return calcular_margen(texto, palabras, datos)
     if palabras & PALABRAS_DEPRECIACION:

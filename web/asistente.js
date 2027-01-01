@@ -251,12 +251,11 @@ export async function responder(texto, clasificador,
   }
 
   // "aqui"/"mi ubicacion" se revisa antes: "en mi ubicacion" no es una ciudad
-  const usarUbicacion = pideUbicacion(texto);
-  const nombre = usarUbicacion ? null : extraerLugar(texto);
-  if (!usarUbicacion && !nombre) {
-    return salida("¿De qué ciudad o país quieres saber el clima? También puedes preguntar " +
-      "'qué clima hace aquí'.");
-  }
+  const pideAqui = pideUbicacion(texto);
+  const nombre = pideAqui ? null : extraerLugar(texto);
+  // Sin ciudad ("necesito paraguas hoy") se usa la ubicacion del navegador, que
+  // pide permiso; si no se puede, se pregunta la ciudad (abajo, en el catch)
+  const usarUbicacion = pideAqui || !nombre;
   const dia = extraerDia(texto, hoy);
 
   try {
@@ -267,6 +266,10 @@ export async function responder(texto, clasificador,
     return salida(await responderPronostico(lugar, texto, obtenerJson, unidad));
   } catch (error) {
     if (error instanceof clima.UbicacionNoDisponible) {
+      if (!pideAqui) {
+        return salida("¿De qué ciudad o país quieres saber el clima? (No pude usar tu ubicación: " +
+          `${error.message}.)`);
+      }
       return salida(`No pude obtener tu ubicación (${error.message}). Dime la ciudad, ` +
         "por ejemplo 'qué clima hace en Quito'.");
     }

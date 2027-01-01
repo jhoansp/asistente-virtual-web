@@ -25,6 +25,11 @@ export function rasgos(texto) {
     const marcada = "#" + p + "#";
     for (let i = 0; i < marcada.length - 2; i++) salida.add("c:" + marcada.slice(i, i + 3));
   }
+  // Letras de la palabra ordenadas (s:): "hloa" y "hola" dan "ahlo". El texto ya
+  // viene normalizado (solo a-z, 0-9), asi que sort() ordena igual que Python.
+  for (const p of palabras) {
+    if (p.length >= 3) salida.add("s:" + [...p].sort().join(""));
+  }
   return salida;
 }
 

@@ -229,9 +229,31 @@ function calcularPorcentaje(texto, palabras, d) {
 }
 
 /** Elige el calculo segun las palabras de la frase y lo hace. */
+/**
+ * Decimos de Ecuador (misma regla que en Python). Decimo cuarto: un salario
+ * basico unificado; no se pone una cifra fija para no dar un dato viejo.
+ */
+function calcularDecimo(texto, palabras, d) {
+  const meses = d.meses !== null ? d.meses : 12;
+  if (palabras.has("cuarto") || palabras.has("14")) {
+    return "El décimo cuarto sueldo (Ecuador) es un salario básico unificado por año completo, " +
+      `proporcional a los meses trabajados (${porcentaje(meses).slice(0, -1)} de 12 = ${porcentaje(meses / 12 * 100)} del SBU). ` +
+      "El valor del SBU lo fija el Ministerio del Trabajo cada año.";
+  }
+  const sueldo = d.montos.length ? d.montos[0] : null;
+  if (sueldo === null) return "Dime tu sueldo mensual, por ejemplo: 'décimo tercero si gano 800 al mes'.";
+  return `Décimo tercero con sueldo de ${dinero(sueldo)} al mes y ${porcentaje(meses).slice(0, -1)} meses trabajados: ` +
+    `${dinero(sueldo * meses / 12)} (lo ganado en el año dividido para 12; si el sueldo cambió, ` +
+    "suma lo ganado en esos meses y divide para 12).";
+}
+
 export function responder(texto) {
   const palabras = new Set(tokens(texto));
   const d = extraerDatos(texto);
+  if (["decimo", "decimotercero", "decimocuarto", "aguinaldo"].some((p) => palabras.has(p))) {
+    if (palabras.has("decimocuarto")) palabras.add("cuarto");
+    return calcularDecimo(texto, palabras, d);
+  }
   if (alguna(PALABRAS_MARGEN, palabras) || (d.costo !== null && d.venta !== null)) return calcularMargen(texto, palabras, d);
   if (alguna(PALABRAS_DEPRECIACION, palabras)) return calcularDepreciacion(texto, palabras, d);
   if (alguna(PALABRAS_PRESTAMO, palabras)) return calcularPrestamo(texto, palabras, d);

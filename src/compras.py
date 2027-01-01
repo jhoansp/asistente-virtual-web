@@ -9,6 +9,7 @@ estimado con envio e IVA de su pais. web/compras.js es la copia en JavaScript.
 """
 
 import re
+import unicodedata
 import urllib.parse
 
 import contabilidad
@@ -29,7 +30,9 @@ MARCAS_PAIS = {"aqui", "aca", "local", "nacional", "pais", "mercadolibre", "ciud
     palabra for pais in contabilidad.IVA_POR_PAIS for palabra in pais.split()}
 VERBOS_PRECIO = {"cuesta", "cuestan", "vale", "valen", "precio", "sale", "salen", "a", "por", "pago", "pagar", "de"}
 # El nombre del producto termina antes de estas palabras
-CORTES = {"cuesta", "cuestan", "vale", "valen", "sale", "salen", "con"} | MARCAS_EXTERIOR | MARCAS_PAIS
+# ("dime que...", "que no sea cara", "este fin de semana", "donde lo compro": lo que sigue ya no es el producto)
+CORTES = {"cuesta", "cuestan", "vale", "valen", "sale", "salen", "con", "dime", "que", "donde", "este",
+          "hoy", "ahora", "ahorita", "manana", "sobre"} | MARCAS_EXTERIOR | MARCAS_PAIS
 # Palabras que se quitan al inicio y al final del nombre del producto
 RELLENO = {
     "donde", "compro", "comprar", "compra", "precio", "precios", "oferta", "ofertas", "barato", "barata",
@@ -38,7 +41,17 @@ RELLENO = {
     "puedo", "conseguir", "consigo", "encontrar", "encuentro", "venden", "vende", "hay", "descuento",
     "descuentos", "comparar", "compara", "comparame", "mejor", "oye", "hola", "por", "favor", "a", "al",
     "que", "se", "lo", "conviene", "internet", "online", "y", "o", "si", "es", "esta", "estan",
+    # Verbos y muletillas de frases largas ("ok oye estoy buscando un ...", "investiga el precio de ...")
+    "ok", "estoy", "ando", "buscando", "investiga", "investigame", "averigua", "averiguame", "necesito",
+    "tienes", "tiene", "ver", "pensando", "regalar", "regalarle", "cual", "cuales", "ayudame", "recomiendas",
+    "recomiendame", "traer", "saldria", "saldra", "alguna", "alguno", "algun", "encuentrame", "pena",
+    "ahi", "bueno", "buena", "buenos", "buenas", "sabes", "podrias", "puedes", "porfa", "xfa", "gracias",
+    "orbi", "disculpa", "pregunta", "consulta", "duda", "mira", "amigo", "tengo", "nuevo", "nueva",
+    "viendo", "mirando", "planeando", "idea", "sea",
 }
+# "un regalo para mi mama": la persona no es parte del producto
+PERSONAS = {"mama", "papa", "novia", "novio", "esposa", "esposo", "hijo", "hija", "hermano", "hermana",
+            "amigo", "amiga", "abuela", "abuelo", "jefe", "sobrino", "sobrina", "primo", "prima"}
 SEPARADORES = re.compile(r",\s|;|\s(?:y|pero|mientras|vs|versus|o|e)\s")
 
 
@@ -56,10 +69,43 @@ def _es_numero(token):
     return token[:1].isdigit()
 
 
+# Palabras que pueden ir justo antes de un precio; despues de cualquier otra
+# palabra ("iphone 13") el numero es de modelo, salvo que le siga una tienda o moneda
+NO_MODELO = VERBOS_PRECIO | MARCAS_EXTERIOR | MARCAS_PAIS | MONEDAS | {
+    "unos", "unas", "solo", "como", "apenas", "casi", "aprox", "aproximadamente", "mas", "menos", "en", "envio",
+    "y", "o", "pero", "vs", "versus", "mientras", "me", "lo", "la", "los", "las", "esta", "estan", "paga", "pague"}
+
+
+def _es_anio(tokens, i):
+    """'macbook pro de 2020', 'modelo 2019': un ano del producto, no un precio."""
+    token = tokens[i]
+    return (token.isdigit() and len(token) == 4 and 1990 <= int(token) <= 2039
+            and i > 0 and tokens[i - 1] in {"de", "del", "modelo", "ano", "version"})
+
+
+def _tokens(texto):
+    """
+    Tokens como en contabilidad, pero con los modelos unidos: "a15", "ps4",
+    "s23" van juntos (asi la "a" de "a15" no se lee como "a 15 dolares").
+    """
+    tokens = contabilidad._tokens(texto)
+    original = unicodedata.normalize("NFD", texto.lower())
+    original = "".join(c for c in original if unicodedata.category(c) != "Mn")
+    pegados = set(re.findall(r"(?<![a-z0-9])([a-z]{1,4}\d+)(?![a-z0-9])", original))
+    salida = []
+    for token in tokens:
+        if salida and token.isdigit() and salida[-1].isalpha() and salida[-1] + token in pegados \
+                and salida[-1] not in MONEDAS:
+            salida[-1] += token
+        else:
+            salida.append(token)
+    return salida
+
+
 def _clausulas(texto):
     """Partes de la frase separadas por comas o por 'y', 'pero'... (cada una con sus tokens)."""
     minusculas = f" {texto.lower()} "
-    return [contabilidad._tokens(parte) for parte in SEPARADORES.split(minusculas)]
+    return [_tokens(parte) for parte in SEPARADORES.split(minusculas)]
 
 
 def leer_precios(texto):
@@ -86,6 +132,11 @@ def leer_precios(texto):
                 continue
             if despues[:1] and despues[0] in UNIDADES:
                 continue  # "55 pulgadas": es del producto
+            if _es_anio(tokens, i):
+                continue  # "de 2020": es el ano del producto
+            marca_despues = set(despues) & (MARCAS_EXTERIOR | MARCAS_PAIS | MONEDAS | set(MULTIPLICADORES))
+            if i > 0 and tokens[i - 1] not in NO_MODELO and not _es_numero(tokens[i - 1]) and not marca_despues:
+                continue  # "iphone 13 por ahi": numero de modelo pegado al nombre
             # Solo es precio si esta junto a un verbo, una tienda, un lugar o una moneda
             junto = set(antes) & (VERBOS_PRECIO | MARCAS_EXTERIOR | MARCAS_PAIS | MONEDAS) or \
                 set(despues) & (MARCAS_EXTERIOR | MARCAS_PAIS | MONEDAS | set(MULTIPLICADORES))
@@ -110,12 +161,24 @@ def extraer_producto(texto):
     tramos por las palabras de corte y los precios; el producto es el primer
     tramo que queda con algo despues de quitar el relleno de las puntas.
     """
-    tokens = [t for t in contabilidad._tokens(texto) if t != "%"]
+    tokens = [t for t in _tokens(texto) if t != "%"]
     tramos, actual = [], []
     for i, token in enumerate(tokens):
-        es_precio = (_es_numero(token) and i > 0 and tokens[i - 1] in VERBOS_PRECIO | {"envio"}
-                     and not (i + 1 < len(tokens) and tokens[i + 1] in UNIDADES))
-        if token in CORTES or token == "envio" or token in MULTIPLICADORES or es_precio:
+        if _es_anio(tokens, i):
+            if actual and actual[-1] in {"de", "del"}:
+                actual.pop()  # "macbook pro de 2020" -> "macbook pro 2020"
+            actual.append(token)
+            continue
+        siguiente = tokens[i + 1] if i + 1 < len(tokens) else ""
+        # Precio: despues de un verbo ("cuesta 800") o antes de un lugar o moneda ("laptop 800 aqui");
+        # pegado a un nombre y menor que 100 es de modelo ("switch 2 aqui 600")
+        es_precio = _es_numero(token) and siguiente not in UNIDADES and (
+            (i > 0 and tokens[i - 1] in VERBOS_PRECIO | {"envio"})
+            or (siguiente in MARCAS_EXTERIOR | MARCAS_PAIS | MONEDAS
+                and (i == 0 or tokens[i - 1] in NO_MODELO or contabilidad.leer_numero(token) >= 100)))
+        para_alguien = (token in {"a", "para"} and tokens[i + 1:i + 2] and tokens[i + 1] in {"mi", "mis", "su", "tu"}
+                        and tokens[i + 2:i + 3] and tokens[i + 2] in PERSONAS)
+        if token in CORTES or token == "envio" or token in MULTIPLICADORES or es_precio or para_alguien:
             tramos.append(actual)
             actual = []
         else:

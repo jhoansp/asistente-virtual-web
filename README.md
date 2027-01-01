@@ -122,6 +122,31 @@ python src/exportar_onnx.py      # exporta a modelo/clasificador.onnx y verifica
 `src/entrenar.py` mide la precisión con `data/prueba_manual.csv` (frases escritas a mano
 que no salen de las plantillas) y guarda los resultados en `modelo/metricas.json`.
 
+### Prueba masiva de comprensión
+
+`src/evaluar_comprension.py` mide si el modelo entiende frases como las escribe la gente:
+- `data/prueba_masiva.csv`: frases largas y coloquiales escritas a mano ("ok oye estoy
+  buscando un macbook pro de 2020...").
+- De cada frase salen 6 variantes con ruido: muletillas al inicio y al final, errores de
+  tipeo (letra vecina del teclado, letra que falta, letras cambiadas) y mayúsculas.
+- Una frase cuenta como bien entendida solo si la intención es correcta **y** la confianza
+  pasa el umbral.
+- `--ciega` usa `data/prueba_ciega.csv`, escrita después de ajustar el modelo para medir
+  sin trampa (no se usó para decidir nada del entrenamiento del clasificador).
+
+Los productos y animes de la prueba masiva no están en las listas con que se generan
+los ejemplos, para medir si el modelo generaliza a nombres que no vio.
+
+El entrenamiento agrega ruido parecido (otras muletillas y otro generador de tipeos, para
+no medir lo mismo que se entrena) y un rasgo con las letras de cada palabra ordenadas,
+que iguala letras cambiadas de lugar ("hloa" = "hola").
+
+```bash
+python src/evaluar_comprension.py            # prueba masiva
+python src/evaluar_comprension.py --ciega    # prueba ciega
+python src/evaluar_comprension.py --detalle  # lista cada fallo, tambien con ruido
+```
+
 ## Usar el modelo ONNX
 
 ```bash
@@ -182,7 +207,8 @@ cada push a `main` que toque la web, el modelo o el código. Para que funcione:
 3. Cada lunes, `.github/workflows/reentrenar.yml` descarga solo las frases revisadas,
    reentrena, exporta a ONNX y pasa un control de calidad: si la precisión en
    `data/prueba_manual.csv` baja, o sube la fracción de esas frases con confianza bajo
-   el umbral (45%, el asistente no las responde), el modelo nuevo **no** se publica. Si pasa, hace commit
+   el umbral (45%, el asistente no las responde), o baja la prueba masiva (más de 0,5 puntos,
+   o bajo 97% en las frases a mano y 92% con ruido), el modelo nuevo **no** se publica. Si pasa, hace commit
    del modelo y vuelve a publicar la página. También se puede lanzar a mano en *Actions*.
 
 Las frases de los visitantes no se suben al repositorio (es público): el workflow las
@@ -230,6 +256,8 @@ node tests/e2e_web.cjs [captura.png]
 ```
 data/generar_dataset.py   plantillas y generación del dataset
 data/prueba_manual.csv    frases de prueba escritas a mano
+data/prueba_masiva.csv    prueba masiva de comprension (frases largas y coloquiales)
+data/prueba_ciega.csv     prueba ciega, escrita despues de ajustar el modelo
 data/generar_aeropuertos.py  aeropuertos de OurAirports para web/datos/
 data/generar_equipos.py   equipos de ESPN para web/datos/
 src/features.py           normalización y vectorización del texto (se replicará en JS)
@@ -250,6 +278,7 @@ src/asistente.py          asistente por consola que une todo
 src/construir_sitio.py    arma _site/ para GitHub Pages
 src/descargar_revisadas.py  descarga de Supabase las frases revisadas
 src/control_calidad.py    impide publicar un modelo que empeora
+src/evaluar_comprension.py  prueba masiva y ciega con variantes con errores de tipeo
 supabase/esquema.sql      tabla, reglas de seguridad y vista de revisión
 supabase/actualizar_intenciones.sql  lista de intenciones para una tabla ya creada
 web/                      página web (HTML, CSS y JS)

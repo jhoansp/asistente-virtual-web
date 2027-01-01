@@ -66,7 +66,8 @@ class TestParidad(unittest.TestCase):
 
     def test_todas_las_frases(self):
         frases = (leer_textos(RAIZ / "data" / "intenciones.csv")
-                  + leer_textos(RAIZ / "data" / "prueba_manual.csv") + EXTRA)
+                  + leer_textos(RAIZ / "data" / "prueba_manual.csv")
+                  + leer_textos(RAIZ / "data" / "prueba_masiva.csv") + EXTRA)
         self.comparar(frases, date(2026, 12, 18))
 
     def test_cada_dia_de_la_semana(self):
@@ -85,6 +86,8 @@ class TestParidadContabilidad(unittest.TestCase):
         from contabilidad import responder
         frases = [
             "IVA de 100", "115 con IVA incluido", "IVA en España de 1.250,50", "IVA en Costa Rica de 99,99",
+            "si gano 800 al mes cuanto es mi decimo tercero", "decimo tercero de 600 por 6 meses",
+            "decimo cuarto si trabaje 8 meses", "aguinaldo",
             "IVA 12% de 80", "precio de 100 con IVA", "el 20% de 150", "descuento del 15% en 200",
             "el 33,333% de 1,000.50", "interés simple de 1000 al 5% por 3 años",
             "interés compuesto de 1000 al 5% por 10 años", "ahorro 10 mil al 6% por 18 meses mensual",
@@ -129,7 +132,7 @@ def _red_falsa(respuestas):
 FRASES_DEPORTES = [
     "como quedo el Barcelona", "cuando juega Liga de Quito", "como le fue al barcelona de guayaquil",
     "tabla de la liga española", "en que puesto va el Real Madrid", "resultados de la premier",
-    "como van los Lakers", "tabla de la NBA", "partidos de la champions", "ultimo partido del Bayern",
+    "como van los Lakers", "tabla de la NBA", "partidos de la champions", "la champions como va", "ultimo partido del Bayern",
     "tabla de la liga ecuatoriana", "en que puesto va Emelec", "resultados de la nfl", "hola", "",
     "¿Cómo quedó el BARÇA?", "en que posicion esta el Deportivo Cuenca",
 ]
@@ -168,7 +171,7 @@ class TestParidadModulos(unittest.TestCase):
                 if f"/{liga}/scoreboard" in clave:
                     copia["ligas"][f"{liga}/jornada"] = valor
         frases = ["tabla de la liga española", "en que puesto va Emelec", "resultados de la premier", "tabla de la NBA",
-                  "tabla de la liga mx"]
+                  "clasificacion de la liga espanola"]
         js = _paridad_js({"modulo": "deportes", "frases": frases, "respuestas": {}, "zona": "America/Guayaquil",
                           "copia": copia})
         self.comparar(frases, js, lambda f: deportes.responder(
@@ -208,6 +211,11 @@ class TestParidadModulos(unittest.TestCase):
             "la laptop lenovo cuesta 800 en ecuador y en amazon 700", "una playstation 5 vale 650 aca, en ebay 480 y el envio 90",
             "tele samsung de 55 pulgadas cuesta 700 aqui y 760 en amazon", "en amazon cuesta 300 y aqui 280",
             "busca una funda de celular", "comparar precios", "cuanto cuesta un iphone 16 pro max en españa",
+            "Ok oye estoy buscando un macbook pro de 2020 dime que puedes encontrar de ofertas sobre el",
+            "averigua cuanto vale una ps4 usada", "hay alguna oferta de iphone 13 por ahi",
+            "en que tienda encuentro un galaxy s23 mas barato", "quiero regalarle un perfume a mi mama",
+            "la laptop 800 aqui y 650 en amazon", "quiero un samsung a15 que sea barato",
+            "tienes idea del precio de una bici electrica", "cuesta usd500 aqui", "el tv de 2021 cuesta 500 aca y 400 en ebay con envio de 30",
             "iphone 15 de 128 gb cuesta 1.100 aqui, en amazon 799,99 mas 45,50 de envio",
             "quiero comprar un xiaomi redmi note 13 con envio a ecuador", "el televisor cuesta 2 mil aqui y 1500 en amazon",
             "nintendo switch 2 aqui 600 y afuera 450", "Dónde compro una cámara Canon en Costa Rica",

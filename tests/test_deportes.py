@@ -49,6 +49,9 @@ class TestBusqueda(unittest.TestCase):
             "cuando juega Liga de Quito": "Liga de Quito", "la LDU": "Liga de Quito", "el psg": "Paris Saint-Germain",
             "como van los Lakers": "Los Angeles Lakers", "juega el Inter de Milan": "Internazionale",
             "tabla de la liga española": None, "hola": None, "la liga nacional": None,
+            # Con articulo y la palabra "como" (que es tambien un equipo de Italia)
+            "a que hora juega el madrid": "Real Madrid", "contra quien juega el city": "Manchester City",
+            "la champions como va": None,
         }
         for frase, esperado in casos.items():
             with self.subTest(frase=frase):
@@ -58,7 +61,9 @@ class TestBusqueda(unittest.TestCase):
     def test_ligas(self):
         casos = {"tabla de la liga española": "esp.1", "resultados de la premier": "eng.1", "la NBA": "nba",
                  "tabla de la liga ecuatoriana": "ecu.1", "partidos de la champions": "uefa.champions",
-                 "copa libertadores": "conmebol.libertadores", "hola": None}
+                 "copa libertadores": "conmebol.libertadores", "hola": None,
+                 # "de la liga mx" contiene "la liga": gana Liga MX
+                 "tabla de posiciones de la liga mx": "mex.1", "la champions como va": "uefa.champions"}
         for frase, esperado in casos.items():
             with self.subTest(frase=frase):
                 self.assertEqual(deportes.buscar_liga(frase), esperado)

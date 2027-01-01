@@ -247,6 +247,16 @@ function comprobar(condicion, mensaje) {
     comprobar(r.includes("1. Barcelona, 51 pts (18 PJ)") && r.includes("Fuente: ESPN."),
       "tabla de posiciones: " + r.split("\n")[1]);
 
+    // Sin ciudad: usa la ubicacion del navegador (aqui tiene permiso)
+    r = await preguntar("necesito paraguas hoy");
+    comprobar(r.includes("en tu ubicación"), "sin ciudad usa la ubicación: " + r.split("\n")[0].slice(0, 80));
+
+    // Frases de la captura del usuario, con el producto bien extraido
+    r = await preguntar("Ok oye estoy buscando un macbook pro de 2020 dime que puedes encontrar de ofertas sobre el");
+    comprobar(r.includes("Busqué 'macbook pro 2020'"), "frase larga de compras: " + r.split("\n")[0].slice(0, 60));
+    r = await preguntar("Investiga el precio de un macbook pro 2020");
+    comprobar(r.includes("Busqué 'macbook pro 2020'"), "investiga el precio (antes iba a bolsa): " + r.split("\n")[0].slice(0, 60));
+
     r = await preguntar("cuando juega Liga de Quito");
     comprobar(r.includes("Liga de Quito (LigaPro Ecuador):") && r.includes("Fuente: copia de ESPN del"),
       "partidos de un equipo con la copia si ESPN y TheSportsDB fallan: " + r.split("\n")[1]);
@@ -280,9 +290,13 @@ function comprobar(condicion, mensaje) {
     comprobar(r.startsWith("Hola"), "saludo");
 
     // --- "Clima aqui" con la ubicacion del navegador ---
+    // Se espera una respuesta nueva (otra anterior tambien puede decir "tu ubicación")
+    const antes = await pagina.locator(".mensaje.bot").count();
     await pagina.click("text=¿Qué clima hace aquí?");
-    await pagina.waitForFunction(() => [...document.querySelectorAll(".mensaje.bot")].some((m) =>
-      m.innerText.includes("tu ubicación")));
+    await pagina.waitForFunction((antes) => {
+      const bots = [...document.querySelectorAll(".mensaje.bot:not(.pensando)")];
+      return bots.length > antes && bots.at(-1).innerText.includes("tu ubicación");
+    }, antes);
     r = await pagina.locator(".mensaje.bot").last().innerText();
     const ultimo = new URL(pedidosClima.at(-1));
     comprobar(r.startsWith("En tu ubicación ahora") && ultimo.searchParams.get("latitude") === "-0.22" &&

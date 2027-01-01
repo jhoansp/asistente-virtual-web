@@ -66,7 +66,9 @@ def main():
     # alpha = 1/C; un alpha bajo regulariza poco porque el dataset es pequeno.
     # Con 8 intenciones, alpha=0.1 repartia demasiado la probabilidad y frases
     # bien clasificadas quedaban bajo el umbral de confianza; 0.02 lo corrige.
-    modelo = LogisticRegression(max_iter=4000, alpha=0.02)
+    # Con la prueba masiva (src/evaluar_comprension.py) 0.005 entiende mejor las
+    # frases con errores de tipeo (barrido 0.005-0.04).
+    modelo = LogisticRegression(max_iter=4000, alpha=0.005)
     modelo.fit(X, etiquetas)
 
     pred_entreno = modelo.predict(X)

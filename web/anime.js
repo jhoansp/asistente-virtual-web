@@ -27,10 +27,10 @@ const CONECTORES = new Set(["de", "del", "la", "el", "no", "of", "the", "y", "on
 const PALABRAS_TOP = new Set(["mejores", "mejor", "top", "ranking", "recomiendame", "recomienda",
   "recomendacion", "recomendaciones", "populares", "recomiendas"]);
 const PALABRAS_TEMPORADA = new Set(["temporada", "estrenos", "estreno", "estrenan", "emision", "nuevos",
-  "nuevo", "actual", "ahora", "salen", "estrenando"]);
+  "nuevo", "actual", "ahora", "salen", "estrenando", "moda", "tendencia", "tendencias", "saliendo"]);
 
 // Las palabras de ranking y temporada nunca son titulo ("estrenos de anime")
-for (const p of [...PALABRAS_TOP, ...PALABRAS_TEMPORADA]) VACIAS.add(p);
+for (const p of [...PALABRAS_TOP, ...PALABRAS_TEMPORADA, "estan", "esta", "hay"]) VACIAS.add(p);
 
 const ESTADOS = {
   finished: "terminado", current: "en emisión", upcoming: "por estrenar",

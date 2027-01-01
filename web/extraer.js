@@ -31,7 +31,21 @@ const NO_LUGAR = new Set(["clima", "tiempo", "temperatura", "pronostico", "previ
   // Medios de transporte: "paradas de bus" no es un viaje desde "bus"
   "vuelo", "vuelos", "avion", "taxi", "taxis", "uber", "bus", "buses",
   "metro", "tren", "trenes", "tranvia", "transporte", "parada", "paradas",
-  "estacion", "estaciones", "ida", "vuelta", "precio", "pasaje", "pasajes"]);
+  "estacion", "estaciones", "ida", "vuelta", "precio", "pasaje", "pasajes", "trole", "trolebus", "ecovia", "metrovia", "metrobus"]);
+
+// Palabras que no son lugar cuando van en minuscula; con mayuscula si pueden
+// serlo ("Playa del Carmen", la estacion "Sol" de Madrid)
+const GENERICAS = new Set([
+  // Verbos que siguen a "a" ("me voy a mojar", "para pedir taxi")
+  "mojar", "mojarme", "salir", "llover", "granizar", "nevar", "comer", "trabajar", "estudiar",
+  "correr", "caminar", "pedir", "usar", "ponerme", "vestir", "vestirme", "volar", "llegar",
+  "dormir", "jugar", "pasear", "hacer",
+  // Lugares genericos: no son una ciudad ("a casa", "a la playa")
+  "casa", "playa", "montana", "trabajo", "oficina", "universidad", "colegio", "escuela",
+  "fiesta", "boda", "cine", "parque", "gimnasio", "calle",
+  // Palabras del clima y de otros temas ("para el frio de Ambato")
+  "frio", "calor", "lluvia", "sol", "viento", "nieve", "humedad", "granizo", "sombrilla",
+  "paraguas", "impermeable", "abrigo", "ropa", "chaqueta", "codigo", "app", "aplicacion"]);
 
 const DIAS_SEMANA = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
 
@@ -54,7 +68,7 @@ function esMayuscula(palabra) {
 function esCorte(original, normalizada) {
   if (PREPOSICIONES.has(normalizada) || PREPOSICIONES_RUTA.has(normalizada) ||
       NO_LUGAR.has(normalizada)) return true;
-  return CORTES.has(normalizada) && !esMayuscula(original);
+  return (CORTES.has(normalizada) || GENERICAS.has(normalizada)) && !esMayuscula(original);
 }
 
 /**
@@ -75,8 +89,8 @@ function candidatos(texto, marcas) {
     while (j < originales.length) {
       const orig = originales[j], norm = normalizadas[j];
       const siguiente = j + 1 < originales.length ? originales[j + 1] : "";
-      // "de" dentro del nombre: "Rio de Janeiro", "Ciudad de Mexico"
-      if (norm === "de" && partes.length && esMayuscula(siguiente)) {
+      // "de"/"del" dentro del nombre: "Rio de Janeiro", "Playa del Carmen" (no "aeropuerto de Quito")
+      if ((norm === "de" || norm === "del") && partes.length && esMayuscula(partes[0]) && esMayuscula(siguiente)) {
         partes.push(orig); j++; continue;
       }
       // Articulo justo tras la preposicion: "a la Ciudad de Mexico"
@@ -103,7 +117,22 @@ function elegir(nombres) {
 
 /** Nombre del lugar tal como lo escribio el usuario, o null. */
 export function extraerLugar(texto) {
-  return elegir(candidatos(texto, PREPOSICIONES).map(([, nombre]) => nombre));
+  return elegir(candidatos(texto, PREPOSICIONES).map(([, nombre]) => nombre)) || mayusculasAlFinal(texto);
+}
+
+/**
+ * Sin preposicion ("cuantos grados marca Quito"): las palabras con mayuscula
+ * del final, si no son la primera palabra de la frase ni el nombre del asistente.
+ */
+function mayusculasAlFinal(texto) {
+  const palabras = texto.replace(/[¿?¡!.,;:"]/g, " ").split(/\s+/).filter(Boolean);
+  const partes = [];
+  for (let i = palabras.length - 1; i > 0; i--) {
+    const norm = normalizar(palabras[i]);
+    if (!esMayuscula(palabras[i]) || CORTES.has(norm) || norm === "orbi") break;
+    partes.unshift(palabras[i]);
+  }
+  return partes.join(" ") || null;
 }
 
 /**
@@ -127,7 +156,8 @@ export function extraerRuta(texto) {
 export function extraerDia(texto, hoy = new Date()) {
   // getDay() empieza en domingo; se pasa a lunes = 0 como en Python
   const diaHoy = (hoy.getDay() + 6) % 7;
-  const t = " " + normalizar(texto) + " ";
+  // "Santo Domingo" es un lugar, no el dia domingo
+  const t = (" " + normalizar(texto) + " ").replace(" santo domingo ", " santo_domingo ");
   if (t.includes(" pasado manana ")) return 2;
   if (t.includes(" fin de semana ")) return (5 - diaHoy + 7) % 7;
   if (["semana", "proximos dias", "siguientes dias", "extendido"].some((p) => t.includes(` ${p} `))) {

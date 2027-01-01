@@ -34,6 +34,15 @@ class TestLectura(unittest.TestCase):
 
 
 class TestCalculos(unittest.TestCase):
+    def test_decimos(self):
+        r = responder("si gano 800 al mes cuanto es mi decimo tercero")
+        self.assertIn("800,00 al mes y 12 meses trabajados: 800,00", r)
+        self.assertIn("6 meses trabajados: 300,00", responder("decimo tercero de 600 por 6 meses"))
+        r = responder("decimo cuarto si trabaje 8 meses")
+        self.assertIn("(8 de 12 = 66,67% del SBU)", r)
+        # No se inventa el valor del salario basico
+        self.assertNotRegex(r, r"\d{3},\d{2}")
+
     def test_iva(self):
         self.assertIn("IVA (15%) de 100,00: 15,00. Total con IVA: 115,00.", responder("IVA de 100"))
         self.assertIn("base sin IVA 100,00 e IVA 15,00", responder("115 con IVA incluido"))

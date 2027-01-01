@@ -46,7 +46,7 @@ LIGAS = {
     "ecu.1": {"deporte": "soccer", "nombre": "LigaPro Ecuador", "alias": ["ligapro", "liga pro", "liga ecuatoriana", "futbol ecuatoriano", "serie a de ecuador"]},
     "col.1": {"deporte": "soccer", "nombre": "Liga BetPlay", "alias": ["liga colombiana", "betplay", "liga betplay", "futbol colombiano"]},
     "arg.1": {"deporte": "soccer", "nombre": "Liga Profesional Argentina", "alias": ["liga argentina", "futbol argentino", "liga profesional argentina"]},
-    "mex.1": {"deporte": "soccer", "nombre": "Liga MX", "alias": ["liga mx", "liga mexicana", "futbol mexicano"]},
+    "mex.1": {"deporte": "soccer", "nombre": "Liga MX", "alias": ["liga mx", "la liga mx", "liga mexicana", "futbol mexicano"]},
     "bra.1": {"deporte": "soccer", "nombre": "Brasileirão", "alias": ["brasileirao", "liga brasilena", "futbol brasileno"]},
     "per.1": {"deporte": "soccer", "nombre": "Liga 1 Perú", "alias": ["liga peruana", "futbol peruano", "liga 1 peru"]},
     "chi.1": {"deporte": "soccer", "nombre": "Primera División de Chile", "alias": ["liga chilena", "futbol chileno"]},
@@ -71,15 +71,22 @@ ALIAS_EQUIPOS = {
     "bayern": "Bayern Munich", "bayern munich": "Bayern Munich", "ldu quito": "Liga de Quito",
     "boca": "Boca Juniors", "river": "River Plate", "idv": "Independiente del Valle",
     "barcelona de guayaquil": "Barcelona SC", "barcelona sc": "Barcelona SC", "bsc": "Barcelona SC",
+    # Con articulo ("a que hora juega el madrid", "contra quien juega el city")
+    "el madrid": "Real Madrid", "al madrid": "Real Madrid", "del madrid": "Real Madrid",
+    "el city": "Manchester City", "al city": "Manchester City", "del city": "Manchester City",
+    "el united": "Manchester United", "al united": "Manchester United", "del united": "Manchester United",
 }
 # Nombres cortos que tambien son palabras comunes: no bastan solos para elegir equipo
 NOMBRES_GENERICOS = {
     "liga", "real", "club", "deportivo", "nacional", "universidad", "independiente", "america",
     "union", "sporting", "atletico", "city", "united", "central", "sol", "ca", "fc", "sc",
     "cultural", "aurora", "mineiro", "racing", "internacional", "san", "santos", "the",
+    # "Como" (Serie A) es tambien la palabra "como": "la champions como va"
+    "como",
 }
 
-PALABRAS_TABLA = {"tabla", "posiciones", "posicion", "clasificacion", "puesto", "lider", "lideres", "standings"}
+PALABRAS_TABLA = {"tabla", "posiciones", "posicion", "clasificacion", "puesto", "lider", "lideres", "standings",
+                  "primero", "primeros", "lidera", "punta"}
 
 # Nombres de grupos y conferencias que ESPN manda en ingles
 GRUPOS_ES = [("Eastern Conference", "Conferencia Este"), ("Western Conference", "Conferencia Oeste"),

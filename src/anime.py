@@ -39,10 +39,10 @@ CONECTORES = {"de", "del", "la", "el", "no", "of", "the", "y", "on", "to", "wa",
 PALABRAS_TOP = {"mejores", "mejor", "top", "ranking", "recomiendame", "recomienda",
                 "recomendacion", "recomendaciones", "populares", "recomiendas"}
 PALABRAS_TEMPORADA = {"temporada", "estrenos", "estreno", "estrenan", "emision", "nuevos",
-                      "nuevo", "actual", "ahora", "salen", "estrenando"}
+                      "nuevo", "actual", "ahora", "salen", "estrenando", "moda", "tendencia", "tendencias", "saliendo"}
 
 # Las palabras de ranking y temporada nunca son titulo ("estrenos de anime")
-VACIAS |= PALABRAS_TOP | PALABRAS_TEMPORADA
+VACIAS |= PALABRAS_TOP | PALABRAS_TEMPORADA | {"estan", "esta", "hay"}
 
 ESTADOS = {
     # Kitsu

@@ -245,6 +245,131 @@ PLANTILLAS = {
 }
 
 # Cuantas frases generar por cada plantilla que lleva {lugar}
+# Formas extra de pedir cada cosa, halladas con la prueba masiva
+# (src/evaluar_comprension.py): verbos como "investiga", "averigua", "buscame",
+# frases largas y formas de hablar del dia a dia. No copian las frases de la
+# prueba: son patrones generales para que el modelo aprenda la idea.
+PLANTILLAS_EXTRA = {
+    "compras": [
+        "investiga el precio de {producto}", "averigua cuanto cuesta {producto}", "buscame {producto} en oferta",
+        "encuentrame {producto} barato", "estoy buscando {producto}", "ando buscando {producto} que no sea caro",
+        "quiero comprar {producto} que me recomiendas", "que ofertas hay de {producto}", "hay promociones de {producto}",
+        "cuanto sale {producto}", "que precio tiene {producto}", "cual es el precio de {producto}",
+        "cuanto vale {producto}", "en cuanto esta {producto}", "donde consigo {producto}",
+        "donde venden {producto}", "en que tienda hay {producto}", "me conviene comprar {producto} afuera",
+        "necesito {producto} donde lo compro", "quiero ver precios de {producto}", "compara precios de {producto}",
+        "busca descuentos de {producto}", "{producto} usado precio", "{producto} nuevo cuanto cuesta",
+        "dime que ofertas encuentras de {producto}", "ayudame a conseguir {producto}",
+        "vale la pena traer {producto} de estados unidos", "cuanto cuesta traer {producto} por courier",
+        "{producto} cuesta 900 aca y 700 afuera con envio de 50", "me lo venden a 300 aqui y en ebay a 250",
+        "quiero regalar {producto} donde lo encuentro", "precio de {producto} de segunda mano",
+        "tienda online para comprar {producto}", "promociones de black friday", "ofertas del cyber monday",
+        # Con palabras de tiempo (que no lo confundan con el pronostico)
+        "ofertas de {producto} este fin de semana", "descuentos de hoy en {producto}",
+        "promociones de manana en {producto}", "rebajas de fin de ano", "ofertas de la semana en ropa",
+    ],
+    "bolsa": [
+        "como le fue a {activo} en la bolsa", "como cerro {activo}", "cuanto subio {activo}",
+        "como cerraron las acciones hoy", "cuanto bajo la bolsa", "que paso con las acciones de {activo}",
+        "en que acciones invierto mi dinero", "donde invierto mi plata", "que cripto me recomiendas",
+        "cual cripto subio mas hoy", "rendimiento de {activo} este ano", "como van las criptos",
+        "acciones de {activo} hoy", "la bolsa subio o bajo", "valor de la accion de {activo}",
+    ],
+    "deportes": [
+        "como salio el partido del {equipo}", "contra quien juega {equipo}", "a que hora juega {equipo}",
+        "quien gano el partido del {equipo}", "como va el {equipo} en la tabla", "en que puesto esta {equipo}",
+        "cuando es el partido del {equipo}", "marcador del {equipo}", "resultados del futbol de ayer",
+        "quien va primero en la liga", "como van las posiciones", "resultados de anoche",
+        "que partidos hay hoy", "hay futbol hoy", "como va la champions", "como quedo el derbi",
+    ],
+    "clima_actual": [
+        "sensacion termica en {lugar}", "cuanta humedad hay en {lugar}", "hay viento en {lugar}",
+        "esta nublado en {lugar}", "esta nevando en {lugar}", "como anda el clima en {lugar}",
+        "que tal el clima en {lugar}", "clima actual en {lugar}", "como esta el clima", "que clima hace",
+        "cuantos grados hace", "hace calor", "hace frio", "como esta el tiempo aqui", "que temperatura hace",
+        "el clima de hoy en {lugar}", "hay sol en {lugar} ahora",
+        # Presente con "llueve" y "la temperatura de" (no son pronostico)
+        "llueve ahora en {lugar}", "esta lloviendo ahorita en {lugar}", "llueve en este momento en {lugar}",
+        "la temperatura de {lugar}", "temperatura ahorita en {lugar}", "necesito saber el clima de {lugar}",
+        "quiero saber cuantos grados hay en {lugar}", "esta cayendo agua en {lugar}",
+    ],
+    "pronostico": [
+        "hay probabilidad de lluvia en {lugar}", "lloverá esta tarde en {lugar}", "como amanece manana en {lugar}",
+        "que tiempo hara manana", "va a llover manana", "pronostico de la semana", "como estara el clima el sabado",
+        "habra tormenta en {lugar}", "va a granizar en {lugar}", "el clima de la proxima semana en {lugar}",
+        "lloverá esta noche", "que temperatura habra manana en {lugar}", "el fin de semana llueve en {lugar}",
+    ],
+    "paraguas": [
+        "me voy a mojar si salgo en {lugar}", "salgo con paraguas", "cargo sombrilla hoy", "llevo sombrilla",
+        "conviene llevar paraguas en {lugar}", "necesitare paraguas esta tarde", "me mojo si no llevo paraguas",
+        "llevo paraguas o me arriesgo", "sombrilla si o no",
+    ],
+    "ropa": [
+        "que debo vestir en {lugar}", "con que ropa salgo hoy", "que me pongo para salir", "llevo chompa",
+        "me pongo short o pantalon", "llevo chaqueta o no", "que ropa llevo de viaje a {lugar}",
+        "que me pongo para el frio", "ropa para el calor de {lugar}", "me abrigo o no",
+        "que me visto para ir a la playa", "necesito bufanda en {lugar}",
+        "recomiendame que ropa usar en {lugar}", "que recomiendas que me ponga en {lugar}",
+        "que ropa me recomiendas para {lugar}", "que es mejor ponerse hoy", "ropa adecuada para {lugar} manana",
+    ],
+    "vuelo": [
+        "como llego en avion a {lugar}", "encuentra un descuento para volar a {lugar}",
+        "hay ofertas de vuelos a {lugar}", "boletos de avion a {lugar}", "pasaje aereo a {lugar}",
+        "aerolineas que vuelan a {lugar}", "vuelo de ida y vuelta a {lugar}", "codigo del aeropuerto de {lugar}",
+        "cuanto cuesta el pasaje a {lugar}", "quiero volar a {lugar}", "vuelos en oferta", "tickets de avion",
+        "precio del pasaje de avion de {lugar} a {destino}", "cuanto vale un boleto a {lugar}",
+        "necesito volar urgente a {lugar}", "que aeropuertos hay en {lugar}",
+    ],
+    "taxi": [
+        "hay taxis seguros en {lugar}", "que app uso para pedir taxi en {lugar}", "transporte privado a {lugar}",
+        "consigueme un carro", "pide un cabify", "quiero un indrive", "llamame un taxi", "pideme un uber",
+        "cuanto cobra el taxi hasta {lugar}", "necesito que me lleven a {lugar}", "taxi ya",
+    ],
+    "transporte": [
+        "donde tomo el bus en {lugar}", "parada mas cercana", "donde tomo el metro", "hay trolebus cerca",
+        "donde esta la estacion mas cercana", "rutas de bus en {lugar}", "linea de metro en {lugar}",
+        "como me muevo en bus por {lugar}", "tranvia en {lugar}", "metrovia cerca", "ecovia cerca de aqui",
+        "transporte publico en {lugar}",
+    ],
+    "contabilidad": [
+        "cuanto es el 10 por ciento de 50", "cuanto es 200 mas iva", "cuanto es mi decimo tercero si gano 600",
+        "decimo cuarto sueldo", "calcula el descuento de 15 por ciento en 40", "cuanto me queda sin iva de 230",
+        "utilidad si vendo a 70 y me costo 50", "interes de un ahorro de 3000 al 5 por ciento",
+        # Margen y ganancia de un articulo (que "cuesta" no lo lleve a compras)
+        "si un articulo me cuesta 20 y lo vendo en 35 cual es mi ganancia", "margen de utilidad",
+        "porcentaje de ganancia de algo que compre a 10 y vendi a 14", "calcula el margen de ganancia",
+        "cuanto gano si algo me cuesta 8 y lo vendo a 12", "margen de un producto", "utilidad bruta de una venta",
+    ],
+    "anime": [
+        "de que va {anime}", "cuantos capitulos tiene {anime}", "cuantas temporadas tiene {anime}",
+        "que puntuacion tiene {anime}", "sinopsis de {anime}", "vale la pena ver {anime}",
+        "que anime esta de moda", "cual es el mejor anime", "anime recomendado",
+    ],
+    "otro": [
+        "quien invento el telefono", "cuanto mide el everest", "como se hace una torta", "como se prepara un ceviche",
+        "me siento triste", "estoy aburrido", "quien fue simon bolivar", "cuantos anos tiene la tierra",
+        "que es la fotosintesis", "cuanto pesa un elefante", "cual es el rio mas largo", "que dia es hoy",
+        "dame un consejo de vida", "cuentame algo interesante", "quien escribio don quijote",
+        "como se dice gato en ingles", "cual es la capital de japon", "que es la inteligencia artificial",
+        "te quiero", "eres un robot", "como estas tu", "que opinas de la politica", "haz mi tarea",
+        "escribeme una carta", "cuantos planetas hay", "por que el cielo es azul",
+    ],
+}
+
+# Nombres de anime para {anime}. Los productos y animes de la prueba masiva no se
+# usan en los comodines, para medir si el modelo generaliza.
+ANIMES = [
+    "bleach", "one punch man", "my hero academia", "tokyo ghoul", "hunter x hunter", "evangelion",
+    "cowboy bebop", "fullmetal alchemist", "steins gate", "mob psycho", "vinland saga", "blue lock",
+    "oshi no ko", "dandadan", "solo leveling", "sailor moon", "dragon ball", "pokemon", "code geass",
+]
+
+# Ruido de entrenamiento: muletillas y cortesias (distintas de las de la prueba)
+# y errores de tipeo, para que el modelo entienda frases como se escriben de verdad
+MULETILLAS = ["oye", "hola", "necesito saber", "una consulta", "una duda", "tengo una duda", "una cosita", "dime", "quiero saber", "me puedes decir",
+              "ayudame con esto", "perdon", "buenas", "ok", "hola orbi", "ey", "a ver"]
+CORTESIAS = ["por fa", "gracias de antemano", "ahora", "ya", "urgente", "te lo agradezco", "porfis"]
+
 EJEMPLOS_POR_PLANTILLA = 6
 
 
@@ -263,19 +388,84 @@ def _activos():
 
 
 PRODUCTOS = [
+    # Tecnologia por marca y modelo (con anos y numeros para no confundirlos con precios)
+    "una macbook air m2", "un iphone 14", "un iphone 16 pro", "un samsung galaxy s24",
+    "un galaxy a54", "una laptop hp", "una laptop dell", "una laptop asus", "una laptop acer",
+    "un portatil gamer", "una computadora de escritorio", "una pc gamer", "un ipad mini",
+    "una tablet samsung", "una ps5", "un xbox series s", "un xbox one",
+    "una nintendo switch oled", "un control de play", "una tarjeta grafica rtx 4060", "un disco ssd de 1tb",
+    "un mouse logitech", "una webcam", "un router wifi", "un smartwatch", "un apple watch", "una galaxy watch",
+    "unos airpods pro", "unos audifonos bluetooth", "unos auriculares inalambricos", "un celular xiaomi",
+    "un huawei", "un pixel 8", "un motorola edge", "una gopro", "una camara sony",
+    "un proyector", "un televisor lg de 65", "una smart tv", "una barra de sonido",
+    # Hogar
+    "una lavadora", "una secadora", "una cocina de induccion", "una freidora de aire", "una cafetera",
+    "un colchon", "un sofa", "un escritorio", "una silla de oficina", "un ventilador", "un aire acondicionado",
+    "una plancha", "una olla arrocera", "un horno electrico", "un refrigerador samsung",
+    # Ropa, deporte y otros
+    "unos zapatos", "unas zapatillas adidas", "unos jeans levis", "una chaqueta north face", "un perfume",
+    "unas gafas de sol", "una mochila", "una maleta de viaje", "una guitarra", "un piano electrico",
+    "una moto", "un casco de moto", "llantas para carro", "una bicicleta de montana", "una caminadora",
+    "pesas", "un juguete lego", "una carriola de bebe", "maquillaje", "un reloj casio",
+
     "iphone 15", "laptop lenovo", "playstation 5", "audifonos sony", "televisor samsung", "zapatillas nike",
     "tablet", "reloj inteligente", "bicicleta", "refrigeradora", "silla gamer", "camara canon", "airpods",
     "nintendo switch", "impresora", "licuadora", "xiaomi redmi", "macbook air", "monitor de 27 pulgadas",
     "teclado mecanico", "parlante jbl", "aspiradora", "microondas", "celular motorola", "tenis adidas",
 ]
 # Otros comodines (ademas de {lugar}) y la lista con que se rellenan
-COMODINES = {"equipo": _equipos, "activo": _activos, "producto": lambda: PRODUCTOS}
+COMODINES = {"equipo": _equipos, "activo": _activos, "producto": lambda: PRODUCTOS, "anime": lambda: ANIMES}
+
+
+def con_tipeo(texto):
+    """Un error de tipeo al azar en una palabra de 4 o mas letras (falta, sobra o cambia una letra)."""
+    palabras = texto.split(" ")
+    largas = [i for i, p in enumerate(palabras) if len(p) >= 4 and p.isalpha()]
+    if not largas:
+        return texto
+    i = random.choice(largas)
+    p = palabras[i]
+    j = random.randrange(1, len(p) - 1)
+    tipo = random.choice(["falta", "sobra", "cambia"])
+    if tipo == "falta":
+        p = p[:j] + p[j + 1:]
+    elif tipo == "sobra":
+        p = p[:j] + p[j] + p[j:]
+    else:
+        p = p[:j] + p[j + 1] + p[j] + p[j + 2:]
+    palabras[i] = p
+    return " ".join(palabras)
+
+
+def con_ruido(filas):
+    """
+    Copias ruidosas de una parte de las filas: muletilla al inicio, cortesia al
+    final o un error de tipeo. Saludos, despedidas y ayuda no llevan muletillas
+    (un "hola" o un "gracias" extra cambiaria su sentido), solo tipeos.
+    """
+    salida = []
+    for texto, intencion in filas:
+        corta = intencion in ("saludo", "despedida", "ayuda")
+        # Las frases cortas casi no tienen otra forma de variar: siempre llevan copia
+        if not corta and random.random() > 0.5:
+            continue
+        v = texto
+        if not corta and random.random() < 0.5:
+            v = f"{random.choice(MULETILLAS)} {v}"
+        if not corta and random.random() < 0.3:
+            v = f"{v} {random.choice(CORTESIAS)}"
+        if v == texto or random.random() < 0.5:
+            v = con_tipeo(v)
+        if v != texto:
+            salida.append((v, intencion))
+    return salida
 
 
 def generar():
     """Devuelve una lista de (texto, intencion) a partir de las plantillas."""
     filas = []
-    for intencion, plantillas in PLANTILLAS.items():
+    todas = {i: PLANTILLAS[i] + PLANTILLAS_EXTRA.get(i, []) for i in PLANTILLAS}
+    for intencion, plantillas in todas.items():
         for plantilla in plantillas:
             comodin = next((c for c in COMODINES if "{" + c + "}" in plantilla), None)
             if comodin:
@@ -292,6 +482,7 @@ def generar():
                 # Plantillas sin lugar se repiten para equilibrar las clases
                 for _ in range(3):
                     filas.append((plantilla, intencion))
+    filas += con_ruido(filas)
     random.shuffle(filas)
     return filas
 

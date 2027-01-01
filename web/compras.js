@@ -25,7 +25,9 @@ const MARCAS_PAIS = new Set(["aqui", "aca", "local", "nacional", "pais", "mercad
   ...Object.keys(contabilidad.IVA_POR_PAIS).flatMap((p) => p.split(" "))]);
 const VERBOS_PRECIO = new Set(["cuesta", "cuestan", "vale", "valen", "precio", "sale", "salen", "a", "por",
   "pago", "pagar", "de"]);
-const CORTES = new Set(["cuesta", "cuestan", "vale", "valen", "sale", "salen", "con", ...MARCAS_EXTERIOR, ...MARCAS_PAIS]);
+// ("dime que...", "que no sea cara", "este fin de semana", "donde lo compro": lo que sigue ya no es el producto)
+const CORTES = new Set(["cuesta", "cuestan", "vale", "valen", "sale", "salen", "con", "dime", "que", "donde", "este",
+  "hoy", "ahora", "ahorita", "manana", "sobre", ...MARCAS_EXTERIOR, ...MARCAS_PAIS]);
 const RELLENO = new Set([
   "donde", "compro", "comprar", "compra", "precio", "precios", "oferta", "ofertas", "barato", "barata",
   "baratos", "baratas", "mas", "de", "del", "un", "una", "unos", "unas", "el", "la", "los", "las",
@@ -33,7 +35,17 @@ const RELLENO = new Set([
   "puedo", "conseguir", "consigo", "encontrar", "encuentro", "venden", "vende", "hay", "descuento",
   "descuentos", "comparar", "compara", "comparame", "mejor", "oye", "hola", "por", "favor", "a", "al",
   "que", "se", "lo", "conviene", "internet", "online", "y", "o", "si", "es", "esta", "estan",
+  // Verbos y muletillas de frases largas ("ok oye estoy buscando un ...", "investiga el precio de ...")
+  "ok", "estoy", "ando", "buscando", "investiga", "investigame", "averigua", "averiguame", "necesito",
+  "tienes", "tiene", "ver", "pensando", "regalar", "regalarle", "cual", "cuales", "ayudame", "recomiendas",
+  "recomiendame", "traer", "saldria", "saldra", "alguna", "alguno", "algun", "encuentrame", "pena",
+  "ahi", "bueno", "buena", "buenos", "buenas", "sabes", "podrias", "puedes", "porfa", "xfa", "gracias",
+  "orbi", "disculpa", "pregunta", "consulta", "duda", "mira", "amigo", "tengo", "nuevo", "nueva",
+  "viendo", "mirando", "planeando", "idea", "sea",
 ]);
+// "un regalo para mi mama": la persona no es parte del producto
+const PERSONAS = new Set(["mama", "papa", "novia", "novio", "esposa", "esposo", "hijo", "hija", "hermano", "hermana",
+  "amigo", "amiga", "abuela", "abuelo", "jefe", "sobrino", "sobrina", "primo", "prima"]);
 const SEPARADORES = /,\s|;|\s(?:y|pero|mientras|vs|versus|o|e)\s/;
 // Numeros seguidos de estas palabras son parte del producto ("55 pulgadas", "128 gb")
 const UNIDADES = new Set(["pulgadas", "pulgada", "gb", "tb", "mb", "mp", "mah", "w", "hz", "cm", "mm", "kg",
@@ -50,8 +62,40 @@ export function paisDelNavegador(idioma = globalThis.navigator?.language || "") 
   return PAIS_POR_REGION[(idioma.split("-")[1] || "").toUpperCase()] || contabilidad.PAIS_POR_DEFECTO;
 }
 
+// Palabras que pueden ir justo antes de un precio; despues de cualquier otra
+// palabra ("iphone 13") el numero es de modelo, salvo que le siga una tienda o moneda
+const NO_MODELO = new Set([...VERBOS_PRECIO, ...MARCAS_EXTERIOR, ...MARCAS_PAIS, ...MONEDAS,
+  "unos", "unas", "solo", "como", "apenas", "casi", "aprox", "aproximadamente", "mas", "menos", "en", "envio",
+  "y", "o", "pero", "vs", "versus", "mientras", "me", "lo", "la", "los", "las", "esta", "estan", "paga", "pague"]);
+
+/** "macbook pro de 2020", "modelo 2019": un ano del producto, no un precio. */
+function esAnio(tokens, i) {
+  const t = tokens[i];
+  return /^\d{4}$/.test(t) && Number(t) >= 1990 && Number(t) <= 2039 && i > 0 &&
+    ["de", "del", "modelo", "ano", "version"].includes(tokens[i - 1]);
+}
+
+/**
+ * Tokens como en contabilidad, pero con los modelos unidos: "a15", "ps4",
+ * "s23" van juntos (asi la "a" de "a15" no se lee como "a 15 dolares").
+ */
+function tokensCompras(texto) {
+  const original = texto.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "");
+  const pegados = new Set([...original.matchAll(/(?<![a-z0-9])([a-z]{1,4}\d+)(?![a-z0-9])/g)].map((m) => m[1]));
+  const salida = [];
+  for (const token of contabilidad.tokens(texto)) {
+    const previo = salida[salida.length - 1];
+    if (previo && /^\d+$/.test(token) && /^[a-z]+$/.test(previo) && pegados.has(previo + token) && !MONEDAS.has(previo)) {
+      salida[salida.length - 1] = previo + token;
+    } else {
+      salida.push(token);
+    }
+  }
+  return salida;
+}
+
 function clausulas(texto) {
-  return ` ${texto.toLowerCase()} `.split(SEPARADORES).map(contabilidad.tokens);
+  return ` ${texto.toLowerCase()} `.split(SEPARADORES).map(tokensCompras);
 }
 
 /** {pais, exterior, envio, sinMarca} con los precios de la frase (misma regla que en Python). */
@@ -71,6 +115,9 @@ export function leerPrecios(texto) {
         return;
       }
       if (despues.length && UNIDADES.has(despues[0])) return; // "55 pulgadas": es del producto
+      if (esAnio(tokens, i)) return; // "de 2020": es el ano del producto
+      const marcaDespues = despues.some((t) => MARCAS_EXTERIOR.has(t) || MARCAS_PAIS.has(t) || MONEDAS.has(t) || t in MULTIPLICADORES);
+      if (i > 0 && !NO_MODELO.has(tokens[i - 1]) && !esNumero(tokens[i - 1]) && !marcaDespues) return; // "iphone 13 por ahi"
       // Solo es precio si esta junto a un verbo, una tienda, un lugar o una moneda
       const junto = antes.some((t) => VERBOS_PRECIO.has(t) || MARCAS_EXTERIOR.has(t) || MARCAS_PAIS.has(t) || MONEDAS.has(t)) ||
         despues.some((t) => MARCAS_EXTERIOR.has(t) || MARCAS_PAIS.has(t) || MONEDAS.has(t) || t in MULTIPLICADORES);
@@ -90,13 +137,25 @@ export function leerPrecios(texto) {
 
 /** "donde compro un iphone 15 barato" -> "iphone 15" (misma regla que en Python). */
 export function extraerProducto(texto) {
-  const tokens = contabilidad.tokens(texto).filter((t) => t !== "%");
+  const tokens = tokensCompras(texto).filter((t) => t !== "%");
   const tramos = [];
   let actual = [];
   tokens.forEach((token, i) => {
-    const esPrecio = esNumero(token) && i > 0 && (VERBOS_PRECIO.has(tokens[i - 1]) || tokens[i - 1] === "envio") &&
-      !(i + 1 < tokens.length && UNIDADES.has(tokens[i + 1]));
-    if (CORTES.has(token) || token === "envio" || token in MULTIPLICADORES || esPrecio) {
+    if (esAnio(tokens, i)) {
+      if (actual.length && ["de", "del"].includes(actual[actual.length - 1])) actual.pop(); // "de 2020" -> "2020"
+      actual.push(token);
+      return;
+    }
+    const siguiente = tokens[i + 1] || "";
+    // Precio: despues de un verbo ("cuesta 800") o antes de un lugar o moneda ("laptop 800 aqui");
+    // pegado a un nombre y menor que 100 es de modelo ("switch 2 aqui 600")
+    const esPrecio = esNumero(token) && !UNIDADES.has(siguiente) && (
+      (i > 0 && (VERBOS_PRECIO.has(tokens[i - 1]) || tokens[i - 1] === "envio")) ||
+      ((MARCAS_EXTERIOR.has(siguiente) || MARCAS_PAIS.has(siguiente) || MONEDAS.has(siguiente)) &&
+        (i === 0 || NO_MODELO.has(tokens[i - 1]) || contabilidad.leerNumero(token) >= 100)));
+    const paraAlguien = ["a", "para"].includes(token) && ["mi", "mis", "su", "tu"].includes(tokens[i + 1]) &&
+      PERSONAS.has(tokens[i + 2]);
+    if (CORTES.has(token) || token === "envio" || token in MULTIPLICADORES || esPrecio || paraAlguien) {
       tramos.push(actual);
       actual = [];
     } else {

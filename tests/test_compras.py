@@ -32,7 +32,37 @@ CASOS = {
 }
 
 
+# Frases largas y coloquiales (como se escriben de verdad): solo el producto
+PRODUCTOS_FRASES_LARGAS = {
+    "Ok oye estoy buscando un macbook pro de 2020 dime que puedes encontrar de ofertas sobre el": "macbook pro 2020",
+    "Investiga el precio de un macbook pro 2020": "macbook pro 2020",
+    "hay alguna oferta de iphone 13 por ahi": "iphone 13",
+    "cuanto me saldria traer unos audifonos de estados unidos": "audifonos",
+    "quiero regalarle un perfume a mi mama donde lo compro barato": "perfume",
+    "averigua cuanto vale una ps4 usada": "ps4 usada",
+    "en que tienda encuentro un galaxy s23 mas barato": "galaxy s23",
+    "que precio tiene el xbox series x": "xbox series x",
+    "hay descuentos en zapatos este fin de semana": "zapatos",
+    "buscame un celular bueno y barato": "celular",
+    "cual es el precio de una moto honda": "moto honda",
+    "vale la pena comprar en aliexpress unos auriculares": "auriculares",
+    "me recomiendas donde comprar una cocina de induccion": "cocina de induccion",
+    "la laptop 800 aqui y 650 en amazon": "laptop",
+    "quiero un samsung a15 que sea barato": "samsung a15",
+    "estoy viendo comprar una tele de 50 pulgadas cual me conviene": "tele de 50 pulgadas",
+    "tienes idea del precio de una bici electrica": "bici electrica",
+}
+
+
 class TestLectura(unittest.TestCase):
+    def test_frases_largas(self):
+        for frase, esperado in PRODUCTOS_FRASES_LARGAS.items():
+            with self.subTest(frase=frase):
+                self.assertEqual(compras.extraer_producto(frase), esperado)
+                # Ni el ano ni el numero de modelo son precios
+                if "cuesta" not in frase and " aqui" not in frase:
+                    self.assertEqual(compras.leer_precios(frase)["pais"], None)
+
     def test_casos(self):
         for frase, esperado in CASOS.items():
             with self.subTest(frase=frase):
