@@ -19,6 +19,7 @@ import compras
 import contabilidad
 import corregir
 import deportes
+import seguimiento
 import viajes
 from extraer import extraer_dia, extraer_lugar, pide_ubicacion
 from predecir import ClasificadorIntenciones
@@ -349,12 +350,43 @@ class Conversacion:
     Recuerda la ultima sugerencia "¿quisiste decir ...?" para entender la
     respuesta: "si" responde la frase corregida, "no" pide el nombre correcto
     y "no, es Quevedo" lo usa directamente.
+    Tambien recuerda el tema de la ultima respuesta para las preguntas de
+    seguimiento: "¿y mañana?", "¿y en Lima?", "¿y Emelec?" (src/seguimiento.py).
     """
 
     def __init__(self, clasificador, **opciones):
         self.clasificador = clasificador
         self.opciones = opciones  # obtener_json, hoy, obtener_ubicacion, unidad
         self.pendiente = None
+        self.contexto = None        # tema de la ultima respuesta
+        self.contexto_clima = None  # ultima pregunta de clima (para "¿y mañana?" tras otro tema)
+
+    def completar(self, texto):
+        """La pregunta completa si 'texto' es un seguimiento del tema anterior; si no, el mismo texto."""
+        if not self.contexto or not seguimiento.es_seguimiento(texto):
+            return texto
+        contexto = self.contexto
+        intencion = None
+        if seguimiento.solo_dia_o_lugar(texto):
+            # Un dia o un lugar solo tienen sentido para el clima: se usa la ultima de clima
+            contexto = self.contexto_clima
+        else:
+            # Si el resto ya es una pregunta clara de otro tema ("y cuando juega Emelec"
+            # despues del clima), es una pregunta nueva: no se mezcla con el contexto.
+            # "otro" no cuenta: un nombre suelto ("tesla") no dice de que tema es
+            intencion, confianza = self.clasificador.predecir(seguimiento.sin_arranque(texto))
+            if confianza >= UMBRAL_CONFIANZA and intencion != "otro" and seguimiento.grupo(
+                    intencion) != seguimiento.grupo(contexto["intencion"]):
+                return texto
+            if confianza < UMBRAL_CONFIANZA:
+                intencion = None  # el seguimiento solo no se entiende: no cambia el consejo
+        completa = seguimiento.resolver(
+            texto, contexto,
+            buscar_equipo=lambda t: deportes.buscar_equipo(t, deportes.cargar_equipos()),
+            buscar_liga=deportes.buscar_liga,
+            buscar_activo=lambda t: bolsa.buscar_activo(t, bolsa.cargar()),
+            producto=compras.extraer_producto, intencion_nueva=intencion)
+        return completa or texto
 
     def decir(self, texto):
         """Devuelve (respuesta, intencion, confianza) teniendo en cuenta la sugerencia pendiente."""
@@ -365,8 +397,15 @@ class Conversacion:
                 return valor, "confirmacion", 1.0
             if accion == "preguntar":
                 texto = valor
+        else:
+            texto = self.completar(texto)
         respuesta, intencion, confianza, self.pendiente = responder_completo(
             texto, self.clasificador, **self.opciones)
+        # El tema se recuerda solo si se entendio (y no queda una sugerencia por confirmar)
+        if confianza >= UMBRAL_CONFIANZA and not self.pendiente:
+            self.contexto = seguimiento.contexto_de(texto, intencion) or self.contexto
+            if intencion in seguimiento.CLIMA:
+                self.contexto_clima = self.contexto
         return respuesta, intencion, confianza
 
 

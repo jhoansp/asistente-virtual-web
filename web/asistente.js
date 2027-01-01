@@ -11,6 +11,7 @@ import * as deportes from "./deportes.js";
 import * as bolsa from "./bolsa.js";
 import * as compras from "./compras.js";
 import * as corregir from "./corregir.js";
+import * as seguimiento from "./seguimiento.js";
 
 // Por debajo de esta confianza se pide reformular (igual que en Python)
 export const UMBRAL_CONFIANZA = 0.45;
@@ -348,24 +349,74 @@ export async function responder(texto, clasificador,
  * Recuerda la ultima sugerencia "¿quisiste decir ...?" para entender la
  * respuesta: "si" responde la frase corregida, "no" pide el nombre correcto
  * y "no, es Quevedo" lo usa directamente (como Conversacion en Python).
+ * Tambien recuerda el tema de la ultima respuesta para las preguntas de
+ * seguimiento: "¿y mañana?", "¿y en Lima?", "¿y Emelec?" (seguimiento.js).
  */
 export class Conversacion {
   constructor(clasificador, opciones = {}) {
     this.clasificador = clasificador;
     this.opciones = opciones;
     this.pendiente = null;
+    this.contexto = null; // tema de la ultima respuesta
+    this.contextoClima = null; // ultima pregunta de clima (para "¿y mañana?" tras otro tema)
   }
 
-  /** Igual que responder, teniendo en cuenta la sugerencia pendiente. */
+  /** La pregunta completa si 'texto' es un seguimiento del tema anterior; si no, el mismo texto. */
+  async completar(texto, opciones) {
+    if (!this.contexto || !seguimiento.esSeguimiento(texto)) return texto;
+    let contexto = this.contexto;
+    let intencion = null;
+    if (seguimiento.soloDiaOLugar(texto)) {
+      // Un dia o un lugar solo tienen sentido para el clima: se usa la ultima de clima
+      contexto = this.contextoClima;
+    } else {
+      // Si el resto ya es una pregunta clara de otro tema, es una pregunta nueva.
+      // "otro" no cuenta: un nombre suelto ("tesla") no dice de que tema es
+      const r = await this.clasificador.predecir(seguimiento.sinArranque(texto));
+      if (r.confianza >= UMBRAL_CONFIANZA && r.intencion !== "otro" &&
+        seguimiento.grupo(r.intencion) !== seguimiento.grupo(contexto.intencion)) return texto;
+      if (r.confianza >= UMBRAL_CONFIANZA) intencion = r.intencion;
+    }
+    // Listas de equipos y de bolsa: solo se cargan si el tema las necesita
+    let equipos = null;
+    let datosBolsa = null;
+    try {
+      if (contexto?.intencion === "deportes") equipos = await cargar(opciones.equipos ?? deportes.cargarEquipos);
+      if (contexto?.intencion === "bolsa") datosBolsa = await cargar(opciones.datosBolsa ?? bolsa.cargar);
+    } catch { /* sin la lista no se completa ese tema */ }
+    const completa = seguimiento.resolver(texto, contexto, {
+      buscarEquipo: equipos && ((t) => deportes.buscarEquipo(t, equipos)),
+      buscarLiga: deportes.buscarLiga,
+      buscarActivo: datosBolsa && ((t) => bolsa.buscarActivo(t, datosBolsa)),
+      producto: compras.extraerProducto,
+      intencionNueva: intencion,
+    });
+    return completa || texto;
+  }
+
+  /**
+   * Igual que responder, teniendo en cuenta la sugerencia pendiente y el tema
+   * anterior. Si el mensaje se completo como seguimiento, r.pregunta dice como.
+   */
   async decir(texto, opciones = {}) {
+    const todas = { ...this.opciones, ...opciones };
+    const original = texto;
     if (this.pendiente) {
       const [accion, valor, nuevo] = corregir.atender(texto, this.pendiente);
       this.pendiente = nuevo;
       if (accion === "decir") return { respuesta: valor, intencion: "confirmacion", confianza: 1, enlaces: [] };
       if (accion === "preguntar") texto = valor;
+    } else {
+      texto = await this.completar(texto, todas);
     }
-    const r = await responder(texto, this.clasificador, { ...this.opciones, ...opciones });
+    const r = await responder(texto, this.clasificador, todas);
     this.pendiente = r.pendiente || null;
+    // El tema se recuerda solo si se entendio (y no queda una sugerencia por confirmar)
+    if (r.confianza >= UMBRAL_CONFIANZA && !this.pendiente) {
+      this.contexto = seguimiento.contextoDe(texto, r.intencion) || this.contexto;
+      if (seguimiento.CLIMA.has(r.intencion)) this.contextoClima = this.contexto;
+    }
+    if (texto !== original) r.pregunta = texto;
     return r;
   }
 }

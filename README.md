@@ -173,6 +173,22 @@ olvida la sugerencia. La comparación usa la distancia de edición con letras ca
 lugar (1 error hasta 5 letras, 2 hasta 9, 3 en nombres más largos), y la misma regla está en
 `src/corregir.py` y `web/corregir.js`.
 
+### Preguntas de seguimiento
+
+Orbi recuerda el tema de la última respuesta (intención, lugar, día, equipo o activo)
+y completa los seguimientos cortos antes de responder (`src/seguimiento.py` y
+`web/seguimiento.js`, misma regla):
+- Clima: tras "qué clima hace en Quito", "¿y mañana?" -> pronóstico de mañana en Quito;
+  "¿y en Lima?" conserva el día; "¿y hoy?" vuelve al clima de ahora; "¿y qué ropa me
+  pongo?" cambia de consejo con el mismo lugar y día; "¿y aquí?" usa la ubicación.
+- Deportes: "¿y Emelec?", "¿y la Premier?", "¿y la tabla?" (del equipo o liga anterior).
+- Bolsa ("¿y Tesla?"), compras ("¿y un iPad?") y anime ("¿y Naruto?").
+
+Un día o un lugar solos ("mañana?", "en Loja") usan la última pregunta de clima aunque
+en medio se haya hablado de otra cosa. Si el seguimiento ya es una pregunta clara de otro
+tema ("y cómo quedó el Barcelona" después del clima), se responde como pregunta nueva. En
+la web, el pie de la respuesta muestra cómo se entendió ("entendí: ...").
+
 ## Usar el modelo ONNX
 
 ```bash
@@ -299,6 +315,7 @@ src/descargar_revisadas.py  lee los reportes de GitHub con la etiqueta revisada
 src/control_calidad.py    impide publicar un modelo que empeora
 src/evaluar_comprension.py  prueba masiva y ciega con variantes con errores de tipeo
 src/corregir.py           "¿quisiste decir ...?": lugares, equipos y palabras mal escritas
+src/seguimiento.py        preguntas de seguimiento ("¿y mañana?", "¿y en Lima?")
 web/                      página web (HTML, CSS y JS)
 tests/                    pruebas sin red (Python, paridad con JS y navegador)
 .github/workflows/        publicación en Pages, reentrenamiento semanal y datos de bolsa y deportes

@@ -145,11 +145,13 @@ async function preguntar(texto) {
     for (const caja of mensajes.querySelectorAll(".confirmar")) caja.remove();
     const r = await conversacion.decir(texto, { unidad });
     pensando.remove();
-    const burbuja = agregarMensaje(r.respuesta, "bot", `${r.intencion} · ${Math.round(r.confianza * 100)}%`);
+    // Si se completo como seguimiento ("¿y mañana?") se muestra como se entendio
+    const entendi = r.pregunta ? ` · entendí: "${r.pregunta}"` : "";
+    const burbuja = agregarMensaje(r.respuesta, "bot", `${r.intencion} · ${Math.round(r.confianza * 100)}%${entendi}`);
     agregarEnlaces(burbuja, r.enlaces);
     if (r.pendiente) agregarConfirmacion(burbuja);
     // Las respuestas a un "si" o "no" no son frases para entrenar: no llevan votos
-    if (r.intencion !== "confirmacion") agregarVotos(burbuja, { texto, intencion: r.intencion });
+    if (r.intencion !== "confirmacion") agregarVotos(burbuja, { texto: r.pregunta || texto, intencion: r.intencion });
   } catch (error) {
     pensando.remove();
     agregarMensaje(`Ocurrió un error: ${error.message}`, "bot");

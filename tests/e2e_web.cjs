@@ -165,6 +165,13 @@ function comprobar(condicion, mensaje) {
     comprobar(r.includes("UV máximo\u00a011 (extremo).") && r.includes("Sale el sol a las 06:05 y se pone a las 18:21."),
       "UV máximo y salida/puesta del sol en el pronóstico");
 
+    // Preguntas de seguimiento: usan el lugar y el dia de la pregunta anterior
+    r = await preguntar("¿y en Tokio?");
+    comprobar(r.includes("Tokio, Japón mañana") && r.includes('entendí: "como estara el clima manana en Tokio"'), "'¿y en Tokio?' conserva mañana: " + r.split("\n")[0].slice(0, 60));
+    r = await preguntar("¿y hoy?");
+    comprobar(r.includes("Tokio, Japón ahora") && r.includes("clima_actual"),
+      "'¿y hoy?' vuelve al clima de ahora: " + r.split("\n")[0].slice(0, 60));
+
     // Selector de unidad: pasa a °F/mph y lo pide asi a Open-Meteo
     await pagina.click("#unidad");
     comprobar(await pagina.locator("#unidad").innerText() === "°F" &&
