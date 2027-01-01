@@ -44,6 +44,10 @@ PLANTILLAS = {
         "cuantos grados hay en {lugar}",
         "como esta el dia en {lugar}",
         "que tiempo hace ahora mismo en {lugar}",
+        # Formas comunes que faltaban ("hace sol", pedir con "me puedes decir")
+        "hace sol en {lugar}",
+        "me puedes decir el clima de {lugar}",
+        "podrias decirme la temperatura en {lugar}",
     ],
     "pronostico": [
         "va a llover manana en {lugar}",
@@ -133,6 +137,21 @@ PLANTILLAS = {
         "paradas de bus cerca", "metro mas cercano", "donde esta la parada de bus",
         "estacion de tren cerca de mi", "que bus pasa por aqui", "transporte publico cerca",
     ],
+    # Calculos sin API: IVA, porcentajes, intereses, prestamos, depreciacion y margen
+    "contabilidad": [
+        "cuanto es el iva de 100", "calcula el iva de 250", "precio con iva de 80",
+        "112 con iva incluido", "quitale el iva a 345", "iva en espana de 1200",
+        "iva 12% de 50", "cuanto es el 20% de 150", "saca el 15 por ciento de 300",
+        "descuento del 30% en 90", "cuanto pago con 25% de descuento en 60",
+        "interes simple de 1000 al 5% por 3 anos", "interes compuesto de 5000 al 8% por 10 anos",
+        "cuanto gano si invierto 2000 al 6% por 5 anos", "ahorro 500 al 4% anual durante 24 meses",
+        "cuota de un prestamo de 10000 al 12% a 24 meses", "credito de 3000 al 15% a 18 meses",
+        "hipoteca de 80000 al 9% a 20 anos", "cuanto pago al mes por un prestamo de 5000",
+        "depreciacion de 5000 en 5 anos", "depreciacion lineal de un carro de 20000 en 10 anos",
+        "margen si compro a 80 y vendo a 100", "que ganancia tengo si compro a 15 y vendo a 22",
+        "calcula la utilidad de costo 40 y venta 55", "ayudame con contabilidad",
+        "calculadora de intereses", "como calculo el iva",
+    ],
     "saludo": [
         "hola", "buenas", "buenos dias", "buenas tardes", "buenas noches",
         "hola que tal", "hey", "que mas", "saludos", "holi",
@@ -148,6 +167,9 @@ PLANTILLAS = {
         "para que sirves", "como te uso", "necesito ayuda",
         "que preguntas puedo hacerte", "explicame que haces",
         "cuales son tus funciones", "no se como usarte", "instrucciones",
+        # Orbi hace mas cosas: formas generales de preguntar que sabe hacer
+        "en que me puedes ayudar", "que temas conoces", "que otras cosas haces",
+        "que mas sabes hacer", "que tipo de preguntas respondes", "como funciona esta app",
     ],
     "otro": [
         "cuentame un chiste", "quien gano el partido", "cuanto es dos mas dos",

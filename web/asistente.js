@@ -5,6 +5,7 @@ import * as clima from "./clima.js";
 import { extraerDia, extraerLugar, pideUbicacion } from "./extraer.js";
 import { vectorizar } from "./features.js";
 import * as viajes from "./viajes.js";
+import * as contabilidad from "./contabilidad.js";
 
 // Por debajo de esta confianza se pide reformular (igual que en Python)
 export const UMBRAL_CONFIANZA = 0.45;
@@ -20,8 +21,9 @@ export const RESPUESTAS_FIJAS = {
          "si necesitas paraguas ('¿llevo paraguas mañana en Quito?') o qué ropa ponerte " +
          "('¿qué me pongo hoy en Madrid?'). También busco vuelos ('vuelo de Quito a Madrid'), " +
          "te abro Uber con la ruta ('taxi al aeropuerto') o la ruta en bus o metro " +
-         "('cómo llego en metro a Sol').",
-  otro: "Por ahora sé de clima, vuelos, taxis y transporte público. Prueba con " +
+         "('cómo llego en metro a Sol'). Y hago cálculos: IVA, descuentos, intereses, " +
+         "cuotas de préstamo, depreciación y margen ('préstamo de 10000 al 12% a 24 meses').",
+  otro: "Por ahora sé de clima, vuelos, taxis, transporte público y cálculos de contabilidad. Prueba con " +
         "'qué clima hace en Bogotá' o 'vuelo de Lima a Madrid'.",
 };
 
@@ -197,6 +199,8 @@ export async function responder(texto, clasificador,
     return salida("No estoy seguro de haberte entendido. Prueba con algo como 'qué clima hace en Quito'.");
   }
   if (intencion in RESPUESTAS_FIJAS) return salida(RESPUESTAS_FIJAS[intencion]);
+  // Calculos locales: no hace falta lugar ni red
+  if (intencion === "contabilidad") return salida(contabilidad.responder(texto));
   if (intencion in viajes.RESPONDEDORES) {
     try {
       const r = await viajes.RESPONDEDORES[intencion](texto, { obtenerJson, hoy, obtenerUbicacion, aeropuertos });

@@ -13,6 +13,7 @@ import urllib.error
 from datetime import date, timedelta
 
 import clima
+import contabilidad
 import viajes
 from extraer import extraer_dia, extraer_lugar, pide_ubicacion
 from predecir import ClasificadorIntenciones
@@ -31,8 +32,9 @@ RESPUESTAS_FIJAS = {
              "si necesitas paraguas ('¿llevo paraguas mañana en Quito?') o qué ropa ponerte "
              "('¿qué me pongo hoy en Madrid?'). También busco vuelos ('vuelo de Quito a Madrid'), "
              "te abro Uber con la ruta ('taxi al aeropuerto') o la ruta en bus o metro "
-             "('cómo llego en metro a Sol').",
-    "otro": "Por ahora sé de clima, vuelos, taxis y transporte público. Prueba con "
+             "('cómo llego en metro a Sol'). Y hago cálculos: IVA, descuentos, intereses, "
+             "cuotas de préstamo, depreciación y margen ('préstamo de 10000 al 12% a 24 meses').",
+    "otro": "Por ahora sé de clima, vuelos, taxis, transporte público y cálculos de contabilidad. Prueba con "
             "'qué clima hace en Bogotá' o 'vuelo de Lima a Madrid'.",
 }
 
@@ -191,6 +193,9 @@ def responder(texto, clasificador, obtener_json=clima.obtener_json_http, hoy=Non
                 "'qué clima hace en Quito'.", intencion, confianza)
     if intencion in RESPUESTAS_FIJAS:
         return RESPUESTAS_FIJAS[intencion], intencion, confianza
+    if intencion == "contabilidad":
+        # Calculos locales: no hace falta lugar ni red
+        return contabilidad.responder(texto), intencion, confianza
     if intencion in viajes.RESPONDEDORES:
         return responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion), intencion, confianza
 

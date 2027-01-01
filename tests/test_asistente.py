@@ -152,6 +152,13 @@ class TestAsistente(unittest.TestCase):
                       obtener_json=api_falsa, hoy=HOY, unidad="fahrenheit")[0]
         self.assertIn("ropa de abrigo", r)
 
+    def test_contabilidad(self):
+        def sin_red(url, parametros):
+            raise AssertionError("contabilidad no deberia usar la red")
+        r, intencion, _ = responder("cuanto es el iva de 100", self.clasificador, obtener_json=sin_red, hoy=HOY)
+        self.assertEqual(intencion, "contabilidad")
+        self.assertIn("Total con IVA: 115,00", r)
+
     def test_saludo(self):
         self.assertTrue(self.preguntar("hola").startswith("Hola"))
 

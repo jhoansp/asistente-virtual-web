@@ -20,7 +20,7 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
 ## Intenciones
 
 `saludo`, `despedida`, `clima_actual`, `pronostico`, `paraguas`, `ropa`, `vuelo`, `taxi`,
-`transporte`, `ayuda`, `otro`
+`transporte`, `contabilidad`, `ayuda`, `otro`
 
 - `paraguas` ("¿llevo paraguas mañana en Quito?"): según la probabilidad de lluvia del día
   pedido: 50% o más, sí; de 20% a 49%, por si acaso; menos de 20%, no hace falta.
@@ -37,6 +37,18 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
 - `transporte` ("cómo llego en metro a Sol", "paradas de bus cerca"): ruta en transporte
   público en Google Maps, o las 5 paradas más cercanas (bus, metro, tren o tranvía) con
   su distancia, sacadas de OpenStreetMap con la API de Overpass.
+
+- `contabilidad`: cálculos sin ninguna API (`src/contabilidad.py` y su copia exacta
+  `web/contabilidad.js`):
+  - IVA: sumarlo ("IVA de 100") o quitarlo ("112 con IVA incluido"). Usa la tarifa del país
+    nombrado ("IVA en España de 100"), la que se escriba ("IVA 12% de 80") o la de Ecuador
+    (15%). Las tarifas cambian; la respuesta lo recuerda.
+  - Porcentajes ("20% de 150") y descuentos ("descuento del 15% en 200").
+  - Interés simple y compuesto, con capitalización anual, semestral, trimestral, mensual o
+    diaria ("interés compuesto de 1000 al 5% por 10 años").
+  - Cuota de préstamo con el sistema francés ("préstamo de 10000 al 12% a 24 meses").
+  - Depreciación lineal con valor residual y margen de ganancia ("compro a 80 y vendo a 100").
+  - Lee "1.500", "1,500.50", "1.500,50", "2,5%", "10 mil" y "2 millones"; escribe 1.234,56.
 
 ## Redundancia
 
@@ -181,6 +193,7 @@ src/exportar_onnx.py      exportación a ONNX y verificación contra scikit-lear
 src/predecir.py           clasificación usando solo el .onnx
 src/extraer.py            extracción de lugar y día con reglas (se replicará en JS)
 src/clima.py              cliente de Open-Meteo (geocodificación, actual, pronóstico)
+src/contabilidad.py       IVA, porcentajes, intereses, préstamos, depreciación y margen
 src/viajes.py             vuelos, taxi y transporte (aeropuerto cercano y enlaces)
 src/asistente.py          asistente por consola que une todo
 src/construir_sitio.py    arma _site/ para GitHub Pages

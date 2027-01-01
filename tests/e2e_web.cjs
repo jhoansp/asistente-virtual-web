@@ -195,6 +195,12 @@ function comprobar(condicion, mensaje) {
       r.includes("Parada sin nombre") && e[0].texto === "La Y" && servidores.size === 2,
       "paradas con OpenStreetMap usando el servidor de respaldo: " + r.split("\n")[1]);
 
+    // Contabilidad: calculo local, sin pedir nada a la red
+    const pedidosAntes = pedidosClima.length;
+    r = await preguntar("Préstamo de 10000 al 12% a 24 meses");
+    comprobar(r.includes("cuota mensual 470,73") && r.includes("contabilidad") && pedidosClima.length === pedidosAntes,
+      "contabilidad: " + r.split("\n")[0]);
+
     r = await preguntar("clima en Xyzlandia");
     comprobar(r.includes("No encontré"), "lugar inexistente: " + r.split("\n")[0]);
 
