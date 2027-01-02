@@ -7,6 +7,7 @@ Tipos de pregunta, de mas a menos segura:
   palabra  "que significa efimero": el articulo si se llama asi; si no, el enlace al diccionario.
   resumen  "quien fue Simon Bolivar", "que es la fotosintesis": el comienzo del
            articulo de Wikipedia.
+  abierta  "por que el cielo es azul": solo el enlace a la busqueda, sin inventar.
   buscar   cualquier otra pregunta que el modelo no conoce ("cuanto pesa un
            elefante"): el articulo mas cercano, diciendo que no es la respuesta exacta.
 
@@ -64,7 +65,7 @@ DATOS = [(clave, re.compile(patron), propiedades, frase) for clave, patron, prop
 ]]
 # Nombre en la frase -> como buscarlo (los que Wikidata no pone primero)
 ALIAS = {"eeuu": "estados unidos", "ee uu": "estados unidos", "usa": "estados unidos", "inglaterra": "reino unido",
-         "holanda": "países bajos", "mona lisa": "la gioconda", "la mona lisa": "la gioconda"}
+         "holanda": "países bajos", "mona lisa": "la gioconda", "la mona lisa": "la gioconda", "bombilla": "lámpara incandescente", "bombillo": "lámpara incandescente"}
 # Jefe del gobierno y no del Estado: en España el jefe del Estado es el rey
 PRESIDENTE_GOBIERNO = {"espana"}
 
@@ -79,7 +80,8 @@ _PALABRA = re.compile(r"^(?:que significa|que quiere decir|definicion de|signifi
 # Lo que no es un tema de enciclopedia: pronombres, comparaciones y frases dirigidas a Orbi
 _SIN_TEMA = re.compile(r"^(?:mi|tu|su|mejor|peor|quien|que|lo|ese|esa|eso|este|esta|esto|ella|ellos|ellas|usted|hoy)\b|^el$|"
                        r"\b(?:me|te|tu|mi|yo|orbi)\b")
-_PREGUNTA = re.compile(r"^(?:quien(?:es)?|cuando|cuantos?|cuantas?|donde|en donde|cual(?:es)?|por que|como funcionan?|en que) .+")
+_PREGUNTA = re.compile(r"^(?:quien(?:es)?|cuando|cuantos?|cuantas?|donde|en donde|cual(?:es)?|como funcionan?|en que) .+")
+_POR_QUE = re.compile(r"^por que .+")  # un articulo casi nunca lo responde: se da la busqueda
 # Palabras sin contenido: no cuentan para saber si el articulo habla de lo que se pregunto
 _VACIAS = set("""a al ante cual cuales cuando cuanta cuantas cuanto cuantos como de del donde el en es esta este fue funciona
     funcionan ha hay la las lo los mi o para por que quien quienes se son su sus tiene un una y pesa mide""".split())
@@ -123,6 +125,8 @@ def detectar(texto, pais=contabilidad.PAIS_POR_DEFECTO):
         tipo = "palabra" if _PALABRA.match(t) else "resumen"
         return {"tipo": tipo, "nombre": _como_se_escribio(texto, m.group(1))} if not _SIN_TEMA.search(m.group(1)) else None
     # A la busqueda van solo las palabras con contenido: exige que esten todas
+    if _POR_QUE.match(t):
+        return {"tipo": "abierta", "nombre": _como_se_escribio(texto, t)} if not _SIN_TEMA.search(t[8:]) else None
     contenido = " ".join(_contenido(_como_se_escribio(texto, t))) if _PREGUNTA.match(t) else ""
     return {"tipo": "buscar", "nombre": contenido} if contenido and not _SIN_TEMA.search(contenido) else None
 
@@ -138,9 +142,12 @@ def recortar(extracto, largo=LARGO_RESUMEN):
     t = re.sub("[\u200b\u200e\u200f\u00ad]", "", extracto).replace("\u00a0", " ").strip().split("\n")[0]
     # "(pronunciacion en aleman: /.../ ();": solo estorba; lo demas del parentesis se queda
     t = re.sub(r"\((?:pronunciaci[oó]n|en [a-záéíóúñ]+,? pronunciado|pronunciado|AFI)[^();]*(?:\([^()]*\))?\s*;?\s*", "(", t)
+    # Espacios que se pierden al quitar las notas: "Unidas(NN. UU.)", "mayúsculas)es", "Hispanoamérica,es", "Sul )"
+    t = re.sub(r"(?<=[a-záéíóúñ])\(", " (", t)
+    t = re.sub(r"([),])(?=[a-záéíóúñ])", r"\1 ", t)
+    t = re.sub(r"\s+\)", ")", t)
     # Escritura japonesa o china: "Son Goku (孫 悟空, Son Goku?)"
     t = re.sub(r"\s*\([^()]*[\u3040-\u30ff\u4e00-\u9fff][^()]*\)", "", t)
-    t = re.sub(r"\)(?=[a-záéíóúñ])", ") ", t)
     t = re.sub(r"/[^/\s][^/]{0,60}/\s*;?\s*", "", t)
     t = re.sub(r"\(\s*[;,]?\s*", "(", t)
     t = re.sub(r"\s*\(\)", "", t)
@@ -211,19 +218,23 @@ def por_titulo(nombre, obtener_json):
     return "ambiguo" if ambigua else None
 
 
+def _raiz(palabra):
+    """Comienzo de la palabra sin su terminacion: "altas" y "alto" -> "alt", "planetas" -> "plane"."""
+    p = normalizar(palabra)[:5]
+    return re.sub(r"[aeos]+$", "", p) if len(p) > 3 else p
+
+
 def por_busqueda(nombre, obtener_json):
     """Los articulos que encuentra el buscador y que de verdad hablan de lo buscado, en su orden."""
     datos = _pedir(URL_WIKIPEDIA, {**_EXTRACTO, "generator": "search", "gsrsearch": nombre, "gsrlimit": 5}, obtener_json)
-    buscadas = [normalizar(b)[:5] for b in _contenido(nombre) or nombre.split()]
+    buscadas = [_raiz(b) for b in _contenido(nombre) or nombre.split()]
     hallados = []
     for p in sorted((datos.get("query") or {}).get("pages", []), key=lambda p: p.get("index", 99)):
         if _ambigua(p) or not p.get("extract"):
             continue
-        # El buscador siempre devuelve algo, aunque no tenga que ver: deben estar dos de cada tres
-        # palabras. Se compara el comienzo por los plurales ("agujeros negros")
+        # El buscador siempre devuelve algo, aunque no tenga que ver: deben estar todas las palabras
         palabras = normalizar(p["title"] + " " + p["extract"]).split()
-        presentes = sum(1 for b in buscadas if any(x.startswith(b) for x in palabras))
-        if presentes * 3 >= len(buscadas) * 2:
+        if all(any(x.startswith(b) for x in palabras) for b in buscadas):
             hallados.append(_articulo(p))
     return hallados
 
@@ -237,6 +248,8 @@ def articulo(nombre, obtener_json):
     if exacto == "ambiguo":
         # Solo los que llevan el nombre en el titulo: "Mercurio (planeta)", "Mercurio (elemento)"
         opciones = [a["titulo"] for a in hallados if normalizar(nombre) in normalizar(a["titulo"])]
+        # Primero los que empiezan por el nombre
+        opciones.sort(key=lambda o: not normalizar(o).startswith(normalizar(nombre)))
         return {"opciones": opciones[:4]}
     return hallados[0] if hallados else None
 
@@ -338,28 +351,41 @@ def _escribir(plantilla, a, b):
         plantilla.replace("{}", a, 1).replace("{}", b, 1))
 
 
+def _peliculas(nombre, obtener_json):
+    """Como articulo, para una pelicula: {opciones} si hay varias con ese nombre ("Titanic")."""
+    hallados = por_busqueda(f"{nombre} película", obtener_json)
+    iguales = [a for a in hallados if re.match(re.escape(normalizar(nombre)) + r"(?: pelicula\b.*)?$", normalizar(a["titulo"]))]
+    if len(iguales) > 1:
+        return {"opciones": [a["titulo"] for a in iguales][:4]}
+    return (iguales or hallados or [None])[0]
+
+
 def _tema(clave, nombre, obtener_json):
     """{id, nombre, titulo} de lo que se pregunta; titulo es None si no se sabe su articulo. None si no hay."""
-    buscado = f"{nombre} película" if clave == "director" else ALIAS.get(normalizar(nombre), nombre)
+    buscado = ALIAS.get(normalizar(nombre), nombre)
     try:
-        a = articulo(buscado, obtener_json)
+        a = _peliculas(nombre, obtener_json) if clave == "director" else articulo(buscado, obtener_json)
     except clima.ERRORES_DE_RED:
         a = None
     if a and a.get("id"):
         # "Titanic (película de 1997)" -> "Titanic"
         return {"id": a["id"], "nombre": re.sub(r" \([^()]*\)$", "", a["titulo"]), "titulo": a["titulo"]}
-    parecidas = entidades(ALIAS.get(normalizar(nombre), nombre), obtener_json) if clave != "director" else []
+    if clave == "director" and a and a.get("opciones"):
+        return a
+    parecidas = entidades(buscado, obtener_json) if clave != "director" else []
     return {**parecidas[0], "titulo": None} if parecidas else None
 
 
 def dato(clave, nombre, obtener_json, hoy):
-    """(texto, tema) del dato pedido, o None si Wikidata no lo tiene."""
+    """(texto, tema) del dato pedido, (None, {opciones}) si hay que elegir o None si Wikidata no lo tiene."""
     propiedades = next(d[2] for d in DATOS if d[0] == clave)
     if clave == "presidente" and normalizar(nombre) in PRESIDENTE_GOBIERNO:
         propiedades = ["P6"]
     tema = _tema(clave, nombre, obtener_json)
     if not tema:
         return None
+    if "opciones" in tema:
+        return None, tema
     valores = [_afirmaciones(tema["id"], p, obtener_json) for p in propiedades]
     texto = _texto_dato(clave, tema["nombre"][:1].upper() + tema["nombre"][1:], valores, obtener_json, hoy)
     return (texto, tema) if texto else None
@@ -412,6 +438,17 @@ def _texto_dato(clave, nombre, valores, obtener_json, hoy):
 CAMBIAN = {"presidente", "gobierno", "alcalde"}
 
 
+def _elegir(nombre, opciones):
+    """Respuesta cuando un nombre es varias cosas: un enlace por cada una."""
+    return (f"'{nombre[:1].upper() + nombre[1:]}' puede ser varias cosas. Elige una o pregúntame con más detalle:",
+            [(t, enlace_articulo(t)) for t in opciones] + [("Buscar en Wikipedia", enlace_busqueda(nombre))])
+
+
+def _sin_respuesta(nombre):
+    return ("No encontré una respuesta segura a eso. Prueba con el nombre de la persona, el lugar o el tema, o búscalo aquí:",
+            [("Buscar en Wikipedia", enlace_busqueda(nombre))])
+
+
 def _resumen(nombre, obtener_json, prefijo=""):
     """El articulo de Wikipedia; si Wikipedia falla, la descripcion de Wikidata. Con prefijo, es una busqueda."""
     buscado = ALIAS.get(normalizar(nombre), nombre)
@@ -425,11 +462,12 @@ def _resumen(nombre, obtener_json, prefijo=""):
             raise
         e = parecidas[0]
         return f"{e['nombre']}: {e['descripcion']}.\nFuente: Wikidata (Wikipedia no respondió ahora).", busqueda
+    if not a and prefijo:
+        return _sin_respuesta(nombre)
     if not a:
         return f"No encontré nada sobre '{nombre}' en Wikipedia. Revisa cómo está escrito o búscalo aquí:", busqueda
     if "opciones" in a:
-        return (f"'{nombre}' puede ser varias cosas. Elige una o pregúntame con más detalle:",
-                [(t, enlace_articulo(t)) for t in a["opciones"]] + busqueda)
+        return _elegir(nombre, a["opciones"])
     return (f"{prefijo.format(a['titulo'])}{a['texto']}\nFuente: Wikipedia (CC BY-SA 4.0).",
             [(f"Leer '{a['titulo']}' en Wikipedia", enlace_articulo(a["titulo"]))])
 
@@ -454,6 +492,8 @@ def responder(datos, obtener_json=clima.obtener_json_http, hoy=None):
         return _resumen(nombre, obtener_json)
     if datos["tipo"] == "palabra":
         return _palabra(nombre, obtener_json)
+    if datos["tipo"] == "abierta":
+        return _sin_respuesta(nombre)
     if datos["tipo"] == "buscar":
         return _resumen(nombre, obtener_json, "No tengo la respuesta exacta. Lo más cercano en Wikipedia es «{}»:\n")
     falta = "No tengo ese dato exacto"
@@ -464,12 +504,17 @@ def responder(datos, obtener_json=clima.obtener_json_http, hoy=None):
         encontrado, falta = None, "No pude consultar el dato exacto ahora"
     if encontrado:
         texto, tema = encontrado
+        if not texto:
+            return _elegir(nombre, tema["opciones"])
         nota = ", que puede tardar en recoger un cambio reciente" if datos["clave"] in CAMBIAN else ""
         # Sin el titulo se usa la direccion oficial que lleva al articulo en español de ese elemento
         url = enlace_articulo(tema["titulo"]) if tema["titulo"] else (
             f"https://www.wikidata.org/wiki/Special:GoToLinkedPage/eswiki/{tema['id']}")
         return f"{texto}\nFuente: Wikidata{nota}.", [("Leer más en Wikipedia", url)]
     frase = next(d[3] for d in DATOS if d[0] == datos["clave"]).format(nombre)
+    if datos["clave"] in CAMBIAN:
+        # Un articulo parecido podria hablar del cargo de otra institucion
+        return f"{falta}. Puedes buscarlo aquí:", [("Buscar en Wikipedia", enlace_busqueda(frase))]
     return _resumen(frase, obtener_json, falta + ". Lo más cercano en Wikipedia es «{}»:\n")
 
 
@@ -483,13 +528,13 @@ def seguir(resto, anterior, pais=contabilidad.PAIS_POR_DEFECTO):
     t = re.sub(r"^(?:el|la|los|las) (?=(?:de|del) )", "", _limpiar(resto))
     previo = detectar(anterior, pais) if anterior else None
     # Un nombre corto: una frase larga es otra pregunta
-    if not previo or previo["tipo"] == "buscar" or not t or len(t.split()) > 5 or _PREGUNTA.match(t) or _RESUMEN.match(t):
+    if not previo or previo["tipo"] in ("buscar", "abierta") or not t or len(t.split()) > 5 or _PREGUNTA.match(t) or _RESUMEN.match(t):
         return None
     frase = _limpiar(anterior)
     # "¿y mañana?" o "¿y en Lima?" tras una capital son del clima; "¿y en Brasil?" si vale tras "idioma ... en Suiza"
     if seguimiento.expresion_dia(t) or (t.startswith("en ") and " en " not in f" {frase} "):
         return None
-    nombre = _NOMBRE_SEGUIDO.match(t).group(1)
+    nombre = _como_se_escribio(resto, _NOMBRE_SEGUIDO.match(t).group(1))
     viejo = normalizar(previo["nombre"])
     # "quien es el presidente" (sin pais) y luego "¿y el de Peru?"
     return frase[:-len(viejo)] + nombre if frase.endswith(viejo) else f"{frase} de {nombre}"
