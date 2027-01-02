@@ -10,4 +10,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - run: python3 sondeo.py
+      - run: npm i --no-save playwright-core && node vivo.cjs
