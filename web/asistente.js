@@ -5,6 +5,7 @@ import * as clima from "./clima.js";
 import { extraerDia, extraerLugar, pideUbicacion } from "./extraer.js";
 import { normalizar, vectorizar } from "./features.js";
 import * as viajes from "./viajes.js";
+import * as wikipedia from "./wikipedia.js";
 import * as contabilidad from "./contabilidad.js";
 import * as anime from "./anime.js";
 import * as deportes from "./deportes.js";
@@ -21,7 +22,7 @@ const NOMBRES_DIA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sáb
 
 export const RESPUESTAS_FIJAS = {
   saludo: "Hola, soy Orbi. Te ayudo con el clima, la hora, lugares cercanos, vuelos, taxis, transporte, fútbol " +
-    "y otros deportes, divisas, bolsa y criptomonedas, compras, cálculos y anime. Por ejemplo: 'qué clima" +
+    "y otros deportes, divisas, bolsa y criptomonedas, compras, cálculos, anime y cultura general. Por ejemplo: 'qué clima" +
     " hace en Quito', 'farmacia cerca de mí' o 'cómo quedó el Barcelona'.",
   despedida: "Hasta luego.",
   ayuda: "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto ('el sábado en Tokio'), " +
@@ -34,9 +35,9 @@ export const RESPUESTAS_FIJAS = {
     "criptomonedas ('cómo está la bolsa hoy', 'precio del bitcoin') y te ayudo a comprar ('dónde compro " +
     "un iPhone 15'). Además te digo la hora ('qué hora es en Tokio'), fechas ('cuántos días faltan para " +
     "Navidad'), divisas ('100 dólares en euros'), cuentas ('25 por 4'), sitios ('restaurantes cerca') y " +
-    "distancias ('distancia entre Quito y Cuenca').",
+    "distancias ('distancia entre Quito y Cuenca') y cultura general con Wikipedia ('capital de Francia', 'quién fue Simón Bolívar').",
   otro: "Por ahora sé de clima, hora y fechas, lugares cercanos, vuelos, taxis, transporte público, divisas, " +
-    "contabilidad, anime, deportes, bolsa y compras. Prueba con 'qué clima hace en Bogotá' o 'cómo quedó " +
+    "contabilidad, anime, deportes, bolsa, compras y cultura general. Prueba con 'qué clima hace en Bogotá' o 'cómo quedó " +
     "el Real Madrid'.",
 };
 
@@ -284,11 +285,18 @@ export async function responder(texto, clasificador,
     return responderUtilidad(texto, directo, { obtenerJson, hoy, ahora, obtenerUbicacion, pais, copia: copiaDivisas },
       ciudades);
   }
+  // Datos exactos y personas ("capital de Francia", "quien es Messi"): tambien antes del modelo
+  const dato = wikipedia.detectarDato(texto, pais);
+  if (dato) return responderSaber(dato, obtenerJson, hoy);
   const forzada = utilidades.forzar(texto);
   const { intencion, confianza } = forzada ? { intencion: forzada, confianza: 1 } : await clasificador.predecir(texto);
   const salida = (respuesta, enlaces = [], pendiente = null) =>
     (pendiente ? { respuesta, intencion, confianza, enlaces, pendiente } : { respuesta, intencion, confianza, enlaces });
 
+  // Lo que el modelo no conoce pero es una pregunta de cultura general
+  const consulta = !forzada && (intencion === "otro" || confianza < UMBRAL_CONFIANZA)
+    ? wikipedia.detectar(texto, pais) : null;
+  if (consulta) return responderSaber(consulta, obtenerJson, hoy);
   if (confianza < UMBRAL_CONFIANZA) {
     // Quizas es un error de tipeo: se corrigen las palabras desconocidas y,
     // si asi se entiende, se pregunta antes de responder
@@ -393,6 +401,17 @@ export async function responder(texto, clasificador,
   }
 }
 
+/** Cultura general con Wikipedia y Wikidata (wikipedia.js). */
+async function responderSaber(consulta, obtenerJson, hoy) {
+  const salida = (respuesta, enlaces = []) => ({ respuesta, intencion: "saber", confianza: 1, enlaces });
+  try {
+    const r = await wikipedia.responder(consulta, { obtenerJson, hoy });
+    return salida(r.respuesta, r.enlaces);
+  } catch (error) {
+    return salida(`No pude consultar Wikipedia en este momento (${error.message}).`);
+  }
+}
+
 /** Hora, fecha, cuentas, divisas, sitios cercanos, distancia o emergencia (utilidades.js). */
 async function responderUtilidad(texto, [intencion, datos], opciones, ciudades) {
   const salida = (respuesta, enlaces = []) => ({ respuesta, intencion, confianza: 1, enlaces });
@@ -437,6 +456,11 @@ export class Conversacion {
     const seguida = utilidades.seguir(seguimiento.sinArranque(texto), contexto.intencion, opciones.hoy,
       opciones.pais ?? compras.paisDelNavegador(), contexto.texto);
     if (seguida) return seguida;
+    if (contexto.intencion === "saber") {
+      const otra = wikipedia.seguir(seguimiento.sinArranque(texto), contexto.texto,
+        opciones.pais ?? compras.paisDelNavegador());
+      if (otra) return otra;
+    }
     let intencion = null;
     if (seguimiento.soloDiaOLugar(texto)) {
       // Un dia o un lugar solo tienen sentido para el clima: se usa la ultima de clima
@@ -485,7 +509,7 @@ export class Conversacion {
     this.pendiente = r.pendiente || null;
     // El tema se recuerda solo si se entendio (y no queda una sugerencia por confirmar)
     if (r.confianza >= UMBRAL_CONFIANZA && !this.pendiente) {
-      this.contexto = utilidades.CON_SEGUIMIENTO.has(r.intencion) ? { intencion: r.intencion, texto }
+      this.contexto = utilidades.CON_SEGUIMIENTO.has(r.intencion) || r.intencion === "saber" ? { intencion: r.intencion, texto }
         : seguimiento.contextoDe(texto, r.intencion) || this.contexto;
       if (seguimiento.CLIMA.has(r.intencion)) this.contextoClima = this.contexto;
     }

@@ -19,6 +19,7 @@ sys.path.insert(0, str(RAIZ / "src"))
 import construir_sitio  # noqa: E402
 import seguimiento  # noqa: E402
 import utilidades  # noqa: E402
+import wikipedia  # noqa: E402
 from asistente import UMBRAL_CONFIANZA  # noqa: E402
 from predecir import ClasificadorIntenciones  # noqa: E402
 
@@ -37,6 +38,9 @@ class TestEjemplos(unittest.TestCase):
                 with self.subTest(frase=frase):
                     directo = utilidades.detectar(frase, date(2027, 1, 2))
                     intencion, confianza = (directo[0], 1) if directo else modelo.predecir(frase)
+                    if not directo and (wikipedia.detectar_dato(frase) or
+                                        intencion == "otro" and wikipedia.detectar(frase)):
+                        intencion, confianza = "saber", 1
                     self.assertEqual(seguimiento.grupo(intencion), tema)
                     self.assertGreaterEqual(confianza, UMBRAL_CONFIANZA)
 

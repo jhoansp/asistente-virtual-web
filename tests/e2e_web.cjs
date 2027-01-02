@@ -91,6 +91,7 @@ function comprobar(condicion, mensaje) {
   await pagina.route(CDN_ORT, rutaMotor);
   // Los ejemplos de los botones son al azar: con 0 salen siempre los primeros de cada tema
   await pagina.addInitScript(() => { Math.random = () => 0; });
+  const pedidosWiki = []; // parametros pedidos a Wikipedia y Wikidata
   const pedidosClima = []; // URLs pedidas a Open-Meteo, para revisar las coordenadas
   // openMeteoCaido: el pronostico de Open-Meteo responde 429 para probar el respaldo MET Norway
   let openMeteoCaido = false;
@@ -131,6 +132,21 @@ function comprobar(condicion, mensaje) {
   await pagina.route(/currency-api/, (ruta) => (divisasCaidas ? ruta.abort()
     : ruta.fulfill({ headers: CORS, json: { date: "2027-01-02", usd: { usd: 1, eur: 0.8, cop: 4000, mxn: 20, pen: 3.5,
       ars: 1000, clp: 900, brl: 5, gbp: 0.7, jpy: 150 } } })));
+  // Wikimedia falso: dos países y Bolívar; lo demás no existe
+  await pagina.route(/(wikipedia|wikidata)\.org/, (ruta) => {
+    const p = new URL(ruta.request().url()).searchParams;
+    pedidosWiki.push(p);
+    const articulos = { Francia: ["Francia", "País.", "Q142"], "Perú": ["Perú", "País.", "Q419"],
+      "Simón Bolívar": ["Simón Bolívar", "Simón Bolívar (Caracas, 1783-Santa Marta, 1830) fue un militar venezolano.", "Q8605"] };
+    const capitales = { Q142: "Q90", Q419: "Q2868" };
+    const a = (p.get("titles") || "").split("|").map((t) => articulos[t]).find(Boolean);
+    const json = p.get("action") === "wbgetclaims" ? { claims: { P36: [{ rank: "normal", mainsnak: { datavalue: { value:
+        { id: capitales[p.get("entity")] } } } }] } }
+      : p.get("action") === "wbgetentities" ? { entities: { Q90: { labels: { es: { value: "París" } } },
+        Q2868: { labels: { es: { value: "Lima" } } } } }
+      : a ? { query: { pages: [{ title: a[0], extract: a[1], pageprops: { wikibase_item: a[2] } }] } } : {};
+    return ruta.fulfill({ headers: CORS, json });
+  });
   // Anime falso: Kitsu "caido" para probar que responde Jikan (MyAnimeList)
   await pagina.route(/kitsu\.(app|io)|api\.jikan\.moe/, (ruta) => {
     if (!ruta.request().url().includes("jikan")) return ruta.abort();
@@ -400,6 +416,20 @@ function comprobar(condicion, mensaje) {
     r = await preguntar("hola");
     comprobar(r.startsWith("Hola"), "saludo");
 
+    // --- Cultura general: dato, seguimiento, resumen y algo que no existe ---
+    r = await preguntar("¿cuál es la capital de Francia?");
+    comprobar(r.startsWith("La capital de Francia es París.") && r.includes("Fuente: Wikidata"), "dato: " + r.split("\n")[0]);
+    r = await preguntar("¿y la de Perú?");
+    comprobar(r.startsWith("La capital de Perú es Lima."), "seguimiento de un dato: " + r.split("\n")[0]);
+    r = await preguntar("quien fue Simón Bolívar");
+    const leer = pagina.locator(".mensaje.bot").last().getByRole("link", { name: /Wikipedia/ });
+    comprobar(r.includes("fue un militar venezolano.") && r.includes("CC BY-SA 4.0") &&
+      (await leer.getAttribute("href")) === "https://es.wikipedia.org/wiki/Sim%C3%B3n_Bol%C3%ADvar",
+      "resumen de Wikipedia con su licencia y enlace");
+    r = await preguntar("cuanto pesa un elefante");
+    comprobar(r.startsWith("No encontré una respuesta segura"), "sin artículo no se inventa nada: " + r.split("\n")[0]);
+    comprobar(pedidosWiki.length > 0 && pedidosWiki.every((p) => p.get("origin") === "*"), "consultas anónimas a Wikimedia (origin=*)");
+
     // --- "Clima aqui" con la ubicacion del navegador ---
     // Se espera una respuesta nueva (otra anterior tambien puede decir "tu ubicación")
     const antes = await pagina.locator(".mensaje.bot").count();
@@ -435,7 +465,7 @@ function comprobar(condicion, mensaje) {
     await pagina.locator("#creditos summary").click();
     const creditos = await pagina.locator("#creditos").innerText();
     comprobar(["Open-Meteo", "CC BY 4.0", "OpenStreetMap", "ODbL", "GeoNames", "OurAirports", "ESPN", "CoinGecko",
-      "Kitsu", "currency-api"].every((f) => creditos.includes(f)), "panel de fuentes y créditos con las atribuciones");
+      "Kitsu", "currency-api", "Wikipedia", "CC BY-SA 4.0", "Wikidata"].every((f) => creditos.includes(f)), "panel de fuentes y créditos con las atribuciones");
     await preguntar("cuanto cuesta un pasaje a Lima");
     const ultima = pagina.locator(".mensaje.bot").last();
     await ultima.getByRole("button", { name: "Incorrecto", exact: true }).click();
@@ -455,7 +485,7 @@ function comprobar(condicion, mensaje) {
     await sinCdn.route(CDN_ORT, (ruta) => ruta.abort());
     await sinCdn.goto(url);
     await sinCdn.waitForSelector("body[data-listo='1']", { timeout: 30000 });
-    comprobar(await sinCdn.locator("#sugerencias button").count() === 16, "con el CDN caído carga el motor propio");
+    comprobar(await sinCdn.locator("#sugerencias button").count() === 17, "con el CDN caído carga el motor propio");
     await sinCdn.close();
 
     // --- Sin conexion: tras la primera visita, el service worker abre la pagina guardada ---

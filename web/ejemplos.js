@@ -17,6 +17,8 @@ export const EJEMPLOS = [
   ["bolsa", ["¿Cómo está la bolsa hoy?", "Precio del bitcoin", "¿Cómo va Tesla?"]],
   ["compras", ["¿Dónde compro un iPhone 15?", "Ofertas de televisores", "Busco zapatillas Nike"]],
   ["fecha", ["¿Cuántos días faltan para Navidad?", "¿Qué día cae el 24 de mayo?"]],
+  ["saber", ["¿Cuál es la capital de Francia?", "¿Quién fue Simón Bolívar?", "¿Qué es la fotosíntesis?",
+    "¿Cuántos habitantes tiene Quito?"]],
   ["taxi", ["Pide un taxi al aeropuerto"]],
   ["distancia", ["¿Qué distancia hay entre Quito y Cuenca?"]],
   ["ayuda", ["¿Qué puedes hacer?"]],

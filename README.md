@@ -33,7 +33,25 @@ reglas no le quitan ninguna que el modelo ya entendía.
 | `cercanos` | "farmacia cerca de mí", "restaurantes en Ambato" | OpenStreetMap (Nominatim) |
 | `distancia` | "¿qué distancia hay entre Quito y Cuenca?" | línea recta y enlace a la ruta |
 | `emergencia` | "llama a una ambulancia" | número de emergencias del país y líneas de ayuda |
+| `saber` | "capital de Francia", "¿quién fue Simón Bolívar?", "¿qué es la fotosíntesis?", "¿y la de Perú?" | Wikidata y Wikipedia |
 | `identidad`, `gracias`, `saludo`, `queja` | "¿quién eres?", "no me sirve" | texto fijo |
+
+### Cultura general
+
+`src/wikipedia.py` (y `web/wikipedia.js`) responde de tres formas, de más a menos segura:
+- **Dato exacto** de Wikidata: capital, presidencia, jefe de gobierno, alcaldía, población, moneda,
+  idioma, superficie, altura, fecha y lugar de nacimiento, muerte, edad, autor, director, pintor e
+  inventor. Solo se usan valores vigentes: un cargo con fecha de fin no cuenta.
+- **Resumen**: las primeras frases del artículo de Wikipedia ("quién fue...", "qué es...").
+- **Búsqueda**: otras preguntas que el modelo no conoce ("cuánto pesa un elefante"). Da el artículo
+  más cercano, solo si contiene todas las palabras, y dice claramente que no es la respuesta exacta.
+
+El tema se busca primero por el título exacto, con las redirecciones de Wikipedia ("Messi" lleva a
+"Lionel Messi"), y después con el buscador. Si un nombre es varias cosas ("Mercurio", "Titanic"),
+ofrece las opciones. "Qué significa" una palabra sin artículo enlaza al diccionario de la RAE.
+
+Los datos y "quién es + nombre" se reconocen antes que el modelo; lo demás, solo si el modelo dice
+`otro` o duda. Si no hay un artículo que hable de lo preguntado, se dice: no se inventa nada.
 
 ## Intenciones del modelo
 
@@ -122,6 +140,7 @@ Si un servicio no responde, se usa otro:
 | Deportes: tablas y jornadas | ESPN | copia de ESPN (`web/datos/deportes.json`), dos veces al día |
 | Criptomonedas en vivo | CoinGecko | copia diaria de `bolsa.json` |
 | Datos diarios de bolsa | Yahoo Finance | Stooq (acciones e índices), CoinGecko (criptos); si ambos fallan, se conserva el dato anterior con su fecha |
+| Cultura general | Wikipedia (título exacto y buscador) | el buscador de Wikidata y su descripción corta |
 | Paradas cercanas | Nominatim | Overpass: overpass-api.de, overpass.private.coffee y overpass.kumi.systems |
 | Divisas | currency-api (jsDelivr) | copia diaria `web/datos/divisas.json`, con su fecha |
 | Motor ONNX | jsDelivr (con huella `integrity`) | copia en el propio sitio (`ort/`) |
@@ -260,7 +279,7 @@ la web, el pie de la respuesta muestra cómo se entendió ("entendí: ...").
 
 `.github/workflows/monitor.yml` corre cada día `src/monitor_fuentes.py`, sin API keys:
 - Hace una consulta pequeña a cada servicio (Open-Meteo, MET Norway, Nominatim, currency-api, los tres
-  servidores de Overpass, ESPN, TheSportsDB, CoinGecko, Kitsu y Jikan) y comprueba
+  servidores de Overpass, ESPN, TheSportsDB, CoinGecko, Kitsu, Jikan, Wikipedia y Wikidata) y comprueba
   que la respuesta traiga los datos esperados, no solo que conteste. Un fallo se
   reintenta una vez a los 10 segundos.
 - Revisa que las copias `bolsa.json`, `deportes.json` y `divisas.json` no tengan más de 2 días.
@@ -289,6 +308,8 @@ atribuciones que piden las fuentes:
 | currency-api | divisas | CC0 |
 | CoinGecko | criptomonedas | API gratis con atribución |
 | Kitsu, Jikan (MyAnimeList) | anime | APIs públicas |
+| Wikipedia en español | cultura general (resúmenes) | CC BY-SA 4.0 (se cita y se enlaza el artículo) |
+| Wikidata | cultura general (datos) | CC0 |
 | ONNX Runtime Web | modelo en el navegador | MIT |
 
 Cada respuesta de deportes, bolsa, anime y transporte dice además de qué fuente salió.
@@ -417,6 +438,7 @@ src/actualizar_bolsa.py   baja los datos de bolsa y calcula las estadísticas (w
 src/actualizar_deportes.py  copia de tablas y jornadas de ESPN (workflow datos.yml)
 src/utilidades.py         hora, fecha, cálculos, divisas, sitios cercanos, distancia y emergencias
 src/actualizar_divisas.py  copia diaria de las tasas de cambio (workflow datos.yml)
+src/wikipedia.py          cultura general con Wikipedia y Wikidata
 src/compras.py            búsquedas en tiendas y comparación de precios
 src/viajes.py             vuelos, taxi y transporte (aeropuerto cercano y enlaces)
 src/asistente.py          asistente por consola que une todo

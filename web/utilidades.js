@@ -12,7 +12,7 @@ import * as viajes from "./viajes.js";
 // ---------------------------------------------------- tablas (las mismas de Python)
 
 const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
-const NOMBRES_MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+export const NOMBRES_MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
   "noviembre", "diciembre"];
 // Muletillas que no cambian lo que se pide
 const CORTESIA = new Set(["a", "ahora", "ahorita", "ayudame", "dame", "decir", "decirme", "dime", "favor", "gracias", "hola", "hoy",
