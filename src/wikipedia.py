@@ -1,9 +1,10 @@
 """
 Cultura general con Wikipedia y Wikidata, sin API key.
 
-Tres tipos de pregunta, de mas a menos segura:
+Tipos de pregunta, de mas a menos segura:
   dato     "capital de Francia", "presidente de Ecuador", "cuando nacio Messi":
            un valor exacto de Wikidata.
+  palabra  "que significa efimero": el articulo si se llama asi; si no, el enlace al diccionario.
   resumen  "quien fue Simon Bolivar", "que es la fotosintesis": el comienzo del
            articulo de Wikipedia.
   buscar   cualquier otra pregunta que el modelo no conoce ("cuanto pesa un
@@ -56,7 +57,7 @@ DATOS = [(clave, re.compile(patron), propiedades, frase) for clave, patron, prop
     ("edad", rf"^(?:cuantos anos|que edad) tiene {_ART}(.+)$", ["P569", "P570"], "edad de {}"),
     ("altura", rf"^(?:cuanto mide|que altura tiene|(?:cual es )?(?:la )?(?:altura|altitud) (?:de|del)) {_ART}(.+)$",
      ["P2044", "P2048"], "{}"),
-    ("autor", r"^(?:quien escribio|(?:quien es )?(?:el |la )?autora? (?:de|del)) (.+)$", ["P50"], "{}"),
+    ("autor", r"^(?:quien escribio|(?:quien es )?(?:el |la )?autora? (?:de|del)) (.+)$", ["P50", "P170"], "{}"),
     ("director", r"^(?:quien dirigio|(?:quien es )?(?:el |la )?directora? de la pelicula) (.+)$", ["P57"], "{} película"),
     ("pintor", r"^quien pinto (.+)$", ["P170"], "{}"),
     ("inventor", rf"^quien (?:invento|descubrio) {_ART}(.+)$", ["P61"], "{}"),
@@ -74,18 +75,28 @@ _RESUMEN = re.compile(rf"^(?:quien(?:es)? (?:es|fue|era|son|fueron)|que (?:es|so
 # definicion corta ("que es el bitcoin", que toma por el precio)
 _PERSONA = re.compile(r"^(?:quien (?:es|fue|era) (?!(?:el|la|los|las|un|una|mas)\b)|que (?:es|son) (?:el|la|los|las|un|una) "
                       r"(?=\S+(?: (?:de )?\S+)?$))(.+)$")
+_PALABRA = re.compile(r"^(?:que significa|que quiere decir|definicion de|significado de)(?: la palabra)? (?:el |la )?(\S+)$")
 # Lo que no es un tema de enciclopedia: pronombres, comparaciones y frases dirigidas a Orbi
 _SIN_TEMA = re.compile(r"^(?:mi|tu|su|mejor|peor|quien|que|lo|ese|esa|eso|este|esta|esto|ella|ellos|ellas|usted|hoy)\b|^el$|"
                        r"\b(?:me|te|tu|mi|yo|orbi)\b")
 _PREGUNTA = re.compile(r"^(?:quien(?:es)?|cuando|cuantos?|cuantas?|donde|en donde|cual(?:es)?|por que|como funcionan?|en que) .+")
 # Palabras sin contenido: no cuentan para saber si el articulo habla de lo que se pregunto
 _VACIAS = set("""a al ante cual cuales cuando cuanta cuantas cuanto cuantos como de del donde el en es esta este fue funciona
-    funcionan ha hay la las lo los mas mi o para por que quien quienes se son su sus tiene un una y pesa mide llego gano hizo
-    primero primera mundo""".split())
+    funcionan ha hay la las lo los mi o para por que quien quienes se son su sus tiene un una y pesa mide""".split())
 
 
 def _limpiar(texto):
     return _FINAL.sub("", _INICIO.sub("", normalizar(texto)))
+
+
+def _como_se_escribio(texto, nombre):
+    """El nombre con sus tildes y eñes ("montana" -> "montaña"), que el buscador distingue."""
+    palabras = re.findall(r"[^\W_]+", texto.lower())
+    planas, buscadas = [normalizar(p) for p in palabras], nombre.split()
+    for i in range(len(planas) - len(buscadas) + 1):
+        if planas[i:i + len(buscadas)] == buscadas:
+            return " ".join(palabras[i:i + len(buscadas)])
+    return nombre
 
 
 def detectar_dato(texto, pais=contabilidad.PAIS_POR_DEFECTO):
@@ -95,10 +106,10 @@ def detectar_dato(texto, pais=contabilidad.PAIS_POR_DEFECTO):
         m = patron.match(t)
         if m:
             # "quien es el presidente": el del pais de la persona
-            nombre = m.group(1) or contabilidad.NOMBRES_PAIS.get(pais, pais)
+            nombre = m.group(1) and _como_se_escribio(texto, m.group(1)) or contabilidad.NOMBRES_PAIS.get(pais, pais)
             return {"tipo": "dato", "clave": clave, "nombre": nombre} if nombre else None
     m = _PERSONA.match(t)
-    return {"tipo": "resumen", "nombre": m.group(1)} if m and not _SIN_TEMA.search(m.group(1)) else None
+    return {"tipo": "resumen", "nombre": _como_se_escribio(texto, m.group(1))} if m and not _SIN_TEMA.search(m.group(1)) else None
 
 
 def detectar(texto, pais=contabilidad.PAIS_POR_DEFECTO):
@@ -107,16 +118,17 @@ def detectar(texto, pais=contabilidad.PAIS_POR_DEFECTO):
     if dato:
         return dato
     t = _limpiar(texto)
-    m = _RESUMEN.match(t)
+    m = _PALABRA.match(t) or _RESUMEN.match(t)
     if m:
-        return {"tipo": "resumen", "nombre": m.group(1)} if not _SIN_TEMA.search(m.group(1)) else None
+        tipo = "palabra" if _PALABRA.match(t) else "resumen"
+        return {"tipo": tipo, "nombre": _como_se_escribio(texto, m.group(1))} if not _SIN_TEMA.search(m.group(1)) else None
     # A la busqueda van solo las palabras con contenido: exige que esten todas
-    contenido = " ".join(_contenido(t)) if _PREGUNTA.match(t) else ""
+    contenido = " ".join(_contenido(_como_se_escribio(texto, t))) if _PREGUNTA.match(t) else ""
     return {"tipo": "buscar", "nombre": contenido} if contenido and not _SIN_TEMA.search(contenido) else None
 
 
 def _contenido(t):
-    return [p for p in normalizar(t).split() if p not in _VACIAS]
+    return [p for p in t.split() if normalizar(p) not in _VACIAS]
 
 
 # --------------------------------------------------------------- Wikipedia
@@ -126,6 +138,9 @@ def recortar(extracto, largo=LARGO_RESUMEN):
     t = re.sub("[\u200b\u200e\u200f\u00ad]", "", extracto).replace("\u00a0", " ").strip().split("\n")[0]
     # "(pronunciacion en aleman: /.../ ();": solo estorba; lo demas del parentesis se queda
     t = re.sub(r"\((?:pronunciaci[oó]n|en [a-záéíóúñ]+,? pronunciado|pronunciado|AFI)[^();]*(?:\([^()]*\))?\s*;?\s*", "(", t)
+    # Escritura japonesa o china: "Son Goku (孫 悟空, Son Goku?)"
+    t = re.sub(r"\s*\([^()]*[\u3040-\u30ff\u4e00-\u9fff][^()]*\)", "", t)
+    t = re.sub(r"\)(?=[a-záéíóúñ])", ") ", t)
     t = re.sub(r"/[^/\s][^/]{0,60}/\s*;?\s*", "", t)
     t = re.sub(r"\(\s*[;,]?\s*", "(", t)
     t = re.sub(r"\s*\(\)", "", t)
@@ -158,63 +173,84 @@ def _pedir(url, parametros, obtener_json):
 
 
 def titulos(nombre):
-    """Como puede llamarse el articulo: "simon bolivar" -> ["Simon bolivar", "Simon Bolivar"]."""
+    """Como puede llamarse el articulo: "simon bolivar" -> ["Simon bolivar", "Simon Bolivar"]; "iva" -> ["Iva", "IVA"]."""
     primera = nombre[:1].upper() + nombre[1:]
     todas = " ".join(p[:1].upper() + p[1:] for p in nombre.split(" "))
-    return list(dict.fromkeys([primera, todas]))
+    return list(dict.fromkeys([primera, todas] + ([nombre.upper()] if len(nombre) <= 5 else [])))
+
+
+_EXTRACTO = {"action": "query", "formatversion": 2, "prop": "extracts|pageprops", "exintro": 1, "explaintext": 1,
+             "exlimit": 5, "ppprop": "disambiguation|wikibase_item", "redirects": 1}
+
+
+def _articulo(pagina):
+    return {"titulo": pagina["title"], "texto": recortar(pagina["extract"]),
+            "id": pagina.get("pageprops", {}).get("wikibase_item")}
+
+
+def _ambigua(pagina):
+    return "disambiguation" in pagina.get("pageprops", {})
+
+
+def por_titulo(nombre, obtener_json):
+    """
+    El articulo que se llama asi, siguiendo las redirecciones de Wikipedia ("Messi" -> "Lionel Messi").
+    "ambiguo" si es una lista de significados ("Mercurio"); None si no hay.
+    """
+    consulta = _pedir(URL_WIKIPEDIA, {**_EXTRACTO, "titles": "|".join(titulos(nombre))}, obtener_json).get("query") or {}
+    cambios = {c["from"]: c["to"] for c in consulta.get("normalized", []) + consulta.get("redirects", [])}
+    paginas = {p["title"]: p for p in consulta.get("pages", []) if p.get("extract")}
+    ambigua = False
+    for titulo in titulos(nombre):
+        for _ in range(3):  # una redireccion puede llevar a otra
+            titulo = cambios.get(titulo, titulo)
+        p = paginas.get(titulo)
+        if p and not _ambigua(p):
+            return _articulo(p)
+        ambigua = ambigua or bool(p)
+    return "ambiguo" if ambigua else None
+
+
+def por_busqueda(nombre, obtener_json):
+    """Los articulos que encuentra el buscador y que de verdad hablan de lo buscado, en su orden."""
+    datos = _pedir(URL_WIKIPEDIA, {**_EXTRACTO, "generator": "search", "gsrsearch": nombre, "gsrlimit": 5}, obtener_json)
+    buscadas = [normalizar(b)[:5] for b in _contenido(nombre) or nombre.split()]
+    hallados = []
+    for p in sorted((datos.get("query") or {}).get("pages", []), key=lambda p: p.get("index", 99)):
+        if _ambigua(p) or not p.get("extract"):
+            continue
+        # El buscador siempre devuelve algo, aunque no tenga que ver: deben estar dos de cada tres
+        # palabras. Se compara el comienzo por los plurales ("agujeros negros")
+        palabras = normalizar(p["title"] + " " + p["extract"]).split()
+        presentes = sum(1 for b in buscadas if any(x.startswith(b) for x in palabras))
+        if presentes * 3 >= len(buscadas) * 2:
+            hallados.append(_articulo(p))
+    return hallados
 
 
 def articulo(nombre, obtener_json):
-    """{titulo, texto} del articulo que mejor responde a la busqueda, o None si ninguno habla de eso."""
-    comunes = {"action": "query", "formatversion": 2, "prop": "extracts|pageprops", "exintro": 1, "explaintext": 1,
-               "exlimit": 3, "ppprop": "disambiguation", "redirects": 1}
-    try:
-        datos = _pedir(URL_WIKIPEDIA, {**comunes, "generator": "search", "gsrsearch": nombre, "gsrlimit": 3},
-                       obtener_json)
-    except clima.ERRORES_DE_RED as error:
-        # El buscador falla mas que el resto: se intenta por titulo exacto, que no lo usa
-        datos = _pedir(URL_WIKIPEDIA, {**comunes, "titles": "|".join(titulos(nombre))}, obtener_json)
-        if not any(p.get("extract") for p in (datos.get("query") or {}).get("pages", [])):
-            raise error
-    paginas = sorted((datos.get("query") or {}).get("pages", []), key=lambda p: p.get("index", 99))
-    buscadas = _contenido(nombre) or normalizar(nombre).split()
-    candidatas = []
-    for p in paginas:
-        # "Mercurio" a secas es una lista de significados, no una respuesta
-        if "disambiguation" in p.get("pageprops", {}) or not p.get("extract"):
-            continue
-        titulo, texto = normalizar(p["title"]), normalizar(p["extract"])
-        if normalizar(p["title"]) == normalizar(nombre):
-            return {"titulo": p["title"], "texto": recortar(p["extract"])}
-        # Al menos la mitad de las palabras deben estar: la busqueda siempre devuelve algo
-        # aunque no tenga que ver. Se compara el comienzo por los plurales ("agujeros negros")
-        presentes = sum(1 for b in buscadas if b[:5] in titulo or b[:5] in texto)
-        if presentes * 2 >= len(buscadas):
-            candidatas.append(p)
-    if not candidatas:
-        return None
-    return {"titulo": candidatas[0]["title"], "texto": recortar(candidatas[0]["extract"])}
+    """{titulo, texto, id} del articulo sobre ese nombre, {opciones: [titulos]} si es ambiguo o None si no hay."""
+    exacto = por_titulo(nombre, obtener_json)
+    if exacto and exacto != "ambiguo":
+        return exacto
+    hallados = por_busqueda(nombre, obtener_json)
+    if exacto == "ambiguo":
+        # Solo los que llevan el nombre en el titulo: "Mercurio (planeta)", "Mercurio (elemento)"
+        opciones = [a["titulo"] for a in hallados if normalizar(nombre) in normalizar(a["titulo"])]
+        return {"opciones": opciones[:4]}
+    return hallados[0] if hallados else None
 
 
 # ---------------------------------------------------------------- Wikidata
 
 def entidades(nombre, obtener_json):
-    """[{id, nombre, descripcion}] que se llaman asi en Wikidata, de mas a menos conocida."""
-    buscado = ALIAS.get(nombre, nombre)
-    try:
-        datos = _pedir(URL_WIKIDATA, {"action": "wbsearchentities", "search": buscado, "language": "es",
-                                      "uselang": "es", "type": "item", "limit": 5}, obtener_json)
-    except clima.ERRORES_DE_RED as error:
-        # Sin el buscador: el elemento del articulo que se llama exactamente asi
-        datos = _pedir(URL_WIKIDATA, {"action": "wbgetentities", "sites": "eswiki", "titles": "|".join(titulos(buscado)),
-                                      "props": "labels|descriptions", "languages": "es"}, obtener_json)
-        hallados = [e for e in datos.get("entities", {}).values() if "missing" not in e]
-        if not hallados:
-            raise error
-        datos = {"search": [{"id": e["id"], "label": e.get("labels", {}).get("es", {}).get("value"),
-                             "description": e.get("descriptions", {}).get("es", {}).get("value", "")} for e in hallados]}
-    return [{"id": e["id"], "nombre": e.get("label") or nombre, "descripcion": e.get("description", "")}
-            for e in datos.get("search", []) if "desambiguación" not in e.get("description", "")]
+    """[{id, nombre, descripcion}] que se llaman asi en Wikidata: para cuando Wikipedia no responde o es ambigua."""
+    datos = _pedir(URL_WIKIDATA, {"action": "wbsearchentities", "search": nombre, "language": "es", "uselang": "es",
+                                  "type": "item", "limit": 5}, obtener_json)
+    # El nombre debe estar en la etiqueta: por alias "messi" tambien encuentra la ciudad de Mesina
+    return [{"id": e["id"], "nombre": e["label"], "descripcion": e.get("description", "")}
+            for e in datos.get("search", []) if e.get("label") and "desambiguación" not in e.get("description", "")
+            and set(normalizar(nombre).split()) <= set(normalizar(e["label"]).split())]
 
 
 def _tiempo(calificadores, propiedad):
@@ -292,7 +328,7 @@ _CON_NOMBRES = {
     "gobierno": "{1} encabeza el gobierno de {0}.", "alcalde": "{1} está al frente de la alcaldía de {0}.",
     "moneda": "En {} se usa: {}.", "idioma": "Idioma oficial de {}: {}.", "lugar": "{} nació en {}.",
     "autor": "Autoría de {}: {}.", "director": "Dirección de {}: {}.", "pintor": "{} es obra de {}.",
-    "inventor": "{}: se atribuye a {}.",
+    "inventor": "{}: su invención o descubrimiento se atribuye a {}.",
 }
 VARIOS = {"moneda", "idioma", "autor", "director", "inventor"}  # los demas datos tienen un solo valor
 
@@ -302,23 +338,36 @@ def _escribir(plantilla, a, b):
         plantilla.replace("{}", a, 1).replace("{}", b, 1))
 
 
+def _tema(clave, nombre, obtener_json):
+    """{id, nombre, titulo} de lo que se pregunta; titulo es None si no se sabe su articulo. None si no hay."""
+    buscado = f"{nombre} película" if clave == "director" else ALIAS.get(normalizar(nombre), nombre)
+    try:
+        a = articulo(buscado, obtener_json)
+    except clima.ERRORES_DE_RED:
+        a = None
+    if a and a.get("id"):
+        # "Titanic (película de 1997)" -> "Titanic"
+        return {"id": a["id"], "nombre": re.sub(r" \([^()]*\)$", "", a["titulo"]), "titulo": a["titulo"]}
+    parecidas = entidades(ALIAS.get(normalizar(nombre), nombre), obtener_json) if clave != "director" else []
+    return {**parecidas[0], "titulo": None} if parecidas else None
+
+
 def dato(clave, nombre, obtener_json, hoy):
-    """(texto, id de la entidad) del dato pedido, o None si Wikidata no lo tiene."""
+    """(texto, tema) del dato pedido, o None si Wikidata no lo tiene."""
     propiedades = next(d[2] for d in DATOS if d[0] == clave)
-    if clave == "presidente" and nombre in PRESIDENTE_GOBIERNO:
+    if clave == "presidente" and normalizar(nombre) in PRESIDENTE_GOBIERNO:
         propiedades = ["P6"]
-    # Solo las dos primeras: las siguientes ya son asteroides o canciones con ese nombre
-    for e in entidades(nombre, obtener_json)[:2]:
-        valores = [_afirmaciones(e["id"], p, obtener_json) for p in propiedades]
-        texto = _texto_dato(clave, e["nombre"], valores, obtener_json, hoy)
-        if texto:
-            return texto, e["id"]
-    return None
+    tema = _tema(clave, nombre, obtener_json)
+    if not tema:
+        return None
+    valores = [_afirmaciones(tema["id"], p, obtener_json) for p in propiedades]
+    texto = _texto_dato(clave, tema["nombre"][:1].upper() + tema["nombre"][1:], valores, obtener_json, hoy)
+    return (texto, tema) if texto else None
 
 
 def _texto_dato(clave, nombre, valores, obtener_json, hoy):
-    if clave == "presidente":
-        # Jefe de Estado o, en una organizacion ("la FIFA"), quien la preside
+    if clave in ("presidente", "autor"):
+        # Jefe de Estado o, en una organizacion ("la FIFA"), quien la preside; autor o creador
         valores = [next((v for v in valores if v), [])]
     primero = valores[0][0] if valores[0] else None
     if clave == "altura":
@@ -331,7 +380,7 @@ def _texto_dato(clave, nombre, valores, obtener_json, hoy):
     if clave in _CON_NOMBRES:
         ids = [v["id"] for v, _ in (valores[0][:5] if clave in VARIOS else valores[0][:1]) if "id" in v]
         nombres = _nombres(ids, obtener_json) if ids else []
-        return _escribir(_CON_NOMBRES[clave], nombre, _unir(nombres)) if nombres else None
+        return _escribir(_CON_NOMBRES[clave], nombre, _unir(nombres)).replace("..", ".") if nombres else None
     if clave == "poblacion":
         anio = f" ({cuando[1:5]})" if cuando else ""
         return f"{nombre} tiene {numero(float(valor['amount']), 0)} habitantes{anio}."
@@ -364,22 +413,38 @@ CAMBIAN = {"presidente", "gobierno", "alcalde"}
 
 
 def _resumen(nombre, obtener_json, prefijo=""):
-    """El articulo de Wikipedia; si Wikipedia falla, la descripcion de Wikidata."""
-    buscado = ALIAS.get(nombre, nombre)
+    """El articulo de Wikipedia; si Wikipedia falla, la descripcion de Wikidata. Con prefijo, es una busqueda."""
+    buscado = ALIAS.get(normalizar(nombre), nombre)
+    busqueda = [("Buscar en Wikipedia", enlace_busqueda(buscado))]
     try:
-        a = articulo(buscado, obtener_json)
+        # Una pregunta entera no es el titulo de un articulo: directo al buscador
+        a = next(iter(por_busqueda(buscado, obtener_json)), None) if prefijo else articulo(buscado, obtener_json)
     except clima.ERRORES_DE_RED:
-        parecidas = [e for e in entidades(nombre, obtener_json) if e["descripcion"]]
-        if not parecidas or prefijo:
+        parecidas = [] if prefijo else [e for e in entidades(buscado, obtener_json) if e["descripcion"]]
+        if not parecidas:
             raise
         e = parecidas[0]
-        return (f"{e['nombre']}: {e['descripcion']}.\nFuente: Wikidata (Wikipedia no respondió ahora).",
-                [("Buscar en Wikipedia", enlace_busqueda(buscado))])
+        return f"{e['nombre']}: {e['descripcion']}.\nFuente: Wikidata (Wikipedia no respondió ahora).", busqueda
     if not a:
-        return (f"No encontré nada sobre '{nombre}' en Wikipedia. Revisa cómo está escrito o búscalo aquí:",
-                [("Buscar en Wikipedia", enlace_busqueda(buscado))])
+        return f"No encontré nada sobre '{nombre}' en Wikipedia. Revisa cómo está escrito o búscalo aquí:", busqueda
+    if "opciones" in a:
+        return (f"'{nombre}' puede ser varias cosas. Elige una o pregúntame con más detalle:",
+                [(t, enlace_articulo(t)) for t in a["opciones"]] + busqueda)
     return (f"{prefijo.format(a['titulo'])}{a['texto']}\nFuente: Wikipedia (CC BY-SA 4.0).",
             [(f"Leer '{a['titulo']}' en Wikipedia", enlace_articulo(a["titulo"]))])
+
+
+def _palabra(palabra, obtener_json):
+    """El significado de una palabra: el articulo que se llama asi o, si no hay, el enlace al diccionario."""
+    diccionario = [(f"Ver '{palabra}' en el diccionario de la RAE", "https://dle.rae.es/" + urllib.parse.quote(palabra))]
+    try:
+        a = por_titulo(palabra, obtener_json)
+    except clima.ERRORES_DE_RED:
+        a = None
+    if not a or a == "ambiguo":
+        return f"No tengo un diccionario, pero aquí puedes ver qué significa '{palabra}':", diccionario
+    return (f"{a['texto']}\nFuente: Wikipedia (CC BY-SA 4.0).",
+            [(f"Leer '{a['titulo']}' en Wikipedia", enlace_articulo(a["titulo"]))] + diccionario)
 
 
 def responder(datos, obtener_json=clima.obtener_json_http, hoy=None):
@@ -387,20 +452,23 @@ def responder(datos, obtener_json=clima.obtener_json_http, hoy=None):
     nombre = datos["nombre"]
     if datos["tipo"] == "resumen":
         return _resumen(nombre, obtener_json)
+    if datos["tipo"] == "palabra":
+        return _palabra(nombre, obtener_json)
     if datos["tipo"] == "buscar":
         return _resumen(nombre, obtener_json, "No tengo la respuesta exacta. Lo más cercano en Wikipedia es «{}»:\n")
     falta = "No tengo ese dato exacto"
     try:
-        encontrado = dato(datos["clave"], normalizar(nombre), obtener_json, hoy or date.today())
+        encontrado = dato(datos["clave"], nombre, obtener_json, hoy or date.today())
     except clima.ERRORES_DE_RED:
         # Sin Wikidata: lo que diga Wikipedia, avisando de que el dato no se pudo mirar
         encontrado, falta = None, "No pude consultar el dato exacto ahora"
     if encontrado:
-        texto, entidad = encontrado
+        texto, tema = encontrado
         nota = ", que puede tardar en recoger un cambio reciente" if datos["clave"] in CAMBIAN else ""
-        # Direccion oficial que lleva al articulo en español de ese elemento
-        return (f"{texto}\nFuente: Wikidata{nota}.",
-                [("Leer más en Wikipedia", f"https://www.wikidata.org/wiki/Special:GoToLinkedPage/eswiki/{entidad}")])
+        # Sin el titulo se usa la direccion oficial que lleva al articulo en español de ese elemento
+        url = enlace_articulo(tema["titulo"]) if tema["titulo"] else (
+            f"https://www.wikidata.org/wiki/Special:GoToLinkedPage/eswiki/{tema['id']}")
+        return f"{texto}\nFuente: Wikidata{nota}.", [("Leer más en Wikipedia", url)]
     frase = next(d[3] for d in DATOS if d[0] == datos["clave"]).format(nombre)
     return _resumen(frase, obtener_json, falta + ". Lo más cercano en Wikipedia es «{}»:\n")
 
