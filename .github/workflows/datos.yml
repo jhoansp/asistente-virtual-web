@@ -3,6 +3,7 @@
 #                            pedirlos desde el navegador)
 #   web/datos/deportes.json  copia de tablas y jornadas de ESPN, respaldo por si
 #                            ESPN niega el acceso desde el navegador
+#   web/datos/divisas.json   tasas del dia, respaldo de currency-api y uso sin conexion
 # No necesita ninguna API key.
 #
 # Pasos: actualizar cada archivo (si falla el 20% o mas de sus pedidos, ese
@@ -52,6 +53,11 @@ jobs:
         continue-on-error: true
         run: python src/actualizar_deportes.py
 
+      - name: Actualizar divisas.json
+        id: divisas
+        continue-on-error: true
+        run: python src/actualizar_divisas.py
+
       - name: Pruebas
         run: python -m unittest discover -s tests -v
 
@@ -59,12 +65,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/datos/bolsa.json web/datos/deportes.json
+          git add web/datos/bolsa.json web/datos/deportes.json web/datos/divisas.json
           if git diff --cached --quiet; then
             echo "Los datos no cambiaron."
             exit 0
           fi
-          git commit -m "Datos de bolsa y deportes al $(date -u +%Y-%m-%d\ %H:%M) UTC"
+          git commit -m "Datos de bolsa, deportes y divisas al $(date -u +%Y-%m-%d\ %H:%M) UTC"
           # Si alguien subio algo mientras tanto, se pone encima
           git pull --rebase origin main
           git push
@@ -75,7 +81,7 @@ jobs:
 
       # Si algun archivo no se pudo actualizar, el workflow queda en rojo para que se note
       - name: Revisar fallos
-        if: steps.bolsa.outcome == 'failure' || steps.deportes.outcome == 'failure'
+        if: steps.bolsa.outcome == 'failure' || steps.deportes.outcome == 'failure' || steps.divisas.outcome == 'failure'
         run: |
-          echo "bolsa: ${{ steps.bolsa.outcome }}, deportes: ${{ steps.deportes.outcome }}"
+          echo "bolsa: ${{ steps.bolsa.outcome }}, deportes: ${{ steps.deportes.outcome }}, divisas: ${{ steps.divisas.outcome }}"
           exit 1

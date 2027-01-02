@@ -3,7 +3,7 @@
 
 import { normalizar } from "./features.js";
 
-const PREPOSICIONES = new Set(["en", "de", "del", "para", "por", "a"]);
+const PREPOSICIONES = new Set(["en", "de", "del", "para", "por", "a", "in"]);
 
 // Articulos que se saltan entre la preposicion y el nombre
 const ARTICULOS = new Set(["el", "la", "los", "las"]);
@@ -16,10 +16,10 @@ const PREPOSICIONES_RUTA = new Set(["desde", "hasta", "hacia", "al"]);
 
 // Palabras que terminan el nombre del lugar (si no vienen con mayuscula)
 const CORTES = new Set([
-  "hoy", "manana", "pasado", "ahora", "ahorita", "mismo", "esta", "este",
+  "today", "tomorrow", "now", "hoy", "manana", "pasado", "ahora", "ahorita", "mismo", "esta", "este",
   "estos", "el", "la", "los", "las", "un", "una", "proxima", "proximo",
   "proximos", "siguientes", "fin", "favor", "porfa", "durante", "y", "o",
-  "que", "como", "cual", "cuanto", "cuando", "donde", "hace", "hay", "va",
+  "que", "como", "cual", "cuanto", "cuantos", "cuanta", "cuantas", "cuando", "donde", "hace", "hay", "va",
   "estara", "llueve", "lloviendo", "habra", "hara", "noche", "tarde",
   "lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo",
   "semana", "dias", "ahi", "alla", "aqui", "cerca", "cercano", "cercana",
@@ -47,6 +47,16 @@ const GENERICAS = new Set([
   "frio", "calor", "lluvia", "sol", "viento", "nieve", "humedad", "granizo", "sombrilla",
   "paraguas", "impermeable", "abrigo", "ropa", "chaqueta", "codigo", "app", "aplicacion"]);
 
+export const MESES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8,
+  septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12, setiembre: 9 };
+// "vuelo en febrero", "el 15 de marzo": un mes no es un lugar
+for (const m of Object.keys(MESES)) NO_LUGAR.add(m);
+// "va a estar", "voy a ir": tras un verbo de movimiento, "a" + infinitivo no es un lugar...
+const VERBOS_IR = new Set(["va", "voy", "vas", "van", "vamos", "ir", "iba"]);
+// ...salvo estas ciudades y paises que terminan como un infinitivo
+const LUGARES_COMO_VERBO = new Set(["dakar", "gibraltar", "qatar", "catar", "zanzibar", "madagascar", "tanger",
+  "vancouver", "denver"]);
+
 const DIAS_SEMANA = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
 
 // Expresiones que piden el clima de donde esta el usuario (normalizadas)
@@ -69,6 +79,13 @@ function esCorte(original, normalizada) {
   if (PREPOSICIONES.has(normalizada) || PREPOSICIONES_RUTA.has(normalizada) ||
       NO_LUGAR.has(normalizada)) return true;
   return (CORTES.has(normalizada) || GENERICAS.has(normalizada)) && !esMayuscula(original);
+}
+
+/** true en "va a estar", "voy a ir" (i: posicion de la "a"; j: la palabra). */
+function esInfinitivo(normalizadas, i, j, original) {
+  const norm = normalizadas[j];
+  return normalizadas[i] === "a" && i > 0 && VERBOS_IR.has(normalizadas[i - 1]) && /[aei]r$/.test(norm) &&
+    !LUGARES_COMO_VERBO.has(norm) && !esMayuscula(original);
 }
 
 /**
@@ -95,7 +112,11 @@ function candidatos(texto, marcas) {
       }
       // Articulo justo tras la preposicion: "a la Ciudad de Mexico"
       if (!partes.length && ARTICULOS.has(norm) && !esMayuscula(orig)) { j++; continue; }
+      // "Santo Domingo" es un lugar, no el dia domingo
+      if (norm === "domingo" && partes.length && normalizadas[j - 1] === "santo") { partes.push(orig); j++; continue; }
       if (esCorte(orig, norm)) break;
+      // "a las 5", "el 15 de marzo": un numero no empieza un nombre; "va a estar" tampoco
+      if (!partes.length && (/^\d+$/.test(norm) || esInfinitivo(normalizadas, i, j, orig))) break;
       // Si el nombre empezo con mayuscula, una minuscula lo termina
       if (partes.length && esMayuscula(partes[0]) && !esMayuscula(orig)) break;
       partes.push(orig);
@@ -115,9 +136,68 @@ function elegir(nombres) {
   return elegidos[elegidos.length - 1];
 }
 
+// Nombres con "de/del" dentro. En minusculas ("clima en rio de janeiro") no se distinguen de
+// "aeropuerto de quito": se ponen con mayusculas y entonces se leen enteros.
+const NOMBRES_COMPUESTOS = [
+  // Nombres que empiezan con articulo ("clima en la paz" no es "paz")
+  "La Paz", "La Habana", "Los Ángeles", "Las Vegas", "El Cairo", "El Salvador", "La Serena", "La Plata",
+  "La Rioja", "La Coruña", "El Alto", "Las Palmas", "La Libertad", "Los Cabos", "La Romana", "La Haya",
+  "El Paso", "El Calafate", "La Guaira", "La Ceiba", "La Troncal", "La Maná", "La Concordia", "El Coca",
+  "El Chaltén", "La Ligua", "La Unión", "Los Mochis", "Las Tunas",
+  "Santo Domingo de los Colorados", "Santo Domingo de los Tsáchilas", "Las Palmas de Gran Canaria",
+  "San Cristóbal de la Laguna", "San Cristóbal de las Casas", "Santiago de los Caballeros",
+  "San Antonio de Pichincha", "San Francisco de Macorís", "San Lorenzo del Escorial",
+  "San Miguel de los Bancos", "Hospitalet de Llobregat", "San Carlos de Bariloche", "Santa Cruz de la Sierra",
+  "Palmas de Gran Canaria", "San Francisco de Quito", "Santa Cruz de Tenerife", "Santander de Quilichao",
+  "Santiago de Compostela", "Castellón de la Plana", "San Antonio de Ibarra", "San José del Guaviare",
+  "San Juan de los Lagos", "San Miguel de Allende", "San Miguel de Tucumán", "San Salvador de Jujuy",
+  "Santa Fe de Antioquia", "Santiago de Querétaro", "Jerez de la Frontera", "San Andrés de Tumaco",
+  "San Miguel de Ibarra", "San Pedro de Atacama", "San Pedro de Macorís", "Talavera de la Reina",
+  "Arenas de San Pedro", "Baños de Agua Santa", "Cartagena de Indias", "Ciudad de Guatemala",
+  "Ciudad del Vaticano", "Santa Rosa de Cabal", "Santa Rosa de Copán", "Santiago del Estero",
+  "Termas de Río Hondo", "Paso de los Libres", "Puerto de Veracruz", "Valle de Guadalupe",
+  "Alcalá de Henares", "Bahía de Caráquez", "Carmen de Bolívar", "Carmen de Viboral", "Ciudad del Carmen",
+  "Palma de Mallorca", "Puerto de la Cruz", "San José del Cabo", "San Juan de Pasto", "Santiago de Chile",
+  "Villa del Rosario", "Ciudad de México", "Ciudad de Panamá", "Isla de la Plata", "Playa del Carmen",
+  "San Juan del Río", "San Juan del Sur", "Santiago de Cali", "Santiago de Cuba", "Tierra del Fuego",
+  "Cabo de la Vela", "Ciudad del Cabo", "Ciudad del Este", "Corea del Norte", "Costa de Marfil",
+  "Mitad del Mundo", "Cabo de Hornos", "Isla de Pascua", "Río de Janeiro", "Valle de Bravo", "Villa de Leyva",
+  "Corea del Sur", "Isla del Coco", "Mar del Plata", "Boca del Río", "Juiz de Fora", "Viña del Mar",
+];
+const LETRAS = { a: "[aá]", e: "[eé]", i: "[ií]", o: "[oó]", u: "[uú]", n: "[nñ]" };
+// Todas las palabras con mayuscula: "Santa Cruz de La Sierra"
+const COMPUESTOS = new Map(NOMBRES_COMPUESTOS.map((n) => [normalizar(n),
+  n.split(" ").map((p) => (["de", "del"].includes(p) ? p : p[0].toUpperCase() + p.slice(1))).join(" ")]));
+const COMPUESTO = new RegExp(`(?<![\\p{L}\\p{N}_])(${[...COMPUESTOS.keys()].map((n) =>
+  n.replace(/[aeioun]/g, (c) => LETRAS[c]).replaceAll(" ", "\\s+")).join("|")})(?![\\p{L}\\p{N}_])`, "giu");
+
+/** "clima en rio de janeiro" -> "clima en Río de Janeiro". */
+export const unirNombres = (texto) => texto.replace(COMPUESTO, (m) => COMPUESTOS.get(normalizar(m)));
+
 /** Nombre del lugar tal como lo escribio el usuario, o null. */
 export function extraerLugar(texto) {
-  return elegir(candidatos(texto, PREPOSICIONES).map(([, nombre]) => nombre)) || mayusculasAlFinal(texto);
+  texto = unirNombres(texto);
+  return elegir(candidatos(texto, PREPOSICIONES).map(([, nombre]) => nombre)) || mayusculasAlFinal(texto) ||
+    trasElTema(texto);
+}
+
+// "clima atacames": el nombre va pegado al tema, sin preposicion
+const TEMAS_CLIMA = new Set(["clima", "tiempo", "temperatura", "pronostico"]);
+const NO_TRAS_TEMA = new Set(["actual", "afuera", "local", "extendido", "bueno", "malo", "loco", "feo", "horrible",
+  "libre", "real", "maxima", "minima", "mundial", "lindo", "perfecto", "general", "orbi", "tal", "promedio", "exacto",
+  "exacta", "ambiente", "probable", "semanal"]);
+
+/** "clima atacames hoy" -> "atacames" (solo si la frase empieza por el tema). */
+function trasElTema(texto) {
+  const originales = texto.replace(/[¿?¡!.,;:"]/g, " ").split(/\s+/).filter(Boolean);
+  if (!originales.length || !TEMAS_CLIMA.has(normalizar(originales[0]))) return null;
+  const partes = [];
+  for (const orig of originales.slice(1)) {
+    const norm = normalizar(orig);
+    if (esCorte(orig, norm) || NO_TRAS_TEMA.has(norm) || !/^[a-z]+$/.test(norm)) break;
+    partes.push(orig);
+  }
+  return partes.length && partes.length <= 3 ? partes.join(" ") : null;
 }
 
 /**
@@ -140,6 +220,7 @@ function mayusculasAlFinal(texto) {
  * "aqui" o "mi ubicacion" no cuentan como nombre: eso lo revisa pideUbicacion.
  */
 export function extraerRuta(texto) {
+  texto = unirNombres(texto);
   const marcas = new Set([...MARCAS_ORIGEN, ...MARCAS_DESTINO]);
   const lista = candidatos(texto, marcas)
     .filter(([, n]) => !EXPRESIONES_UBICACION.includes(normalizar(n)));
@@ -147,6 +228,24 @@ export function extraerRuta(texto) {
     origen: elegir(lista.filter(([m]) => MARCAS_ORIGEN.has(m)).map(([, n]) => n)),
     destino: elegir(lista.filter(([m]) => MARCAS_DESTINO.has(m)).map(([, n]) => n)),
   };
+}
+
+const FECHA = new RegExp(`\\b(\\d{1,2}|primero) (?:de )?(${Object.keys(MESES).join("|")})(?: (?:de |del )?(\\d{4}))?\\b`);
+
+/** "el 15 de marzo" -> Date local (el proximo, si no dice el ano); null si no hay o no existe. */
+export function extraerFecha(texto, hoy = new Date()) {
+  const m = normalizar(texto).match(FECHA);
+  if (!m) return null;
+  const dia = m[1] === "primero" ? 1 : Number(m[1]), mes = MESES[m[2]];
+  // Date acepta "31 de febrero" y lo corre a marzo: se comprueba que siga en el mes
+  const crear = (anio) => {
+    const f = new Date(anio, mes - 1, dia);
+    return dia > 0 && f.getMonth() === mes - 1 && f.getFullYear() === anio ? f : null;
+  };
+  const fecha = crear(m[3] ? Number(m[3]) : hoy.getFullYear());
+  const dia0 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  // Sin ano, una fecha que ya paso es la del ano que viene
+  return fecha && fecha < dia0 && !m[3] ? crear(hoy.getFullYear() + 1) : fecha;
 }
 
 /**
@@ -158,6 +257,11 @@ export function extraerDia(texto, hoy = new Date()) {
   const diaHoy = (hoy.getDay() + 6) % 7;
   // "Santo Domingo" es un lugar, no el dia domingo
   const t = (" " + normalizar(texto) + " ").replace(" santo domingo ", " santo_domingo ");
+  // Una fecha escrita ("el 15 de marzo") cuenta los dias que faltan, aunque sean muchos
+  const fecha = extraerFecha(texto, hoy);
+  const faltan = fecha ? Math.round((Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()) -
+    Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 864e5) : -1;
+  if (faltan >= 0) return faltan;
   if (t.includes(" pasado manana ")) return 2;
   if (t.includes(" fin de semana ")) return (5 - diaHoy + 7) % 7;
   if (["semana", "proximos dias", "siguientes dias", "extendido"].some((p) => t.includes(` ${p} `))) {
@@ -167,7 +271,7 @@ export function extraerDia(texto, hoy = new Date()) {
     // "el sabado" dicho un sabado se entiende como hoy (0)
     if (t.includes(` ${DIAS_SEMANA[indice]} `)) return (indice - diaHoy + 7) % 7;
   }
-  if (t.includes(" manana ")) return 1;
+  if ((t.includes(" manana ") || t.includes(" tomorrow "))) return 1;
   return 0;
 }
 
@@ -181,7 +285,8 @@ const VERBOS_TRAS_A = new Set(["llegar", "ir", "irme", "ver", "buscar", "encontr
 // Palabras que terminan el destino
 const FIN_DESTINO = new Set(["desde", "dame", "dime", "damelo", "por", "porfa", "porfis", "porfavor", "favor", "con",
   "y", "que", "como", "ahora", "hoy", "manana", "rapido", "urgente", "en", "gracias", "ya", "ahorita", "para", "pls",
-  "please", "o", "mas", "cuanto", "cuesta", "cobra", "sale"]);
+  "please", "o", "mas", "cuanto", "cuesta", "cobra", "sale",
+  "este", "esta", "fin", "proximo", "proxima", "semana", ...DIAS_SEMANA, ...Object.keys(MESES)]);
 // Primeras palabras de un sitio de la ciudad (no una ciudad): se busca cerca del usuario
 const SITIOS_LOCALES = new Set(["parque", "mercado", "centro", "hospital", "clinica", "universidad", "colegio",
   "escuela", "estadio", "museo", "iglesia", "basilica", "catedral", "terminal", "plaza", "hotel", "restaurante",
@@ -201,14 +306,16 @@ export function extraerDestino(texto) {
     if (!MARCAS_IR.has(normalizadas[i]) || i + 1 >= normalizadas.length || VERBOS_TRAS_A.has(normalizadas[i + 1])) continue;
     const partes = [];
     for (let j = i + 1; j < originales.length; j++) {
-      if (FIN_DESTINO.has(normalizadas[j]) || MARCAS_IR.has(normalizadas[j])) break;
+      const esSantoDomingo = normalizadas[j] === "domingo" && partes.length && partes[partes.length - 1][1] === "santo";
+      if ((FIN_DESTINO.has(normalizadas[j]) || MARCAS_IR.has(normalizadas[j])) && !esSantoDomingo) break;
       partes.push([originales[j], normalizadas[j]]);
     }
     // Sin articulos ni "de" sueltos en las puntas ("a la mitad del mundo" -> "mitad del mundo")
     while (partes.length && ARTICULOS_INICIO.has(partes[0][1])) partes.shift();
     while (partes.length && ARTICULOS_FIN.has(partes[partes.length - 1][1])) partes.pop();
     const nombre = partes.map(([o]) => o).join(" ");
-    if (nombre && !EXPRESIONES_UBICACION.includes(normalizar(nombre)) && !NO_LUGAR.has(partes[0][1])) return nombre;
+    if (nombre && !EXPRESIONES_UBICACION.includes(normalizar(nombre)) && !NO_LUGAR.has(partes[0][1]) &&
+      !/^\d+$/.test(partes[0][1])) return nombre;
   }
   return null;
 }

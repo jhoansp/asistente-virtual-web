@@ -20,8 +20,10 @@ import contabilidad
 import corregir
 import deportes
 import seguimiento
+import utilidades
 import viajes
 from extraer import extraer_dia, extraer_lugar, pide_ubicacion
+from features import normalizar
 from predecir import ClasificadorIntenciones
 
 # Por debajo de esta confianza el asistente pide que reformulen
@@ -30,9 +32,9 @@ DIAS_PRONOSTICO = 7
 NOMBRES_DIA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 RESPUESTAS_FIJAS = {
-    "saludo": "Hola, soy Orbi. Te ayudo con el clima, vuelos, taxis, transporte, fútbol y otros deportes, "
-              "bolsa y criptomonedas, compras, cálculos de contabilidad y anime. Por ejemplo: 'qué clima "
-              "hace en Quito' o 'cómo quedó el Barcelona'.",
+    "saludo": "Hola, soy Orbi. Te ayudo con el clima, la hora, lugares cercanos, vuelos, taxis, transporte, fútbol y "
+              "otros deportes, divisas, bolsa y criptomonedas, compras, cálculos y anime. Por ejemplo: 'qué clima "
+              "hace en Quito', 'farmacia cerca de mí' o 'cómo quedó el Barcelona'.",
     "despedida": "Hasta luego.",
     "ayuda": "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto ('el sábado en "
              "Tokio'), por la semana ('pronóstico de esta semana en París'), si necesitas paraguas "
@@ -42,9 +44,12 @@ RESPUESTAS_FIJAS = {
              "descuentos, intereses, cuotas de préstamo, depreciación y margen ('préstamo de 10000 al "
              "12% a 24 meses'). También sé de anime ('de qué trata Frieren', 'top anime'), de deportes "
              "('cómo quedó el Barcelona', 'tabla de LaLiga'), de bolsa y criptomonedas ('cómo está la "
-             "bolsa hoy', 'precio del bitcoin') y te ayudo a comprar ('dónde compro un iPhone 15').",
-    "otro": "Por ahora sé de clima, vuelos, taxis, transporte público, contabilidad, anime, deportes, "
-            "bolsa y compras. Prueba con 'qué clima hace en Bogotá' o 'cómo quedó el Real Madrid'.",
+             "bolsa hoy', 'precio del bitcoin') y te ayudo a comprar ('dónde compro un iPhone 15'). Además te digo "
+             "la hora ('qué hora es en Tokio'), fechas ('cuántos días faltan para Navidad'), divisas ('100 dólares "
+             "en euros'), cuentas ('25 por 4'), sitios ('restaurantes cerca') y distancias ('distancia entre Quito "
+             "y Cuenca').",
+    "otro": "Por ahora sé de clima, hora y fechas, lugares cercanos, vuelos, taxis, transporte público, divisas, "
+            "contabilidad, anime, deportes, bolsa y compras. Prueba con 'qué clima hace en Bogotá' o 'cómo quedó el Real Madrid'.",
 }
 
 
@@ -125,8 +130,11 @@ def responder_pronostico(lugar, texto, obtener_json, unidad="celsius"):
     # (en Tokio puede ser ya el dia siguiente).
     hoy = date.fromisoformat(dias[0]["fecha"])
     dia = extraer_dia(texto, hoy)
-    if dia == -1:
-        # Resumen de la semana: una linea por dia
+    finde = " fin de semana " in f" {normalizar(texto)} " and dia < len(dias) - 1
+    if dia == -1 or finde:
+        # Resumen de la semana (o sabado y domingo): una linea por dia
+        if finde:
+            dias = dias[dia:dia + 2]
         lineas = [f"Pronóstico para {nombre_completo(lugar)}:"]
         for d in dias:
             lineas.append(f"  {nombre_del_dia(d['fecha'], hoy)}: {d['descripcion']}, "
@@ -216,6 +224,8 @@ CONSEJOS = {"paraguas": responder_paraguas, "ropa": responder_ropa}
 
 
 SIN_PENDIENTE = "No tengo ninguna pregunta pendiente. ¿En qué te ayudo?"
+SIN_PRONOSTICO = (f"Solo tengo pronóstico para los próximos {DIAS_PRONOSTICO} días: más allá no es fiable. "
+                  "Pregúntame de nuevo cuando falte menos.")
 NO_ENTENDI = "No estoy seguro de haberte entendido. Prueba con algo como 'qué clima hace en Quito'."
 
 
@@ -263,7 +273,12 @@ def _responder(texto, clasificador, obtener_json, hoy, obtener_ubicacion, unidad
     if corregir.es_si(texto) or corregir.es_no(texto):
         # Un "si" o "no" suelto responde a una pregunta; si no hay ninguna pendiente se dice
         return SIN_PENDIENTE, "confirmacion", 1.0
-    intencion, confianza = clasificador.predecir(texto)
+    # Hora, cuentas, divisas, sitios cercanos...: reglas estrictas, antes del modelo
+    directo = utilidades.detectar(texto, hoy)
+    if directo:
+        return responder_utilidad(*directo, texto, obtener_json, hoy, obtener_ubicacion, extra), directo[0], 1.0
+    forzada = utilidades.forzar(texto)
+    intencion, confianza = (forzada, 1.0) if forzada else clasificador.predecir(texto)
 
     if confianza < UMBRAL_CONFIANZA:
         # Quizas es un error de tipeo: se corrigen las palabras desconocidas y,
@@ -310,9 +325,12 @@ def _responder(texto, clasificador, obtener_json, hoy, obtener_ubicacion, unidad
     if not usar_ubicacion and not nombre:
         return "¿De qué ciudad o país quieres saber el clima?", intencion, confianza
     dia = extraer_dia(texto, hoy)
+    if dia >= DIAS_PRONOSTICO:
+        return SIN_PRONOSTICO, intencion, confianza
 
     try:
-        lugar = obtener_ubicacion() if usar_ubicacion else clima.geocodificar(nombre, obtener_json)
+        lugar = obtener_ubicacion() if usar_ubicacion else clima.geocodificar(nombre, obtener_json,
+                                                                                          contabilidad.PAIS_POR_DEFECTO)
         # Si pide un dia distinto de hoy se responde con pronostico aunque
         # el modelo haya dicho clima_actual (ej. "temperatura el lunes")
         if intencion in CONSEJOS:
@@ -332,10 +350,28 @@ def _responder(texto, clasificador, obtener_json, hoy, obtener_ubicacion, unidad
     return respuesta, intencion, confianza
 
 
+def responder_utilidad(intencion, datos, texto, obtener_json, hoy, obtener_ubicacion, extra):
+    """Hora, fecha, cuentas, divisas, sitios cercanos, distancia o emergencia (src/utilidades.py)."""
+    try:
+        return con_enlaces(*utilidades.responder(intencion, datos, obtener_json, hoy,
+                                                 obtener_ubicacion=obtener_ubicacion))
+    except viajes.FaltaDato as error:
+        return str(error)
+    except clima.LugarNoEncontrado as error:
+        sugerencia = sugerencia_lugar(texto, str(error))
+        if sugerencia:
+            extra["pendiente"] = sugerencia[1]
+            return sugerencia[0]
+        return f"No encontré '{error}'. Revisa cómo está escrito."
+    except (urllib.error.URLError, TimeoutError, KeyError, ValueError, OSError) as error:
+        return f"No pude consultar eso en este momento ({error})."
+
+
 def responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion, extra=None):
     """Vuelo, taxi o transporte: el texto seguido de los enlaces, uno por linea."""
     try:
-        respuesta, enlaces = viajes.RESPONDEDORES[intencion](texto, obtener_json, hoy, obtener_ubicacion)
+        respuesta, enlaces = viajes.RESPONDEDORES[intencion](texto, obtener_json, hoy, obtener_ubicacion,
+                                                                  contabilidad.PAIS_POR_DEFECTO)
     except viajes.FaltaDato as error:
         return str(error)
     except clima.LugarNoEncontrado as error:
@@ -359,7 +395,9 @@ def responder_en_linea(intencion, texto, obtener_json):
     modulo = deportes if intencion == "deportes" else bolsa
     tema = "los deportes" if intencion == "deportes" else "la bolsa"
     try:
-        return con_enlaces(*modulo.responder(texto, obtener_json))
+        # En la consola no se sabe el pais: se usa el de por defecto ("la seleccion" es la suya)
+        opciones = {"pais": contabilidad.PAIS_POR_DEFECTO} if intencion == "deportes" else {}
+        return con_enlaces(*modulo.responder(texto, obtener_json, **opciones))
     except (urllib.error.URLError, TimeoutError, KeyError, ValueError, OSError) as error:
         return f"No pude consultar {tema} en este momento ({error})."
 
@@ -394,6 +432,10 @@ class Conversacion:
         if not self.contexto or not seguimiento.es_seguimiento(texto):
             return texto
         contexto = self.contexto
+        # Hora, divisas y sitios cercanos tienen sus propios seguimientos ("¿y en Madrid?", "¿y el euro?")
+        seguida = utilidades.seguir(seguimiento.sin_arranque(texto), contexto["intencion"], anterior=contexto.get("texto"))
+        if seguida:
+            return seguida
         intencion = None
         if seguimiento.solo_dia_o_lugar(texto):
             # Un dia o un lugar solo tienen sentido para el clima: se usa la ultima de clima
@@ -431,7 +473,10 @@ class Conversacion:
             texto, self.clasificador, **self.opciones)
         # El tema se recuerda solo si se entendio (y no queda una sugerencia por confirmar)
         if confianza >= UMBRAL_CONFIANZA and not self.pendiente:
-            self.contexto = seguimiento.contexto_de(texto, intencion) or self.contexto
+            if intencion in utilidades.CON_SEGUIMIENTO:
+                self.contexto = {"intencion": intencion, "texto": texto}
+            else:
+                self.contexto = seguimiento.contexto_de(texto, intencion) or self.contexto
             if intencion in seguimiento.CLIMA:
                 self.contexto_clima = self.contexto
         return respuesta, intencion, confianza

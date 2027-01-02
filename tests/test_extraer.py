@@ -29,9 +29,9 @@ class TestExtraerLugar(unittest.TestCase):
         ("paradas del trole cerca", None),
         ("que clima hace en Quito", "Quito"),
         ("como esta el clima en Buenos Aires ahora", "Buenos Aires"),
-        ("temperatura en Los Angeles", "Los Angeles"),
+        ("temperatura en Los Angeles", "Los Ángeles"),
         ("va a llover mañana en La Paz?", "La Paz"),
-        ("que tal estara el tiempo el sabado en Rio de Janeiro", "Rio de Janeiro"),
+        ("que tal estara el tiempo el sabado en Rio de Janeiro", "Río de Janeiro"),
         ("clima de Ciudad de México por favor", "Ciudad de México"),
         ("pronóstico de Panamá para el viernes", "Panamá"),
         ("oye y en Medellin como esta el clima", "Medellin"),
@@ -92,8 +92,8 @@ class TestExtraerRuta(unittest.TestCase):
             "vuelo a Lima, estoy en Guayaquil": ("Guayaquil", "Lima"),
             "pide un taxi al aeropuerto": (None, "aeropuerto"),
             "taxi de quito hasta cumbaya": ("quito", "cumbaya"),
-            "uber desde aqui a la Ciudad de Mexico": (None, "Ciudad de Mexico"),
-            "vuelos desde mi ubicación a Rio de Janeiro el viernes": (None, "Rio de Janeiro"),
+            "uber desde aqui a la Ciudad de Mexico": (None, "Ciudad de México"),
+            "vuelos desde mi ubicación a Rio de Janeiro el viernes": (None, "Río de Janeiro"),
             "paradas de bus cerca": (None, None),
         }
         for frase, esperado in casos.items():

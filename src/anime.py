@@ -41,6 +41,23 @@ PALABRAS_TOP = {"mejores", "mejor", "top", "ranking", "recomiendame", "recomiend
 PALABRAS_TEMPORADA = {"temporada", "estrenos", "estreno", "estrenan", "emision", "nuevos",
                       "nuevo", "actual", "ahora", "salen", "estrenando", "moda", "tendencia", "tendencias", "saliendo"}
 
+# Como se pide un genero -> categoria de Kitsu (las frases de dos palabras van primero)
+GENEROS = {
+    "ciencia ficcion": "science-fiction", "vida cotidiana": "slice-of-life", "artes marciales": "martial-arts",
+    "accion": "action", "romance": "romance", "romantico": "romance", "romanticos": "romance", "amor": "romance",
+    "comedia": "comedy", "gracioso": "comedy", "graciosos": "comedy", "terror": "horror", "miedo": "horror",
+    "aventura": "adventure", "aventuras": "adventure", "fantasia": "fantasy", "deportes": "sports",
+    "deporte": "sports", "misterio": "mystery", "drama": "drama", "psicologico": "psychological", "magia": "magic",
+    "musica": "music", "mecha": "mecha", "robots": "mecha", "isekai": "isekai", "escolar": "school-life",
+}
+NOMBRES_GENERO = {"accion": "acción", "romantico": "romance", "romanticos": "romance", "gracioso": "comedia",
+                  "graciosos": "comedia", "miedo": "terror", "fantasia": "fantasía", "psicologico": "tipo psicológico",
+                  "musica": "música", "ciencia ficcion": "ciencia ficción", "escolar": "tipo escolar",
+                  "deporte": "deportes"}
+# Con estas palabras un genero es una recomendacion ("un anime de accion"), no un titulo
+PARECIDO = {"parecido", "parecidos", "parecida", "similar", "similares"}
+VACIAS |= PARECIDO | {"puedo", "podria", "ver", "veo", "algun", "alguno", "algo", "otro", "otros", "a", "al", "con"}
+
 # Las palabras de ranking y temporada nunca son titulo ("estrenos de anime")
 VACIAS |= PALABRAS_TOP | PALABRAS_TEMPORADA | {"estan", "esta", "hay"}
 
@@ -163,6 +180,44 @@ def buscar(titulo, obtener_json):
     ])
 
 
+def genero_de(texto):
+    """(nombre, categoria de Kitsu) del genero que pide la frase, si no queda nada mas que pueda ser un titulo."""
+    t = " ".join(_palabras(texto)[1])
+    for nombre, categoria in GENEROS.items():
+        if f" {nombre} " in f" {t} ":
+            resto = [p for p in t.replace(nombre, " ").split() if p not in VACIAS]
+            return None if resto else (nombre, categoria)
+    return None
+
+
+def por_genero(categorias, obtener_json, cantidad=CANTIDAD_LISTA):
+    """Los mejor puntuados que tienen todas esas categorias (solo Kitsu los clasifica asi)."""
+    parametros = {"filter[categories]": ",".join(categorias), "filter[subtype]": "TV", "sort": "-averageRating",
+                  "page[limit]": cantidad}
+    return _primera_con_datos([lambda: _kitsu(KITSU, parametros, obtener_json),
+                               lambda: _kitsu(KITSU_ANTIGUO, parametros, obtener_json)])
+
+
+def parecidos(titulo, obtener_json):
+    """(titulo encontrado, lista) de animes que comparten los generos principales; (None, []) si no existe."""
+    parametros = {"filter[text]": titulo, "page[limit]": 1, "include": "categories"}
+    datos = _primera_con_datos([lambda base=base: [obtener_json(f"{base}/anime", parametros)]
+                                for base in (KITSU, KITSU_ANTIGUO)])
+    if not datos or not datos[0].get("data"):
+        return None, []
+    hallado = datos[0]["data"][0]["attributes"].get("canonicalTitle") or titulo
+    conocidos = set(GENEROS.values())
+    categorias = [c["attributes"]["slug"] for c in datos[0].get("included", [])
+                  if c.get("type") == "categories" and c["attributes"]["slug"] in conocidos][:2]
+    if not categorias:
+        return hallado, []
+    # Se piden de mas para quitar las temporadas del mismo anime
+    clave = _sin_tildes(titulo)
+    lista = [a for a in por_genero(categorias, obtener_json, CANTIDAD_LISTA * 2)
+             if clave not in _sin_tildes(a["titulo"] + " " + a["titulo_ingles"])]
+    return hallado, lista[:CANTIDAD_LISTA]
+
+
 def mejores(obtener_json):
     kitsu = {"filter[subtype]": "TV", "sort": "-averageRating", "page[limit]": CANTIDAD_LISTA}
     return _primera_con_datos([
@@ -208,10 +263,19 @@ def _linea_lista(i, a):
 def responder(texto, obtener_json, hoy):
     """Devuelve (respuesta, enlaces) con enlaces = [(etiqueta, url)]."""
     palabras = set(_palabras(texto)[1])
-    if palabras & PALABRAS_TEMPORADA and not extraer_titulo(texto):
+    genero = genero_de(texto)
+    if palabras & PARECIDO and not genero and extraer_titulo(texto):
+        hallado, lista = parecidos(extraer_titulo(texto), obtener_json)
+        if not hallado:
+            return f"No encontré un anime llamado '{extraer_titulo(texto)}'. Revisa cómo está escrito.", []
+        encabezado = f"Animes del mismo género que {hallado}, los mejor puntuados"
+    elif genero:
+        lista = por_genero([genero[1]], obtener_json)
+        encabezado = f"Animes de {NOMBRES_GENERO.get(genero[0], genero[0])} mejor puntuados"
+    elif palabras & PALABRAS_TEMPORADA and not extraer_titulo(texto):
         lista = de_temporada(hoy, obtener_json)
         encabezado = "Animes más populares de esta temporada"
-    elif palabras & PALABRAS_TOP:
+    elif palabras & PALABRAS_TOP or not extraer_titulo(texto) and palabras & {"ver", "veo"}:
         lista = mejores(obtener_json)
         encabezado = "Animes mejor puntuados"
     else:

@@ -4,6 +4,8 @@
 //
 // Uso: python src/construir_sitio.py && node tests/e2e_web.cjs [captura.png]
 
+// Permite interceptar tambien lo que pide el service worker (prueba sin conexion)
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = "1";
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -15,7 +17,13 @@ const ORT_DIST = path.join(RAIZ, "node_modules", "onnxruntime-web", "dist");
 const CDN_ORT = /https:\/\/cdn\.jsdelivr\.net\/npm\/onnxruntime-web@[^/]+\/dist\/(.+)/;
 const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript",
   ".css": "text/css", ".json": "application/json", ".onnx": "application/octet-stream",
-  ".wasm": "application/wasm" };
+  ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".png": "image/png" };
+const CORS = { "Access-Control-Allow-Origin": "*" };
+// El motor ONNX desde node_modules, como lo sirve el CDN
+const rutaMotor = (ruta) => {
+  const archivo = path.join(ORT_DIST, ruta.request().url().match(CDN_ORT)[1]);
+  return ruta.fulfill({ path: archivo, contentType: TIPOS[path.extname(archivo)], headers: CORS });
+};
 
 // Servidor estatico minimo para _site/
 function servir() {
@@ -73,15 +81,16 @@ function comprobar(condicion, mensaje) {
   // Ubicacion simulada con permiso concedido (para "clima aqui")
   // Zona horaria fija para que las horas de los partidos no dependan de la maquina
   const pagina = await navegador.newPage({ viewport: { width: 420, height: 860 }, timezoneId: "America/Guayaquil",
+    serviceWorkers: "block", // se prueba aparte, al final
     deviceScaleFactor: captura ? 2 : 1,
     geolocation: { latitude: -0.2201234, longitude: -78.5123456 }, permissions: ["geolocation"] });
+  pagina.setDefaultTimeout(10000); // un fallo se ve pronto
   const erroresConsola = [];
   pagina.on("pageerror", (e) => erroresConsola.push(e.message));
 
-  await pagina.route(CDN_ORT, (ruta) => {
-    const archivo = path.join(ORT_DIST, ruta.request().url().match(CDN_ORT)[1]);
-    ruta.fulfill({ path: archivo, contentType: TIPOS[path.extname(archivo)] });
-  });
+  await pagina.route(CDN_ORT, rutaMotor);
+  // Los ejemplos de los botones son al azar: con 0 salen siempre los primeros de cada tema
+  await pagina.addInitScript(() => { Math.random = () => 0; });
   const pedidosClima = []; // URLs pedidas a Open-Meteo, para revisar las coordenadas
   // openMeteoCaido: el pronostico de Open-Meteo responde 429 para probar el respaldo MET Norway
   let openMeteoCaido = false;
@@ -108,8 +117,20 @@ function comprobar(condicion, mensaje) {
   // inventados) y Overpass responde con dos paradas; el primer servidor de
   // Overpass esta "caido" para probar que se usa el siguiente
   const pedidosOverpass = [];
-  await pagina.route(/nominatim\.openstreetmap\.org/, (ruta) =>
-    ruta.fulfill({ json: [], headers: { "Access-Control-Allow-Origin": "*" } }));
+  let paradasNominatim = false; // primero caido para paradas: prueba el respaldo de Overpass
+  await pagina.route(/nominatim\.openstreetmap\.org/, (ruta) => {
+    const q = new URL(ruta.request().url()).searchParams.get("q");
+    if (q === "bus stop" && !paradasNominatim) return ruta.abort();
+    const sitios = { "bus stop": [{ name: "Parada Norte", type: "bus_stop", lat: "-0.2190", lon: "-78.5125" }],
+      pharmacy: [{ name: "Fybeca", type: "pharmacy", lat: "-0.2210", lon: "-78.5123" },
+        { name: "Bar La Farmacia", type: "bar", lat: "-0.2202", lon: "-78.5123" }] };
+    return ruta.fulfill({ json: sitios[q] || [], headers: CORS });
+  });
+  // Divisas: tasas fijas; con divisasCaidas responde la copia del sitio
+  let divisasCaidas = false;
+  await pagina.route(/currency-api/, (ruta) => (divisasCaidas ? ruta.abort()
+    : ruta.fulfill({ headers: CORS, json: { date: "2027-01-02", usd: { usd: 1, eur: 0.8, cop: 4000, mxn: 20, pen: 3.5,
+      ars: 1000, clp: 900, brl: 5, gbp: 0.7, jpy: 150 } } })));
   // Anime falso: Kitsu "caido" para probar que responde Jikan (MyAnimeList)
   await pagina.route(/kitsu\.(app|io)|api\.jikan\.moe/, (ruta) => {
     if (!ruta.request().url().includes("jikan")) return ruta.abort();
@@ -267,6 +288,35 @@ function comprobar(condicion, mensaje) {
       r.includes("Parada sin nombre") && e[0].texto === "La Y" && servidores.size === 2,
       "paradas con OpenStreetMap usando el servidor de respaldo: " + r.split("\n")[1]);
 
+    paradasNominatim = true;
+    const overpassAntes = pedidosOverpass.length;
+    r = await preguntar("Paradas de bus cerca");
+    comprobar(r.includes("- Parada Norte, a ") && pedidosOverpass.length === overpassAntes,
+      "paradas con Nominatim, sin esperar a Overpass: " + r.split("\n")[1]);
+
+    // --- Utilidades: se reconocen con reglas, antes del modelo ---
+    r = await preguntar("farmacia cerca de mi");
+    e = await enlaces();
+    comprobar(r.includes("Farmacias cerca de ti (OpenStreetMap)") && r.includes("- Fybeca, a ") && !r.includes("Bar La") &&
+      e[0].texto === "Fybeca", "sitios cercanos: " + r.split("\n")[1]);
+    r = await preguntar("¿Qué hora es en Tokio?");
+    const horaTokio = new Intl.DateTimeFormat("es", { timeZone: "Asia/Tokyo", hour: "2-digit", hourCycle: "h23" }).format(new Date());
+    comprobar(r.includes("En Tokio, Japón") && r.includes(`${horaTokio.padStart(2, "0")}:`) && r.includes("Asia/Tokyo"),
+      "hora en otra ciudad: " + r.split("\n")[0]);
+    r = await preguntar("¿y en Madrid?");
+    comprobar(r.includes("En Madrid, España") && r.includes("Europe/Madrid"), "seguimiento de la hora: " + r.split("\n")[0]);
+    r = await preguntar("que dia cae el 24 de mayo");
+    comprobar(r.includes("24 de mayo de"), "fecha: " + r.split("\n")[0]);
+    r = await preguntar("cuanto es (12,5 + 7) x 4");
+    comprobar(r.startsWith("(12,5 + 7) × 4 = 78"), "cálculo: " + r.split("\n")[0]);
+    r = await preguntar("100 dolares en euros");
+    comprobar(r.includes("= 80,00 euros") && r.includes("02/01/2027"), "divisas: " + r.split("\n")[0]);
+    divisasCaidas = true;
+    r = await preguntar("¿y el yen?");
+    comprobar(r.includes("1,00 yen") && r.includes("copia guardada en el sitio"), "divisas con la copia: " + r.split("\n")[0]);
+    r = await preguntar("me quiero morir");
+    comprobar(r.includes("911") && (await enlaces())[0].url.startsWith("https://findahelpline.com"), "mensaje de crisis con ayuda");
+
     // Contabilidad: calculo local, sin pedir nada a la red
     const pedidosAntes = pedidosClima.length;
     r = await preguntar("Préstamo de 10000 al 12% a 24 meses");
@@ -367,11 +417,8 @@ function comprobar(condicion, mensaje) {
       "'mi ubicación' nunca se busca como nombre de ciudad");
 
     // Permiso de ubicacion denegado: pide la ciudad en lugar de fallar
-    const sinPermiso = await navegador.newPage();
-    await sinPermiso.route(CDN_ORT, (ruta) => {
-      const archivo = path.join(ORT_DIST, ruta.request().url().match(CDN_ORT)[1]);
-      ruta.fulfill({ path: archivo, contentType: TIPOS[path.extname(archivo)] });
-    });
+    const sinPermiso = await navegador.newPage({ serviceWorkers: "block" });
+    await sinPermiso.route(CDN_ORT, rutaMotor);
     await sinPermiso.route(/open-meteo\.com/, rutaClima);
     await sinPermiso.goto(url);
     await sinPermiso.waitForSelector("body[data-listo='1']", { timeout: 30000 });
@@ -388,7 +435,7 @@ function comprobar(condicion, mensaje) {
     await pagina.locator("#creditos summary").click();
     const creditos = await pagina.locator("#creditos").innerText();
     comprobar(["Open-Meteo", "CC BY 4.0", "OpenStreetMap", "ODbL", "GeoNames", "OurAirports", "ESPN", "CoinGecko",
-      "Kitsu"].every((f) => creditos.includes(f)), "panel de fuentes y créditos con las atribuciones");
+      "Kitsu", "currency-api"].every((f) => creditos.includes(f)), "panel de fuentes y créditos con las atribuciones");
     await preguntar("cuanto cuesta un pasaje a Lima");
     const ultima = pagina.locator(".mensaje.bot").last();
     await ultima.getByRole("button", { name: "Incorrecto", exact: true }).click();
@@ -402,6 +449,43 @@ function comprobar(condicion, mensaje) {
     await pagina.locator(".mensaje.bot").last().getByRole("button", { name: "Correcto", exact: true }).click();
     await pagina.waitForSelector("text=Gracias.");
     comprobar(envios.length === 0, "la página no envía datos a ningún servidor (POST: " + envios.length + ")");
+
+    // --- CDN caido: el motor ONNX sale de la copia del propio sitio (ort/) ---
+    const sinCdn = await navegador.newPage({ serviceWorkers: "block" });
+    await sinCdn.route(CDN_ORT, (ruta) => ruta.abort());
+    await sinCdn.goto(url);
+    await sinCdn.waitForSelector("body[data-listo='1']", { timeout: 30000 });
+    comprobar(await sinCdn.locator("#sugerencias button").count() === 16, "con el CDN caído carga el motor propio");
+    await sinCdn.close();
+
+    // --- Sin conexion: tras la primera visita, el service worker abre la pagina guardada ---
+    const contexto = await navegador.newContext();
+    await contexto.route(CDN_ORT, rutaMotor);
+    const guardada = await contexto.newPage();
+    await guardada.goto(url);
+    await guardada.waitForSelector("body[data-listo='1']", { timeout: 30000 });
+    await guardada.evaluate(() => navigator.serviceWorker.ready);
+    await guardada.waitForFunction(async () => {
+      const motor = (await caches.keys()).find((n) => n.startsWith("orbi-motor"));
+      return motor && (await (await caches.open(motor)).keys()).length === 3;
+    });
+    await contexto.unroute(CDN_ORT);
+    await contexto.setOffline(true);
+    servidor.closeAllConnections();
+    await guardada.reload();
+    await guardada.waitForSelector("body[data-listo='1']", { timeout: 30000 });
+    comprobar(await guardada.locator("#sin-conexion").isVisible(), "sin conexión la página abre y lo avisa");
+    for (const [frase, esperado] of [["hola", "Hola"], ["25 por 4", "= 100"], ["100 dolares en euros", "copia guardada"],
+      ["clima en Quito", "no hay conexión a internet"]]) {
+      const n = await guardada.locator(".mensaje.bot:not(.pensando)").count();
+      await guardada.fill("#entrada", frase);
+      await guardada.click("#enviar");
+      await guardada.waitForFunction((x) => document.querySelectorAll(".mensaje.bot:not(.pensando)").length > x, n,
+        { timeout: 60000 });
+      const t = await guardada.locator(".mensaje.bot").last().innerText();
+      comprobar(t.includes(esperado), `sin conexión, "${frase}": ` + t.split("\n")[0]);
+    }
+    await contexto.close();
 
     comprobar(erroresConsola.length === 0, "sin errores de JavaScript " + erroresConsola.join("; "));
 

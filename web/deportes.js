@@ -575,9 +575,94 @@ async function responderJornada(liga, obtenerJson, zona, copia = null) {
   return { respuesta: lineas.join("\n"), enlaces };
 }
 
-/** Devuelve {respuesta, enlaces: [{etiqueta, url}]}. */
+// Numero de liga de ESPN (viene en el "uid" de cada partido) -> clave de LIGAS
+const IDS_ESPN = {"740": "esp.1", "700": "eng.1", "730": "ita.1", "720": "ger.1", "710": "fra.1", "660": "ecu.1", "650": "col.1", "745": "arg.1", "760": "mex.1", 
+  "630": "bra.1", "670": "per.1", "640": "chi.1", "715": "por.1", "725": "ned.1", "770": "usa.1", "775": "uefa.champions", "783": "conmebol.libertadores", "606": "fifa.world"};
+const PARTIDOS_DIA = 15;
+// "partidos de hoy", "quien gano ayer": frases que no nombran equipo ni liga
+const PALABRAS_DIA = new Set(["ganaron", "gano", "juega", "juegan", "marcadores", "partido", "partidos", "resultados"]);
+const RELLENO_DIA = new Set(["a", "anoche", "ayer", "como", "cuales", "dame", "de", "del", "dime", "el", "en", "favor", "fueron", "futbol", "ganaron", "gano", "hay", "hora", "hoy", 
+  "hubo", "juega", "juegan", "juegos", "la", "las", "los", "manana", "marcadores", "noche", "orbi", "oye", "para", "partido", "partidos", "pasado", 
+  "por", "que", "quedaron", "quien", "quienes", "resultados", "son", "tarde", "ver", "vivo"]);
+const GOLEADORES = new Set(["goleador", "goleadora", "goleadores", "maximo artillero", "pichichi"]);
+
+/** Desfase en dias (-1 ayer, 0 hoy, 1 manana) si se piden los partidos de un dia; si no, null. */
+export function pideDia(texto) {
+  const palabras = normalizar(texto).split(" ").filter(Boolean);
+  const hay = (...lista) => lista.some((p) => palabras.includes(p));
+  if (!palabras.some((p) => PALABRAS_DIA.has(p)) || palabras.some((p) => !RELLENO_DIA.has(p))) return null;
+  if (hay("ayer", "anoche")) return -1;
+  if (hay("manana")) return hay("pasado") ? 2 : 1;
+  // Sin dia, solo en plural: "partidos" son los de hoy, pero "quien gano" no dice que partido
+  return hay("hoy", "partidos", "resultados", "marcadores", "juegan") ? 0 : null;
+}
+
+/** Los partidos de futbol de un dia en las ligas conocidas, agrupados por liga. */
+async function responderDia(desfase, obtenerJson, zona, copia = null, hoy = new Date()) {
+  // "AAAA-MM-DD" en la zona pedida (la del navegador si no hay)
+  const fechaEn = (f) => new Intl.DateTimeFormat("en-CA", { timeZone: zona, year: "numeric", month: "2-digit",
+    day: "2-digit" }).format(f);
+  const [a0, m0, d0] = fechaEn(hoy).split("-").map(Number);
+  const dia = new Date(Date.UTC(a0, m0 - 1, d0 + desfase)).toISOString().slice(0, 10);
+  const [a, m, d] = dia.split("-").map(Number);
+  const cuando = { "-1": "ayer", 0: "hoy", 1: "mañana", 2: "pasado mañana" }[desfase];
+  const titulo = `${cuando} (${DIAS[(new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7]} ${d} ${MESES[m - 1]})`;
+  const compacta = dia.replaceAll("-", "");
+  let fechaCopia = null;
+  const porLiga = {};
+  try {
+    const datos = await obtenerJson(`${ESPN}/soccer/all/scoreboard`, { dates: compacta, limit: 300 });
+    for (const evento of datos.events) {
+      const liga = IDS_ESPN[(evento.uid || "").match(/~l:(\d+)/)?.[1]];
+      if (liga) (porLiga[liga] ??= []).push(partidoEspn(evento));
+    }
+  } catch (error) {
+    // Sin ESPN: lo que haya de ese dia en la copia diaria de las jornadas
+    const contenido = copia ? await copia() : null;
+    if (!contenido) throw error;
+    fechaCopia = contenido.actualizado;
+    const conocidas = new Set(Object.values(IDS_ESPN));
+    for (const [clave, jornada] of Object.entries(contenido.ligas || {})) {
+      const [liga, tipo] = clave.split("/");
+      if (tipo !== "jornada" || !conocidas.has(liga)) continue;
+      const delDia = (jornada.events || []).map(partidoEspn).filter((p) => fechaEn(p.fecha) === dia);
+      if (delDia.length) porLiga[liga] = delDia;
+    }
+  }
+  const enlaces = [{ etiqueta: "Todos los partidos en ESPN", url: `https://www.espn.com/soccer/scoreboard/_/date/${compacta}` }];
+  const total = Object.values(porLiga).reduce((n, p) => n + p.length, 0);
+  if (!total) return { respuesta: `No encontré partidos de fútbol para ${titulo} en las ligas que conozco.`, enlaces };
+  const lineas = [`Partidos de fútbol de ${titulo}:`];
+  let mostrados = 0;
+  for (const liga of Object.keys(LIGAS)) {
+    const partidos = (porLiga[liga] || []).sort(porFecha).slice(0, PARTIDOS_DIA - mostrados);
+    if (!partidos.length) continue;
+    lineas.push(`${LIGAS[liga].nombre}:`);
+    mostrados += partidos.length;
+    for (const p of partidos) {
+      const estado = { post: " (final)", in: ` (${p.detalle || "en vivo"})` }[p.estado] ?? `, ${textoFecha(p.fecha, zona)}`;
+      lineas.push(`- ${textoPartido(p)}${estado}`);
+    }
+  }
+  if (total > mostrados) lineas.push(`Y ${total - mostrados} más en ESPN.`);
+  lineas.push(fuente(fechaCopia));
+  return { respuesta: lineas.join("\n"), enlaces };
+}
+
+/** "la seleccion" es la del pais de la persona; en Ecuador, "liga" es Liga de Quito. */
+function equipoLocal(palabras, equipos, pais) {
+  if ([...palabras].some((p) => PALABRAS_SELECCION.has(p))) {
+    return equipos.find((e) => e[0] === "selecciones" && normalizar(e[2]) === pais) ?? null;
+  }
+  if (pais === "ecuador" && palabras.has("liga")) {
+    return equipos.find((e) => e[0] === "ecu.1" && e[2] === "Liga de Quito") ?? null;
+  }
+  return null;
+}
+
+/** Devuelve {respuesta, enlaces: [{etiqueta, url}]}. pais: el de la persona ("ecuador"). */
 export async function responder(texto, { obtenerJson = clima.obtenerJsonHttp, equipos = cargarEquipos, zona,
-  copia = cargarCopia } = {}) {
+  copia = cargarCopia, pais = null, hoy } = {}) {
   const lista = typeof equipos === "function" ? await equipos() : equipos;
   const palabras = new Set(normalizar(texto).split(" "));
   // Solo hay resultados recientes y proximos: un ano pasado no se contesta con datos de hoy
@@ -585,13 +670,21 @@ export async function responder(texto, { obtenerJson = clima.obtenerJsonHttp, eq
   if ([...palabras].some((p) => /^\d+$/.test(p) && Number(p) >= 1900 && Number(p) < anioActual)) {
     return { respuesta: HISTORIAL, enlaces: [] };
   }
-  const equipo = buscarEquipo(texto, lista);
+  let equipo = buscarEquipo(texto, lista);
   const liga = buscarLiga(texto);
+  if (!equipo && !liga) equipo = equipoLocal(palabras, lista, pais);
+  if (liga && [...palabras].some((p) => GOLEADORES.has(p)) && LIGAS[liga].deporte === "soccer") {
+    return { respuesta: `No tengo la tabla de goleadores ${de(LIGAS[liga])}, pero ESPN la publica aquí:`,
+      enlaces: [{ etiqueta: `Goleadores ${de(LIGAS[liga])} en ESPN`,
+        url: `https://www.espn.com/soccer/stats/_/league/${liga}` }] };
+  }
   if ([...palabras].some((p) => PALABRAS_TABLA.has(p))) {
     if (liga) return responderTabla(liga, obtenerJson, null, copia);
     if (equipo && equipo[0] !== "selecciones") return responderTabla(equipo[0], obtenerJson, equipo[2], copia);
   }
   if (equipo) return responderEquipo(equipo, obtenerJson, zona, copia, lista);
   if (liga) return responderJornada(liga, obtenerJson, zona, copia);
+  const desfase = pideDia(texto);
+  if (desfase !== null) return responderDia(desfase, obtenerJson, zona, copia, hoy);
   return { respuesta: AYUDA, enlaces: [] };
 }

@@ -3,7 +3,7 @@
 
 import * as clima from "./clima.js";
 import { extraerDia, extraerLugar, pideUbicacion } from "./extraer.js";
-import { vectorizar } from "./features.js";
+import { normalizar, vectorizar } from "./features.js";
 import * as viajes from "./viajes.js";
 import * as contabilidad from "./contabilidad.js";
 import * as anime from "./anime.js";
@@ -12,6 +12,7 @@ import * as bolsa from "./bolsa.js";
 import * as compras from "./compras.js";
 import * as corregir from "./corregir.js";
 import * as seguimiento from "./seguimiento.js";
+import * as utilidades from "./utilidades.js";
 
 // Por debajo de esta confianza se pide reformular (igual que en Python)
 export const UMBRAL_CONFIANZA = 0.45;
@@ -19,21 +20,24 @@ const DIAS_PRONOSTICO = 7;
 const NOMBRES_DIA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 
 export const RESPUESTAS_FIJAS = {
-  saludo: "Hola, soy Orbi. Te ayudo con el clima, vuelos, taxis, transporte, fútbol y otros deportes, " +
-          "bolsa y criptomonedas, compras, cálculos de contabilidad y anime. Por ejemplo: 'qué clima " +
-          "hace en Quito' o 'cómo quedó el Barcelona'.",
+  saludo: "Hola, soy Orbi. Te ayudo con el clima, la hora, lugares cercanos, vuelos, taxis, transporte, fútbol " +
+    "y otros deportes, divisas, bolsa y criptomonedas, compras, cálculos y anime. Por ejemplo: 'qué clima" +
+    " hace en Quito', 'farmacia cerca de mí' o 'cómo quedó el Barcelona'.",
   despedida: "Hasta luego.",
-  ayuda: "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto ('el sábado en " +
-         "Tokio'), por la semana ('pronóstico de esta semana en París'), si necesitas paraguas " +
-         "('¿llevo paraguas mañana en Quito?') o qué ropa ponerte ('¿qué me pongo hoy en Madrid?'). " +
-         "También busco vuelos ('vuelo de Quito a Madrid'), te abro Uber con la ruta ('taxi al " +
-         "aeropuerto') o la ruta en bus o metro ('cómo llego en metro a Sol'). Y hago cálculos: IVA, " +
-         "descuentos, intereses, cuotas de préstamo, depreciación y margen ('préstamo de 10000 al " +
-         "12% a 24 meses'). También sé de anime ('de qué trata Frieren', 'top anime'), de deportes " +
-         "('cómo quedó el Barcelona', 'tabla de LaLiga'), de bolsa y criptomonedas ('cómo está la " +
-         "bolsa hoy', 'precio del bitcoin') y te ayudo a comprar ('dónde compro un iPhone 15').",
-  otro: "Por ahora sé de clima, vuelos, taxis, transporte público, contabilidad, anime, deportes, " +
-        "bolsa y compras. Prueba con 'qué clima hace en Bogotá' o 'cómo quedó el Real Madrid'.",
+  ayuda: "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto ('el sábado en Tokio'), " +
+    "por la semana ('pronóstico de esta semana en París'), si necesitas paraguas ('¿llevo paraguas mañana" +
+    " en Quito?') o qué ropa ponerte ('¿qué me pongo hoy en Madrid?'). También busco vuelos ('vuelo de " +
+    "Quito a Madrid'), te abro Uber con la ruta ('taxi al aeropuerto') o la ruta en bus o metro ('cómo " +
+    "llego en metro a Sol'). Y hago cálculos: IVA, descuentos, intereses, cuotas de préstamo, " +
+    "depreciación y margen ('préstamo de 10000 al 12% a 24 meses'). También sé de anime ('de qué trata " +
+    "Frieren', 'top anime'), de deportes ('cómo quedó el Barcelona', 'tabla de LaLiga'), de bolsa y " +
+    "criptomonedas ('cómo está la bolsa hoy', 'precio del bitcoin') y te ayudo a comprar ('dónde compro " +
+    "un iPhone 15'). Además te digo la hora ('qué hora es en Tokio'), fechas ('cuántos días faltan para " +
+    "Navidad'), divisas ('100 dólares en euros'), cuentas ('25 por 4'), sitios ('restaurantes cerca') y " +
+    "distancias ('distancia entre Quito y Cuenca').",
+  otro: "Por ahora sé de clima, hora y fechas, lugares cercanos, vuelos, taxis, transporte público, divisas, " +
+    "contabilidad, anime, deportes, bolsa y compras. Prueba con 'qué clima hace en Bogotá' o 'cómo quedó " +
+    "el Real Madrid'.",
 };
 
 /** Carga el modelo ONNX con onnxruntime-web (objeto global `ort`). */
@@ -136,14 +140,17 @@ async function responderActual(lugar, obtenerJson, unidad) {
 }
 
 async function responderPronostico(lugar, texto, obtenerJson, unidad) {
-  const dias = await clima.pronostico(lugar, DIAS_PRONOSTICO, obtenerJson, unidad);
+  let dias = await clima.pronostico(lugar, DIAS_PRONOSTICO, obtenerJson, unidad);
   const u = clima.UNIDADES[unidad];
   // Las fechas vienen en la hora local del lugar: el primer dia es "hoy alli".
   // "manana" o "el lunes" se calculan desde esa fecha y no desde la del usuario.
   const [a, m, d0] = dias[0].fecha.split("-").map(Number);
   const hoy = new Date(a, m - 1, d0);
   const dia = extraerDia(texto, hoy);
-  if (dia === -1) {
+  const finde = ` ${normalizar(texto)} `.includes(" fin de semana ") && dia < dias.length - 1;
+  if (dia === -1 || finde) {
+    // Resumen de la semana (o sabado y domingo): una linea por dia
+    if (finde) dias = dias.slice(dia, dia + 2);
     const lineas = [`Pronóstico para ${nombreCompleto(lugar)}:`];
     for (const d of dias) {
       lineas.push(`  ${nombreDelDia(d.fecha, hoy)}: ${d.descripcion}, ` +
@@ -229,6 +236,9 @@ const CONSEJOS = { paraguas: responderParaguas, ropa: responderRopa };
 export const SIN_PENDIENTE = "No tengo ninguna pregunta pendiente. ¿En qué te ayudo?";
 export const NO_ENTENDI = "No estoy seguro de haberte entendido. Prueba con algo como 'qué clima hace en Quito'.";
 
+export const SIN_PRONOSTICO = `Solo tengo pronóstico para los próximos ${DIAS_PRONOSTICO} días: más allá no es fiable. ` +
+  "Pregúntame de nuevo cuando falte menos.";
+
 const cargar = async (x) => (typeof x === "function" ? x() : x);
 
 /**
@@ -262,12 +272,20 @@ export async function responder(texto, clasificador,
     obtenerUbicacion = clima.ubicacionDelNavegador, unidad = "celsius",
     aeropuertos = viajes.cargarAeropuertos, equipos = deportes.cargarEquipos,
     datosBolsa = bolsa.cargar, pais = compras.paisDelNavegador(),
-    ciudades = corregir.cargarLugares, palabras = corregir.cargarPalabras } = {}) {
+    ciudades = corregir.cargarLugares, palabras = corregir.cargarPalabras, copiaDivisas = utilidades.cargarDivisas,
+    ahora = new Date() } = {}) {
   if (corregir.esSi(texto) || corregir.esNo(texto)) {
     // Un "si" o "no" suelto responde a una pregunta; si no hay ninguna pendiente se dice
     return { respuesta: SIN_PENDIENTE, intencion: "confirmacion", confianza: 1, enlaces: [] };
   }
-  const { intencion, confianza } = await clasificador.predecir(texto);
+  // Hora, cuentas, divisas, sitios cercanos...: reglas estrictas, antes del modelo
+  const directo = utilidades.detectar(texto, hoy, pais);
+  if (directo) {
+    return responderUtilidad(texto, directo, { obtenerJson, hoy, ahora, obtenerUbicacion, pais, copia: copiaDivisas },
+      ciudades);
+  }
+  const forzada = utilidades.forzar(texto);
+  const { intencion, confianza } = forzada ? { intencion: forzada, confianza: 1 } : await clasificador.predecir(texto);
   const salida = (respuesta, enlaces = [], pendiente = null) =>
     (pendiente ? { respuesta, intencion, confianza, enlaces, pendiente } : { respuesta, intencion, confianza, enlaces });
 
@@ -304,7 +322,7 @@ export async function responder(texto, clasificador,
   if (intencion === "deportes" || intencion === "bolsa") {
     try {
       const r = intencion === "deportes"
-        ? await deportes.responder(texto, { obtenerJson, equipos })
+        ? await deportes.responder(texto, { obtenerJson, equipos, pais })
         : await bolsa.responder(texto, { obtenerJson, datos: datosBolsa });
       if (intencion === "deportes" && r.respuesta === deportes.AYUDA) {
         // No encontro equipo ni liga: quizas esta mal escrito ("emelek")
@@ -325,7 +343,7 @@ export async function responder(texto, clasificador,
   }
   if (intencion in viajes.RESPONDEDORES) {
     try {
-      const r = await viajes.RESPONDEDORES[intencion](texto, { obtenerJson, hoy, obtenerUbicacion, aeropuertos });
+      const r = await viajes.RESPONDEDORES[intencion](texto, { obtenerJson, hoy, obtenerUbicacion, aeropuertos, pais });
       return salida(r.respuesta, r.enlaces);
     } catch (error) {
       if (error instanceof viajes.FaltaDato) return salida(error.message);
@@ -349,9 +367,10 @@ export async function responder(texto, clasificador,
   // pide permiso; si no se puede, se pregunta la ciudad (abajo, en el catch)
   const usarUbicacion = pideAqui || !nombre;
   const dia = extraerDia(texto, hoy);
+  if (dia >= DIAS_PRONOSTICO) return salida(SIN_PRONOSTICO);
 
   try {
-    const lugar = usarUbicacion ? await obtenerUbicacion() : await clima.geocodificar(nombre, obtenerJson);
+    const lugar = usarUbicacion ? await obtenerUbicacion() : await clima.geocodificar(nombre, obtenerJson, pais);
     if (intencion in CONSEJOS) return salida(await CONSEJOS[intencion](lugar, texto, obtenerJson, unidad));
     // Un dia distinto de hoy se responde con pronostico aunque el modelo diga clima_actual
     if (intencion === "clima_actual" && dia === 0) return salida(await responderActual(lugar, obtenerJson, unidad));
@@ -371,6 +390,26 @@ export async function responder(texto, clasificador,
       return salida(`No encontré '${nombre}'. Revisa cómo está escrito.`);
     }
     return salida(`No pude consultar el clima en este momento (${error.message}).`);
+  }
+}
+
+/** Hora, fecha, cuentas, divisas, sitios cercanos, distancia o emergencia (utilidades.js). */
+async function responderUtilidad(texto, [intencion, datos], opciones, ciudades) {
+  const salida = (respuesta, enlaces = []) => ({ respuesta, intencion, confianza: 1, enlaces });
+  try {
+    const r = await utilidades.responder(intencion, datos, opciones);
+    return salida(r.respuesta, r.enlaces);
+  } catch (error) {
+    if (error instanceof viajes.FaltaDato) return salida(error.message);
+    if (error instanceof clima.UbicacionNoDisponible) {
+      return salida(`No pude obtener tu ubicación (${error.message}). Dime la ciudad.`);
+    }
+    if (error instanceof clima.LugarNoEncontrado) {
+      const sugerencia = await sugerenciaLugar(texto, error.message, ciudades);
+      if (sugerencia) return { ...salida(sugerencia.respuesta), pendiente: sugerencia.pendiente };
+      return salida(`No encontré '${error.message}'. Revisa cómo está escrito.`);
+    }
+    return salida(`No pude consultar eso en este momento (${error.message}).`);
   }
 }
 
@@ -394,6 +433,10 @@ export class Conversacion {
   async completar(texto, opciones) {
     if (!this.contexto || !seguimiento.esSeguimiento(texto)) return texto;
     let contexto = this.contexto;
+    // Hora, divisas y sitios cercanos tienen sus propios seguimientos ("¿y en Madrid?", "¿y el euro?")
+    const seguida = utilidades.seguir(seguimiento.sinArranque(texto), contexto.intencion, opciones.hoy,
+      opciones.pais ?? compras.paisDelNavegador(), contexto.texto);
+    if (seguida) return seguida;
     let intencion = null;
     if (seguimiento.soloDiaOLugar(texto)) {
       // Un dia o un lugar solo tienen sentido para el clima: se usa la ultima de clima
@@ -442,7 +485,8 @@ export class Conversacion {
     this.pendiente = r.pendiente || null;
     // El tema se recuerda solo si se entendio (y no queda una sugerencia por confirmar)
     if (r.confianza >= UMBRAL_CONFIANZA && !this.pendiente) {
-      this.contexto = seguimiento.contextoDe(texto, r.intencion) || this.contexto;
+      this.contexto = utilidades.CON_SEGUIMIENTO.has(r.intencion) ? { intencion: r.intencion, texto }
+        : seguimiento.contextoDe(texto, r.intencion) || this.contexto;
       if (seguimiento.CLIMA.has(r.intencion)) this.contextoClima = this.contexto;
     }
     if (texto !== original) r.pregunta = texto;

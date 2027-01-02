@@ -1,6 +1,7 @@
 // Conecta la interfaz del chat con el asistente.
 
 import { ClasificadorIntenciones, Conversacion, RESPUESTAS_FIJAS } from "./asistente.js";
+import { elegirEjemplos } from "./ejemplos.js";
 import { enlaceReporte, INTENCIONES } from "./reportes.js";
 
 const mensajes = document.getElementById("mensajes");
@@ -31,8 +32,35 @@ botonUnidad.addEventListener("click", () => {
 });
 mostrarUnidad();
 
-// Un solo hilo: GitHub Pages no envia las cabeceras que exige el modo multihilo
-ort.env.wasm.numThreads = 1;
+// Un ejemplo de cada tema; cambian en cada visita
+for (const frase of elegirEjemplos()) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.textContent = frase;
+  sugerencias.appendChild(boton);
+}
+
+// Aviso de que no hay internet: lo que no necesita red sigue funcionando
+const avisoConexion = document.getElementById("sin-conexion");
+const mostrarConexion = () => { avisoConexion.hidden = navigator.onLine; };
+addEventListener("online", mostrarConexion);
+addEventListener("offline", mostrarConexion);
+mostrarConexion();
+
+/** El motor ONNX: normalmente ya lo cargo index.html desde el CDN; si fallo, la copia del propio sitio. */
+async function prepararMotor() {
+  if (!globalThis.ort) {
+    await new Promise((listo, error) => {
+      const s = document.createElement("script");
+      s.src = "ort/ort.wasm.min.js";
+      s.onload = listo;
+      s.onerror = () => error(new Error("no se pudo descargar el motor ONNX"));
+      document.head.appendChild(s);
+    });
+  }
+  // Un solo hilo: GitHub Pages no envia las cabeceras que exige el modo multihilo
+  ort.env.wasm.numThreads = 1;
+}
 
 let clasificador = null;
 let conversacion = null; // recuerda el ultimo "¿quisiste decir ...?"
@@ -175,10 +203,11 @@ sugerencias.addEventListener("click", (evento) => {
 // Carga inicial del modelo
 habilitar(false);
 try {
+  await prepararMotor();
   clasificador = await ClasificadorIntenciones.cargar();
   conversacion = new Conversacion(clasificador);
   agregarMensaje(RESPUESTAS_FIJAS.saludo, "bot");
-  entrada.placeholder = "Pregúntale a Orbi: clima, vuelos, taxi...";
+  entrada.placeholder = "Pregúntale algo a Orbi...";
   habilitar(true);
   entrada.focus();
   document.body.dataset.listo = "1"; // marca usada por la prueba automatica
@@ -186,3 +215,6 @@ try {
   agregarMensaje(`No se pudo cargar el modelo: ${error.message}`, "bot");
   entrada.placeholder = "El modelo no se pudo cargar";
 }
+
+// Copia para usar Orbi sin conexion (sw.js). Si el navegador no lo admite, todo sigue igual
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

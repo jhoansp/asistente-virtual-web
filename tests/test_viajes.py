@@ -39,6 +39,8 @@ OVERPASS = {"elements": [
 
 def geocodificador_falso(url, parametros):
     if url == clima.URL_NOMINATIM:
+        if parametros["q"] in ("bus stop", "metro station"):
+            raise TimeoutError()  # paradas: Nominatim caido, para probar el respaldo de Overpass
         return []
     if url in viajes.URLS_OVERPASS:
         return OVERPASS
@@ -149,18 +151,31 @@ class TestRespuestas(unittest.TestCase):
         self.assertIn("- Sol", respuesta)
         self.assertEqual([u for u in pedidos if "interpreter" in u], viajes.URLS_OVERPASS[:2])
 
-    def test_segunda_vuelta_si_fallan_todos(self):
-        intentos = []
+    def test_nominatim_primero(self):
+        """Si Nominatim responde no se espera a Overpass; filtra el tipo y la distancia."""
+        pedidos = []
 
-        def falla_la_primera_vuelta(url, parametros):
-            if url in viajes.URLS_OVERPASS:
-                intentos.append(url)
-                if len(intentos) <= len(viajes.URLS_OVERPASS):
-                    raise urllib.error.HTTPError(url, 504, "Gateway Timeout", None, None)
+        def con_nominatim(url, parametros):
+            pedidos.append((url, parametros.get("viewbox")))
+            if url == clima.URL_NOMINATIM:
+                if len(pedidos) < 3:  # el geocodificador y el primer radio, sin paradas
+                    return []
+                return [{"name": "Lejos", "type": "bus_stop", "lat": "40.60", "lon": "-3.70"},
+                        {"name": "Callao", "type": "bus_stop", "lat": "40.4290", "lon": "-3.7000"},
+                        {"name": "", "type": "bus_stop", "lat": "40.4285", "lon": "-3.7000"},
+                        {"name": "Hotel", "type": "hotel", "lat": "40.4201", "lon": "-3.7000"}]
             return geocodificador_falso(url, parametros)
-        respuesta, _ = self.transporte("paradas de bus en Madrid", falla_la_primera_vuelta)
-        self.assertIn("- Sol", respuesta)
-        self.assertEqual(len(intentos), len(viajes.URLS_OVERPASS) + 1)
+        respuesta, _ = self.transporte("paradas de bus en Madrid", con_nominatim)
+        self.assertEqual(respuesta.splitlines()[1:], ["- Parada sin nombre, a 945 m", "- Callao, a 1,0 km"])
+        self.assertFalse([u for u, _ in pedidos if "interpreter" in u])
+        self.assertEqual(len({v for _, v in pedidos if v}), 2)  # dos radios distintos
+
+    def test_sin_paradas_lo_dice(self):
+        respuesta, enlaces = self.transporte(
+            "paradas de bus en Madrid",
+            lambda u, p: [] if u == clima.URL_NOMINATIM else geocodificador_falso(u, p))
+        self.assertIn("no tiene paradas de bus en los 1,8 km a la redonda", respuesta)
+        self.assertEqual(len(enlaces), 1)
 
     def test_todos_caidos_queda_google_maps(self):
         def overpass_caido(url, parametros):

@@ -4,12 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Orbi · Tu asistente global</title>
-  <meta name="description" content="Orbi: clima, vuelos, taxis, transporte, deportes, bolsa, compras, contabilidad y anime. Gratis, sin registro y el modelo corre en tu navegador.">
+  <meta name="description" content="Orbi: clima, hora, lugares cercanos, vuelos, taxis, transporte, deportes, divisas, bolsa, compras, contabilidad y anime. Gratis, sin registro y el modelo corre en tu navegador.">
   <meta name="theme-color" content="#eef1fb" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b0e1a" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="estilos.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="iconos/orbi-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="iconos/orbi-180.png">
   <!-- onnxruntime-web (solo backend WASM), version fija -->
-  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+  <!-- integrity: el navegador rechaza el archivo si no es exactamente este. Si el CDN falla, app.js usa la copia de ort/ -->
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js" crossorigin="anonymous"
+          integrity="sha384-tNxIwEqSlcdvKtUte98AsccPbDKM958LBXB/+3BLS42TTihXHKTWgdqPqXI/lot8"></script>
 </head>
 <body>
   <main class="app">
@@ -26,38 +31,16 @@
         <button id="unidad" type="button" class="unidad" aria-pressed="false"
                 aria-label="Cambiar a grados Fahrenheit">°C</button>
       </div>
-      <p class="subtitulo">El modelo corre en tu navegador. Datos abiertos de
-        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>,
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>,
-        <a href="https://ourairports.com/" target="_blank" rel="noopener">OurAirports</a>,
-        <a href="https://www.espn.com/" target="_blank" rel="noopener">ESPN</a>,
-        <a href="https://www.thesportsdb.com/" target="_blank" rel="noopener">TheSportsDB</a>,
-        <a href="https://www.coingecko.com/" target="_blank" rel="noopener">CoinGecko</a>,
-        <a href="https://finance.yahoo.com/" target="_blank" rel="noopener">Yahoo Finanzas</a>,
-        <a href="https://kitsu.app/" target="_blank" rel="noopener">Kitsu</a> y
-        <a href="https://jikan.moe/" target="_blank" rel="noopener">Jikan</a>.</p>
+      <!-- Se muestra solo sin conexion (app.js) -->
+      <p id="sin-conexion" class="sin-conexion" role="status" hidden>Sin conexión. Siguen funcionando los cálculos, las
+        fechas, las divisas y la bolsa con la última copia guardada.</p>
     </header>
 
     <!-- aria-live hace que los lectores de pantalla lean las respuestas nuevas -->
     <section id="mensajes" class="mensajes" aria-live="polite" aria-label="Conversación"></section>
 
     <div class="sugerencias" id="sugerencias">
-      <button type="button">¿Qué clima hace aquí?</button>
-      <button type="button">¿Qué clima hace en Quito?</button>
-      <button type="button">¿Va a llover mañana en Madrid?</button>
-      <button type="button">Pronóstico de esta semana en Tokio</button>
-      <button type="button">¿Llevo paraguas mañana en Bogotá?</button>
-      <button type="button">Vuelo de Quito a Madrid</button>
-      <button type="button">Pide un taxi al aeropuerto</button>
-      <button type="button">Paradas de bus cerca</button>
-      <button type="button">Préstamo de 10000 al 12% a 24 meses</button>
-      <button type="button">¿Cuánto es el IVA de 100?</button>
-      <button type="button">¿De qué trata Frieren?</button>
-      <button type="button">¿Cómo quedó el Barcelona?</button>
-      <button type="button">¿Cómo está la bolsa hoy?</button>
-      <button type="button">Precio del bitcoin</button>
-      <button type="button">¿Dónde compro un iPhone 15?</button>
-      <button type="button">¿Qué puedes hacer?</button>
+      <!-- Los botones los pone app.js desde ejemplos.js -->
     </div>
 
     <form id="formulario" class="formulario" autocomplete="off">
@@ -78,12 +61,13 @@
       <summary>Fuentes y créditos</summary>
       <ul>
         <li>Clima y búsqueda de lugares: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (datos bajo licencia CC BY 4.0); de respaldo, <a href="https://api.met.no/" target="_blank" rel="noopener noreferrer">MET Norway</a> (Instituto Meteorológico de Noruega, CC BY 4.0).</li>
-        <li>Lugares, paradas y estaciones: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> (ODbL), vía Nominatim y Overpass.</li>
+        <li>Lugares, sitios cercanos, paradas y estaciones: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> (ODbL), vía Nominatim y Overpass.</li>
         <li>Sugerencias de ciudades: <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0), vía el conjunto world-cities.</li>
         <li>Aeropuertos: <a href="https://ourairports.com/data/" target="_blank" rel="noopener noreferrer">OurAirports</a> (dominio público).</li>
         <li>Deportes: <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> y <a href="https://www.thesportsdb.com/" target="_blank" rel="noopener noreferrer">TheSportsDB</a>.</li>
         <li>Bolsa: Yahoo Finance y Stooq (copia diaria). Criptomonedas: datos de <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">CoinGecko</a>.</li>
         <li>Anime: <a href="https://kitsu.app/" target="_blank" rel="noopener noreferrer">Kitsu</a> y <a href="https://jikan.moe/" target="_blank" rel="noopener noreferrer">Jikan</a> (datos de MyAnimeList).</li>
+        <li>Divisas: <a href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noopener noreferrer">currency-api</a> (CC0), vía jsDelivr.</li>
         <li>Modelo en el navegador: <a href="https://onnxruntime.ai/" target="_blank" rel="noopener noreferrer">ONNX Runtime Web</a> (licencia MIT).</li>
       </ul>
       <p>Orbi no está afiliado a estos servicios. Los datos pueden tener errores o retrasos; no son asesoría.

@@ -25,6 +25,8 @@ try:
 except ImportError:  # Python sin zoneinfo: se usa la hora aproximada por longitud
     ZoneInfo = None
 
+from features import normalizar
+
 URL_GEOCODIFICACION = "https://geocoding-api.open-meteo.com/v1/search"
 URL_CLIMA = "https://api.open-meteo.com/v1/forecast"
 # Alternativa para buscar lugares si Open-Meteo falla o no encuentra el nombre
@@ -134,7 +136,39 @@ def describir(codigo):
 PAISES_OFICIALES = {"Holanda": "Países Bajos"}
 
 
-def _geocodificar_open_meteo(nombre, obtener_json):
+GRANDE = 500_000  # una ciudad asi de grande es la que casi todos buscan
+
+
+def _mejor(resultados, buscado, pais=None):
+    """
+    El resultado mas probable. El orden de Open-Meteo casi siempre sirve, salvo cuando:
+      - otro con el mismo nombre es una capital: "La Paz" es la de Bolivia, no la de Mexico;
+      - el primero no es una gran ciudad y hay uno en el pais de la persona: en Ecuador,
+        "Zamora", "Salinas" o "Tena" son las ecuatorianas;
+      - otro con el mismo nombre es mucho mas grande: "Florencia" es la de Italia.
+    """
+    buscado, primero = normalizar(buscado), resultados[0]
+    gente = lambda r: r.get("population") or 0  # noqa: E731
+    exactos = [r for r in resultados if normalizar(r["name"]) == buscado]
+    capital = next((r for r in exactos if r.get("feature_code") in ("PPLC", "PPLG") and gente(r) >= 100_000), None)
+    if capital:
+        return capital
+    nombre = normalizar(primero["name"])
+    parecido = nombre == buscado or nombre.startswith(buscado + " ")
+    if gente(primero) >= GRANDE and parecido:
+        return primero
+    if pais:
+        suyos = [r for r in exactos if normalizar(r.get("country", "")) == normalizar(pais)
+                 and (not parecido or gente(r) >= 1000 or r.get("feature_code", "").startswith("PPLA"))
+                 # un pueblo no gana a una ciudad mucho mayor: "Concepción" es la de Chile
+                 and (not parecido or gente(primero) < 20_000 or gente(r) * 50 >= gente(primero))]
+        if suyos:
+            return max(suyos, key=gente)
+    mayor = max(exactos, key=gente, default=primero)
+    return mayor if nombre == buscado and gente(primero) < 200_000 and gente(mayor) >= 2 * max(gente(primero), 1) else primero
+
+
+def _geocodificar_open_meteo(nombre, obtener_json, pais=None):
     """
     Busca en Open-Meteo. Si no aparece con el nombre completo, prueba quitando
     la ultima palabra ("Quito centro" -> "Quito"). None si no lo encuentra.
@@ -142,11 +176,11 @@ def _geocodificar_open_meteo(nombre, obtener_json):
     palabras = nombre.split()
     while palabras:
         datos = obtener_json(URL_GEOCODIFICACION, {
-            "name": " ".join(palabras), "count": 1, "language": "es", "format": "json",
+            "name": " ".join(palabras), "count": 20, "language": "es", "format": "json",
         })
         resultados = datos.get("results") or []
         if resultados:
-            r = resultados[0]
+            r = _mejor(resultados, " ".join(palabras), pais)
             return {
                 "nombre": r["name"],
                 "pais": PAISES_OFICIALES.get(r.get("country", ""), r.get("country", "")),
@@ -158,7 +192,7 @@ def _geocodificar_open_meteo(nombre, obtener_json):
     return None
 
 
-def _geocodificar_nominatim(nombre, obtener_json):
+def _geocodificar_nominatim(nombre, obtener_json, pais=None):
     """Busca en Nominatim (OpenStreetMap). None si no lo encuentra."""
     datos = obtener_json(URL_NOMINATIM, {
         "q": nombre, "format": "jsonv2", "limit": 1, "addressdetails": 1, "accept-language": "es",
@@ -197,16 +231,45 @@ def geocodificar_cerca(nombre, referencia, obtener_json=obtener_json_http):
             "latitud": float(r["lat"]), "longitud": float(r["lon"])}
 
 
-def geocodificar(nombre, obtener_json=obtener_json_http):
+# Sitios y siglas que el geocodificador no conoce o confunde -> la poblacion donde estan
+ALIAS_LUGARES = {"mitad del mundo": "San Antonio de Pichincha", "galapagos": "Puerto Baquerizo Moreno",
+                 "islas galapagos": "Puerto Baquerizo Moreno", "cdmx": "Ciudad de México",
+                 "banos": "Baños de Agua Santa", "kiev": "Kyiv", "el coca": "Puerto Francisco de Orellana",
+                 "duran": "Eloy Alfaro", "playas": "General Villamil", "camberra": "Canberra"}
+# De un pais se usa su capital: el centro geografico cae en medio de la nada, sin zona horaria
+# ("mexico") o en un pueblo que se llama igual ("inglaterra" es un pueblo de Venezuela)
+CAPITALES = {
+    "mexico": "Ciudad de México", "espana": "Madrid", "argentina": "Buenos Aires", "peru": "Lima",
+    "colombia": "Bogotá", "estados unidos": "Washington", "eeuu": "Washington", "ee uu": "Washington",
+    "usa": "Washington", "chile": "Santiago de Chile", "japon": "Tokio", "ecuador": "Quito",
+    "brasil": "Brasilia", "francia": "París", "italia": "Roma", "china": "Pekín", "rusia": "Moscú",
+    "canada": "Ottawa", "australia": "Canberra", "alemania": "Berlín", "inglaterra": "Londres",
+    "reino unido": "Londres", "escocia": "Edimburgo", "venezuela": "Caracas", "panama": "Ciudad de Panamá",
+    "corea": "Seúl", "corea del sur": "Seúl", "india": "Nueva Delhi", "portugal": "Lisboa",
+    "guatemala": "Ciudad de Guatemala", "cuba": "La Habana", "bolivia": "La Paz", "costa rica": "San José",
+    "uruguay": "Montevideo", "paraguay": "Asunción", "honduras": "Tegucigalpa", "nicaragua": "Managua",
+    "el salvador": "San Salvador", "republica dominicana": "Santo Domingo", "holanda": "Ámsterdam",
+    "paises bajos": "Ámsterdam", "belgica": "Bruselas", "suiza": "Berna", "austria": "Viena",
+    "grecia": "Atenas", "turquia": "Ankara", "egipto": "El Cairo", "sudafrica": "Pretoria",
+    "nueva zelanda": "Wellington", "irlanda": "Dublín", "suecia": "Estocolmo", "noruega": "Oslo",
+    "dinamarca": "Copenhague", "finlandia": "Helsinki", "polonia": "Varsovia", "ucrania": "Kyiv",
+    "marruecos": "Rabat", "arabia saudita": "Riad", "israel": "Jerusalén", "indonesia": "Yakarta",
+    "tailandia": "Bangkok", "vietnam": "Hanói", "filipinas": "Manila",
+}
+
+
+def geocodificar(nombre, obtener_json=obtener_json_http, pais=None):
     """
     Busca un lugar por nombre: primero en Open-Meteo y, si falla la red o no lo
     encuentra, en Nominatim. LugarNoEncontrado si ninguno lo tiene.
+    pais: el de la persona ("ecuador"), para elegir entre lugares que se llaman igual.
     """
+    original, nombre = nombre, (ALIAS_LUGARES | CAPITALES).get(normalizar(nombre), nombre)
     error_red = None
     sin_resultado = False
     for buscar in (_geocodificar_open_meteo, _geocodificar_nominatim):
         try:
-            lugar = buscar(nombre, obtener_json)
+            lugar = buscar(nombre, obtener_json, pais)
         except ERRORES_DE_RED as error:
             error_red = error
             continue
@@ -218,7 +281,7 @@ def geocodificar(nombre, obtener_json=obtener_json_http):
     # red no se sabe si el lugar existe: entonces se informa el error
     if error_red and not sin_resultado:
         raise error_red
-    raise LugarNoEncontrado(nombre)
+    raise LugarNoEncontrado(original)
 
 
 # ---------------- Respaldo: MET Norway ----------------

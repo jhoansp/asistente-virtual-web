@@ -1,6 +1,8 @@
 // Copia en JavaScript de src/clima.py: cliente minimo de Open-Meteo (sin API key),
 // con MET Norway (api.met.no, sin key, CC BY 4.0) de respaldo si Open-Meteo falla.
 
+import { normalizar } from "./features.js";
+
 export const URL_GEOCODIFICACION = "https://geocoding-api.open-meteo.com/v1/search";
 export const URL_CLIMA = "https://api.open-meteo.com/v1/forecast";
 // Alternativa para buscar lugares si Open-Meteo falla o no encuentra el nombre
@@ -95,8 +97,13 @@ export function ubicacionDelNavegador({ tiempoEspera = 10000 } = {}) {
 
 /** GET que devuelve el JSON de la respuesta (corta a los 10 s para pasar a la alternativa). */
 export async function obtenerJsonHttp(url, parametros) {
-  const respuesta = await fetch(url + "?" + new URLSearchParams(parametros),
-    { signal: AbortSignal.timeout(10000) });
+  let respuesta;
+  try {
+    respuesta = await fetch(url + "?" + new URLSearchParams(parametros), { signal: AbortSignal.timeout(10000) });
+  } catch {
+    // El navegador solo dice "Failed to fetch": se explica en español
+    throw new Error(globalThis.navigator?.onLine === false ? "no hay conexión a internet" : "el servicio no respondió");
+  }
   if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
   return respuesta.json();
 }
@@ -121,14 +128,44 @@ export function describir(codigo) {
   return CODIGOS_WMO[codigo] ?? `condición ${codigo}`;
 }
 
+const GRANDE = 500000; // una ciudad asi de grande es la que casi todos buscan
+
+/**
+ * El resultado mas probable. El orden de Open-Meteo casi siempre sirve, salvo cuando:
+ *  - otro con el mismo nombre es una capital: "La Paz" es la de Bolivia, no la de Mexico;
+ *  - el primero no es una gran ciudad y hay uno en el pais de la persona: en Ecuador,
+ *    "Zamora", "Salinas" o "Tena" son las ecuatorianas;
+ *  - otro con el mismo nombre es mucho mas grande: "Florencia" es la de Italia.
+ */
+function mejor(resultados, original, pais = null) {
+  const buscado = normalizar(original), primero = resultados[0];
+  const gente = (r) => r.population || 0;
+  const mayorDe = (lista) => lista.reduce((a, b) => (gente(b) > gente(a) ? b : a));
+  const exactos = resultados.filter((r) => normalizar(r.name) === buscado);
+  const capital = exactos.find((r) => ["PPLC", "PPLG"].includes(r.feature_code) && gente(r) >= 100000);
+  if (capital) return capital;
+  const nombre = normalizar(primero.name);
+  const parecido = nombre === buscado || nombre.startsWith(buscado + " ");
+  if (gente(primero) >= GRANDE && parecido) return primero;
+  if (pais) {
+    const suyos = exactos.filter((r) => normalizar(r.country || "") === normalizar(pais) &&
+      (!parecido || gente(r) >= 1000 || (r.feature_code || "").startsWith("PPLA")) &&
+      // un pueblo no gana a una ciudad mucho mayor: "Concepción" es la de Chile
+      (!parecido || gente(primero) < 20000 || gente(r) * 50 >= gente(primero)));
+    if (suyos.length) return mayorDe(suyos);
+  }
+  const mayor = exactos.length ? mayorDe(exactos) : primero;
+  return nombre === buscado && gente(primero) < 200000 && gente(mayor) >= 2 * Math.max(gente(primero), 1) ? mayor : primero;
+}
+
 /** Busca en Open-Meteo, quitando la ultima palabra si no aparece; null si no esta. */
-async function geocodificarOpenMeteo(nombre, obtenerJson) {
+async function geocodificarOpenMeteo(nombre, obtenerJson, pais) {
   let palabras = nombre.split(/\s+/).filter(Boolean);
   while (palabras.length) {
     const datos = await obtenerJson(URL_GEOCODIFICACION, {
-      name: palabras.join(" "), count: 1, language: "es", format: "json",
+      name: palabras.join(" "), count: 20, language: "es", format: "json",
     });
-    const r = (datos.results || [])[0];
+    const r = datos.results?.length ? mejor(datos.results, palabras.join(" "), pais) : null;
     if (r) {
       return {
         nombre: r.name, pais: PAISES_OFICIALES[r.country] ?? (r.country || ""), latitud: r.latitude,
@@ -178,12 +215,39 @@ export async function geocodificarCerca(nombre, referencia, obtenerJson = obtene
   return { nombre: r.name || r.display_name.split(",")[0], latitud: Number(r.lat), longitud: Number(r.lon) };
 }
 
-export async function geocodificar(nombre, obtenerJson = obtenerJsonHttp) {
+// Sitios y siglas que el geocodificador no conoce o confunde -> la poblacion donde estan
+const ALIAS_LUGARES = { "mitad del mundo": "San Antonio de Pichincha", galapagos: "Puerto Baquerizo Moreno",
+  "islas galapagos": "Puerto Baquerizo Moreno", cdmx: "Ciudad de México",
+  banos: "Baños de Agua Santa", kiev: "Kyiv", "el coca": "Puerto Francisco de Orellana",
+  duran: "Eloy Alfaro", playas: "General Villamil", camberra: "Canberra" };
+// De un pais se usa su capital: el centro geografico cae en medio de la nada, sin zona horaria
+// ("mexico") o en un pueblo que se llama igual ("inglaterra" es un pueblo de Venezuela)
+const CAPITALES = {
+  "mexico": "Ciudad de México", "espana": "Madrid", "argentina": "Buenos Aires", "peru": "Lima",
+  "colombia": "Bogotá", "estados unidos": "Washington", "eeuu": "Washington", "ee uu": "Washington",
+  "usa": "Washington", "chile": "Santiago de Chile", "japon": "Tokio", "ecuador": "Quito", "brasil": "Brasilia",
+  "francia": "París", "italia": "Roma", "china": "Pekín", "rusia": "Moscú", "canada": "Ottawa",
+  "australia": "Canberra", "alemania": "Berlín", "inglaterra": "Londres", "reino unido": "Londres",
+  "escocia": "Edimburgo", "venezuela": "Caracas", "panama": "Ciudad de Panamá", "corea": "Seúl",
+  "corea del sur": "Seúl", "india": "Nueva Delhi", "portugal": "Lisboa", "guatemala": "Ciudad de Guatemala",
+  "cuba": "La Habana", "bolivia": "La Paz", "costa rica": "San José", "uruguay": "Montevideo",
+  "paraguay": "Asunción", "honduras": "Tegucigalpa", "nicaragua": "Managua", "el salvador": "San Salvador",
+  "republica dominicana": "Santo Domingo", "holanda": "Ámsterdam", "paises bajos": "Ámsterdam",
+  "belgica": "Bruselas", "suiza": "Berna", "austria": "Viena", "grecia": "Atenas", "turquia": "Ankara",
+  "egipto": "El Cairo", "sudafrica": "Pretoria", "nueva zelanda": "Wellington", "irlanda": "Dublín",
+  "suecia": "Estocolmo", "noruega": "Oslo", "dinamarca": "Copenhague", "finlandia": "Helsinki",
+  "polonia": "Varsovia", "ucrania": "Kyiv", "marruecos": "Rabat", "arabia saudita": "Riad",
+  "israel": "Jerusalén", "indonesia": "Yakarta", "tailandia": "Bangkok", "vietnam": "Hanói",
+  "filipinas": "Manila",
+};
+
+export async function geocodificar(original, obtenerJson = obtenerJsonHttp, pais = null) {
+  const nombre = ALIAS_LUGARES[normalizar(original)] ?? CAPITALES[normalizar(original)] ?? original;
   let errorRed = null;
   let sinResultado = false;
   for (const buscar of [geocodificarOpenMeteo, geocodificarNominatim]) {
     try {
-      const lugar = await buscar(nombre, obtenerJson);
+      const lugar = await buscar(nombre, obtenerJson, pais);
       if (lugar) return lugar;
       sinResultado = true;
     } catch (error) {
@@ -194,7 +258,7 @@ export async function geocodificar(nombre, obtenerJson = obtenerJsonHttp) {
   // probable es que el nombre este mal escrito. Solo si todas fallaron por la
   // red no se sabe si el lugar existe: entonces se informa el error
   if (errorRed && !sinResultado) throw errorRed;
-  throw new LugarNoEncontrado(nombre);
+  throw new LugarNoEncontrado(original);
 }
 
 // ---------------- Respaldo: MET Norway ----------------
@@ -359,4 +423,20 @@ export async function pronosticoOpenMeteo(lugar, dias = 7, obtenerJson = obtener
     // Open-Meteo da "AAAA-MM-DDTHH:MM" en hora local del lugar
     amanecer: d.sunrise?.[i] ?? null, atardecer: d.sunset?.[i] ?? null,
   }));
+}
+
+/** {anio, mes, dia, hora, minuto} de un instante en la hora del lugar (por la longitud si no se sabe su zona). */
+export function partesLocales(lugar, fecha) {
+  const zona = lugar.zona_horaria;
+  if (zona && zona !== "auto") {
+    try {
+      const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zona, year: "numeric", month: "numeric",
+        day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" })
+        .formatToParts(fecha).map((x) => [x.type, Number(x.value)]));
+      return { anio: p.year, mes: p.month, dia: p.day, hora: p.hour % 24, minuto: p.minute };
+    } catch { /* zona desconocida: se usa la longitud */ }
+  }
+  const f = new Date(fecha.getTime() + Math.round(lugar.longitud / 15) * 3600000);
+  return { anio: f.getUTCFullYear(), mes: f.getUTCMonth() + 1, dia: f.getUTCDate(), hora: f.getUTCHours(),
+    minuto: f.getUTCMinutes() };
 }

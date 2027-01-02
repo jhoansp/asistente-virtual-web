@@ -25,6 +25,7 @@ TIEMPO_ESPERA = 20
 DIAS_MAXIMOS_COPIA = 2  # la copia se actualiza dos veces al dia; 2 dias ya es un fallo
 INTENTOS = 2           # un fallo pasajero (servidor ocupado) se reintenta una vez
 PAUSA = 10             # segundos entre intentos (Overpass pide esperar 10 s)
+URL_DIVISAS = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json"
 # La misma forma de consulta que usa la web: paradas de bus cerca de un punto de Quito
 OVERPASS = {"data": "[out:json][timeout:15];node(around:300,-0.2,-78.5)[highway=bus_stop];out 1;"}
 
@@ -49,11 +50,15 @@ FUENTES = [
      {"name": "Quito", "count": 1, "language": "es"}, _tiene("results")),
     ("Geocodificación", "Nominatim (OpenStreetMap)", "https://nominatim.openstreetmap.org/search",
      {"q": "Quito", "format": "json", "limit": 1}, _tiene(0, "lat")),
-    ("Paradas", "Overpass principal", "https://overpass-api.de/api/interpreter",
+    ("Paradas y sitios cercanos", "Nominatim (paradas)", "https://nominatim.openstreetmap.org/search",
+     {"q": "bus stop", "format": "jsonv2", "limit": 1, "bounded": 1, "viewbox": "-78.50,-0.16,-78.45,-0.21"},
+     _tiene(0, "lat")),
+    ("Divisas", "currency-api (jsDelivr)", URL_DIVISAS, {}, _tiene("usd", "eur")),
+    ("Paradas y sitios cercanos", "Overpass principal", "https://overpass-api.de/api/interpreter",
      OVERPASS, _tiene("elements")),
-    ("Paradas", "Overpass private.coffee", "https://overpass.private.coffee/api/interpreter",
+    ("Paradas y sitios cercanos", "Overpass private.coffee", "https://overpass.private.coffee/api/interpreter",
      OVERPASS, _tiene("elements")),
-    ("Paradas", "Overpass kumi.systems", "https://overpass.kumi.systems/api/interpreter",
+    ("Paradas y sitios cercanos", "Overpass kumi.systems", "https://overpass.kumi.systems/api/interpreter",
      OVERPASS, _tiene("elements")),
     ("Deportes", "ESPN", "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard",
      {}, _tiene("leagues")),
@@ -69,7 +74,8 @@ FUENTES = [
 ]
 # Copias diarias publicadas con el sitio: (nombre, archivo, clave de fecha)
 COPIAS = [("Copia de bolsa", "web/datos/bolsa.json", "actualizado"),
-          ("Copia de deportes", "web/datos/deportes.json", "actualizado")]
+          ("Copia de deportes", "web/datos/deportes.json", "actualizado"),
+          ("Copia de divisas", "web/datos/divisas.json", "actualizado")]
 
 
 def obtener_json(url, parametros):

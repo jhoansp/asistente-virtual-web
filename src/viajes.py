@@ -24,6 +24,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import clima
+from clima import URL_NOMINATIM
 from extraer import es_sitio_local, extraer_dia, extraer_ruta, pide_ubicacion, ruta_local
 from features import normalizar
 
@@ -43,12 +44,23 @@ URLS_OVERPASS = [
     "https://overpass.private.coffee/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
 ]
-# Los servidores de Overpass fallan a ratos (504 por carga): si los tres
-# fallan se da una segunda vuelta, que suele funcionar
-VUELTAS_OVERPASS = 2
+# Las paradas se piden primero a Nominatim, que responde en menos de un segundo; Overpass
+# es mas completo pero a ratos tarda o falla (504), asi que va de respaldo y una sola vuelta
+VUELTAS_OVERPASS = 1
+AMPLIAR_RADIO = 3
 PARADAS_MAXIMAS = 5
 ENLACES_PARADAS = 3  # cuantas paradas llevan boton a Google Maps
 
+# Por medio: frases que Nominatim entiende (en ingles) y tipos de OpenStreetMap que se aceptan
+TIPOS_BUS = ["bus_stop", "bus_station"]
+TIPOS_TREN = ["station", "halt", "tram_stop", "subway_entrance", "stop"]
+FRASES_MEDIO = {
+    "estaciones de metro": (["metro station"], ["station", "subway_entrance"]),
+    "estaciones de tren": (["train station"], ["station", "halt"]),
+    "paradas de tranvía": (["tram stop"], ["tram_stop"]),
+    "paradas de bus": (["bus stop"], TIPOS_BUS),
+    "paradas de transporte público": (["bus stop", "metro station"], TIPOS_BUS + TIPOS_TREN),
+}
 # Palabras del medio -> (que buscar en Google Maps, radio en metros, filtros de Overpass)
 MEDIOS = [
     ({"metro", "subte", "subterraneo"}, "estaciones de metro", 1500,
@@ -180,14 +192,21 @@ def _ubicacion(obtener_ubicacion, falta):
     return obtener_ubicacion()
 
 
-def responder_vuelo(texto, obtener_json, hoy, obtener_ubicacion=None):
+def _par_suelto(texto):
+    """'vuelo quito galapagos' -> ('quito', 'galapagos'): dos nombres sin preposicion."""
+    piezas = [p.strip("¿?¡!.,;:") for p in texto.split()]
+    piezas = [p for p in piezas if p and normalizar(p) not in PALABRAS_VUELO | {"barato", "baratos", "busco", "quiero", "un"}]
+    return tuple(piezas) if len(piezas) == 2 and all(p.isalpha() for p in piezas) else (None, None)
+
+
+def responder_vuelo(texto, obtener_json, hoy, obtener_ubicacion=None, pais=None):
     """Devuelve (respuesta, enlaces) con enlaces = [(etiqueta, url)]."""
     origen_n, destino_n = extraer_ruta(texto)
     palabras = set(normalizar(texto).split())
     # "aeropuerto mas cercano a Cuenca": solo se informa del aeropuerto
     if "aeropuerto" in palabras and not palabras & PALABRAS_VUELO:
         nombre = origen_n or destino_n
-        lugar = (clima.geocodificar(nombre, obtener_json) if nombre and not pide_ubicacion(texto)
+        lugar = (clima.geocodificar(nombre, obtener_json, pais) if nombre and not pide_ubicacion(texto)
                  else _ubicacion(obtener_ubicacion, "Dime la ciudad, por ejemplo "
                                  "'aeropuerto más cercano a Cuenca'."))
         a = aeropuerto_cercano(lugar["latitud"], lugar["longitud"], preferir_grande=False)
@@ -196,11 +215,13 @@ def responder_vuelo(texto, obtener_json, hoy, obtener_ubicacion=None):
                 f"a unos {clima.redondear(a['distancia'])} km en línea recta.",
                 [("Cómo llegar (Google Maps)", enlace_maps_ruta(_coordenadas(a)))])
 
+    if not destino_n and not origen_n:
+        origen_n, destino_n = _par_suelto(texto)
     if not destino_n:
         raise FaltaDato("¿A dónde quieres volar? Por ejemplo: 'vuelo de Quito a Madrid'.")
-    destino = clima.geocodificar(destino_n, obtener_json)
+    destino = clima.geocodificar(destino_n, obtener_json, pais)
     if origen_n and not pide_ubicacion(texto):
-        origen = clima.geocodificar(origen_n, obtener_json)
+        origen = clima.geocodificar(origen_n, obtener_json, pais)
     else:
         origen = _ubicacion(obtener_ubicacion, "¿Desde dónde sales? Por ejemplo: "
                             f"'vuelo de Quito a {destino['nombre']}'.")
@@ -231,9 +252,41 @@ def _sitio_cerca(nombre, origen, obtener_ubicacion, obtener_json):
         return None
 
 
-def responder_taxi(texto, obtener_json, hoy, obtener_ubicacion=None):
+# Un viaje en taxi mas largo que esto casi siempre es un nombre confundido: "de la Carolina al
+# Quicentro" son dos sitios de Quito, no Carolina del Norte
+KM_TAXI_MAXIMO = 300
+DESTINOS_PROPIOS = {"casa", "mi casa", "trabajo", "mi trabajo", "mi oficina"}
+
+
+def _corregir_lejanos(origen, origen_n, destino, destino_n, obtener_ubicacion, obtener_json):
+    """Si el viaje sale absurdamente largo, usa los sitios con esos nombres cerca de la persona (si existen)."""
+    if not destino or obtener_ubicacion is None:
+        return origen, destino
+    if origen and distancia_km(origen["latitud"], origen["longitud"],
+                               destino["latitud"], destino["longitud"]) <= KM_TAXI_MAXIMO:
+        return origen, destino
+    try:
+        usuario = obtener_ubicacion()
+        if not origen and distancia_km(usuario["latitud"], usuario["longitud"],
+                                       destino["latitud"], destino["longitud"]) <= KM_TAXI_MAXIMO:
+            return origen, destino
+        cerca_destino = clima.geocodificar_cerca(destino_n, usuario, obtener_json)
+        cerca_origen = clima.geocodificar_cerca(origen_n, usuario, obtener_json) if origen else None
+    except clima.ERRORES_DE_RED:
+        return origen, destino
+    # Solo si aparecen todos: mezclar uno cercano con uno lejano no arregla nada
+    if cerca_destino and (cerca_origen or not origen):
+        return cerca_origen, cerca_destino
+    return origen, destino
+
+
+def responder_taxi(texto, obtener_json, hoy, obtener_ubicacion=None, pais=None):
     origen_n, destino_n = ruta_local(texto)
-    origen = (clima.geocodificar(origen_n, obtener_json)
+    if destino_n and normalizar(destino_n) in DESTINOS_PROPIOS:
+        # Orbi no sabe (ni guarda) donde vive la persona; Uber si tiene sus sitios guardados
+        return (f"No sé dónde queda tu {normalizar(destino_n).split()[-1]} porque no guardo direcciones: abre Uber y elige "
+                "tu sitio guardado o escribe la dirección. " + OTRAS_APPS, [("Pedir en Uber", enlace_uber())])
+    origen = (clima.geocodificar(origen_n, obtener_json, pais)
               if origen_n and not pide_ubicacion(texto) else None)
     destino = None
     if destino_n and "aeropuerto" in normalizar(destino_n).split():
@@ -247,9 +300,10 @@ def responder_taxi(texto, obtener_json, hoy, obtener_ubicacion=None):
         destino = _sitio_cerca(destino_n, origen, obtener_ubicacion, obtener_json)
     elif destino_n:
         try:
-            destino = clima.geocodificar(destino_n, obtener_json)
+            destino = clima.geocodificar(destino_n, obtener_json, pais)
         except clima.LugarNoEncontrado:
             destino = None  # Google Maps puede encontrar direcciones que el geocodificador no
+    origen, destino = _corregir_lejanos(origen, origen_n, destino, destino_n, obtener_ubicacion, obtener_json)
 
     desde = f" desde {origen['nombre']}" if origen else " desde donde estás"
     if destino:
@@ -272,18 +326,73 @@ def responder_taxi(texto, obtener_json, hoy, obtener_ubicacion=None):
     return respuesta + " " + OTRAS_APPS, enlaces
 
 
+def sitios_nominatim(latitud, longitud, radios, frases, tipos, obtener_json, suficientes=1, maximo=PARADAS_MAXIMAS):
+    """
+    Sitios de un tipo cerca de un punto, con Nominatim (OpenStreetMap). Prueba cada radio
+    (metros) hasta juntar 'suficientes'. tipos=None acepta todo (busqueda por nombre).
+    Lista de {nombre, latitud, longitud, distancia (m)}, del mas cercano al mas lejano.
+    """
+    encontrados = []
+    for radio in radios:
+        # Un grado de latitud son unos 111 km; el de longitud se encoge lejos del ecuador
+        dlat = radio / 111000
+        dlon = dlat / max(math.cos(math.radians(latitud)), 0.01)
+        encontrados = []
+        for frase in frases:
+            for r in obtener_json(URL_NOMINATIM, {
+                    "q": frase, "format": "jsonv2", "limit": 40, "accept-language": "es", "bounded": 1,
+                    "viewbox": f"{longitud - dlon:.5f},{latitud + dlat:.5f},{longitud + dlon:.5f},{latitud - dlat:.5f}"}):
+                if tipos and r.get("type") not in tipos:
+                    continue
+                lat, lon = float(r["lat"]), float(r["lon"])
+                metros = distancia_km(latitud, longitud, lat, lon) * 1000
+                if metros <= radio:  # el recuadro tiene esquinas mas lejanas que el radio
+                    encontrados.append({"nombre": r.get("name") or "", "latitud": lat, "longitud": lon,
+                                        "distancia": metros})
+        if len(encontrados) >= suficientes:
+            break
+    return _sin_repetir(encontrados, maximo)
+
+
+def _sin_repetir(sitios, maximo):
+    """Por distancia y sin nombres repetidos (una parada a cada lado de la calle cuenta una vez)."""
+    vistos, unicos = set(), []
+    for sitio in sorted(sitios, key=lambda s: s["distancia"]):
+        clave = normalizar(sitio["nombre"])  # sin tildes: "Benalcázar" y "Benalcazár" son la misma parada
+        if clave in vistos and sitio["nombre"] not in ("", SIN_NOMBRE):
+            continue
+        vistos.add(clave)
+        unicos.append(sitio)
+    return unicos[:maximo]
+
+
+SIN_NOMBRE = "Parada sin nombre"
+
+
 def consulta_overpass(latitud, longitud, radio, filtros):
     """Consulta Overpass QL: elementos con esos filtros dentro del radio."""
     partes = "".join(f"{f}(around:{radio},{latitud},{longitud});" for f in filtros)
     return f"[out:json][timeout:15];({partes});out center 80;"
 
 
-def paradas_cercanas(latitud, longitud, radio, filtros, obtener_json):
+def paradas_cercanas(latitud, longitud, radio, filtros, obtener_json, busqueda=None):
     """
-    Las paradas mas cercanas segun OpenStreetMap, probando cada servidor de
-    Overpass. Lista de {nombre, latitud, longitud, distancia (m)}; las paradas
+    Las paradas mas cercanas segun OpenStreetMap: primero con Nominatim y, si
+    falla, probando cada servidor de Overpass. Lista de {nombre, latitud, longitud, distancia (m)}; las paradas
     con el mismo nombre (una a cada lado de la calle) cuentan una vez.
     """
+    if busqueda in FRASES_MEDIO:
+        frases, tipos = FRASES_MEDIO[busqueda]
+        try:
+            # Si no hay ninguna en el radio normal se mira mas lejos: se muestra la distancia
+            sitios = sitios_nominatim(latitud, longitud, [radio, radio * AMPLIAR_RADIO], frases, tipos, obtener_json)
+            return [{**s, "nombre": s["nombre"] or SIN_NOMBRE} for s in sitios]
+        except clima.ERRORES_DE_RED + (KeyError, TypeError):
+            pass
+    return _paradas_overpass(latitud, longitud, radio, filtros, obtener_json)
+
+
+def _paradas_overpass(latitud, longitud, radio, filtros, obtener_json):
     consulta = consulta_overpass(latitud, longitud, radio, filtros)
     datos = clima.con_alternativas(
         [lambda url=url: obtener_json(url, {"data": consulta})
@@ -295,17 +404,10 @@ def paradas_cercanas(latitud, longitud, radio, filtros, obtener_json):
         if lat is None or lon is None:
             continue
         etiquetas = e.get("tags", {})
-        nombre = etiquetas.get("name") or (f"Parada {etiquetas['ref']}" if etiquetas.get("ref") else "Parada sin nombre")
+        nombre = etiquetas.get("name") or (f"Parada {etiquetas['ref']}" if etiquetas.get("ref") else SIN_NOMBRE)
         paradas.append({"nombre": nombre, "latitud": lat, "longitud": lon,
                         "distancia": distancia_km(latitud, longitud, lat, lon) * 1000})
-    paradas.sort(key=lambda x: x["distancia"])
-    vistas, unicas = set(), []
-    for parada in paradas:
-        if parada["nombre"] in vistas and parada["nombre"] != "Parada sin nombre":
-            continue
-        vistas.add(parada["nombre"])
-        unicas.append(parada)
-    return unicas[:PARADAS_MAXIMAS]
+    return _sin_repetir(paradas, PARADAS_MAXIMAS)
 
 
 def texto_distancia(metros):
@@ -315,7 +417,8 @@ def texto_distancia(metros):
     return f"a {clima.redondear(metros / 100) / 10:.1f} km".replace(".", ",")
 
 
-def responder_transporte(texto, obtener_json=clima.obtener_json_http, hoy=None, obtener_ubicacion=None):
+def responder_transporte(texto, obtener_json=clima.obtener_json_http, hoy=None, obtener_ubicacion=None,
+                         pais=None):
     """Ruta en Google Maps, o las paradas cercanas con OpenStreetMap."""
     origen_n, destino_n = ruta_local(texto)
     palabras = set(normalizar(texto).split())
@@ -334,14 +437,14 @@ def responder_transporte(texto, obtener_json=clima.obtener_json_http, hoy=None, 
     donde = f"en {origen_n}" if origen_n else "cerca de ti"
     cercanas = f"en {origen_n}" if origen_n else "a ti"
     try:
-        lugar = (clima.geocodificar(origen_n, obtener_json) if origen_n
+        lugar = (clima.geocodificar(origen_n, obtener_json, pais) if origen_n
                  else _ubicacion(obtener_ubicacion, ""))
-        paradas = paradas_cercanas(lugar["latitud"], lugar["longitud"], radio, filtros, obtener_json)
+        paradas = paradas_cercanas(lugar["latitud"], lugar["longitud"], radio, filtros, obtener_json, busqueda)
     except (FaltaDato, clima.LugarNoEncontrado, *clima.ERRORES_DE_RED):
         # Sin ubicacion o sin OpenStreetMap, Google Maps sigue sirviendo
         return (f"Estas son las {busqueda} {donde} según Google Maps:", [enlace_maps])
     if not paradas:
-        return (f"OpenStreetMap no tiene {busqueda} a menos de {radio} m. "
+        return (f"OpenStreetMap no tiene {busqueda} en los {texto_distancia(radio * AMPLIAR_RADIO).removeprefix('a ')} a la redonda. "
                 "Prueba en Google Maps:", [enlace_maps])
     lineas = [f"{busqueda.capitalize()} más cercanas {cercanas} (OpenStreetMap):"]
     lineas += [f"- {p['nombre']}, {texto_distancia(p['distancia'])}" for p in paradas]

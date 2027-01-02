@@ -37,7 +37,7 @@ CORTES = {"cuesta", "cuestan", "vale", "valen", "sale", "salen", "con", "dime", 
 RELLENO = {
     "donde", "compro", "comprar", "compra", "precio", "precios", "oferta", "ofertas", "barato", "barata",
     "baratos", "baratas", "mas", "de", "del", "un", "una", "unos", "unas", "el", "la", "los", "las",
-    "cuanto", "busca", "buscar", "buscame", "quiero", "tienda", "tiendas", "en", "para", "me", "mi",
+    "cuanto", "busca", "buscar", "buscame", "busco", "quiero", "tienda", "tiendas", "en", "para", "me", "mi",
     "puedo", "conseguir", "consigo", "encontrar", "encuentro", "venden", "vende", "hay", "descuento",
     "descuentos", "comparar", "compara", "comparame", "mejor", "oye", "hola", "por", "favor", "a", "al",
     "que", "se", "lo", "conviene", "internet", "online", "y", "o", "si", "es", "esta", "estan",

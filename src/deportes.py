@@ -19,7 +19,7 @@ en JavaScript.
 import json
 import re
 import unicodedata
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -651,8 +651,91 @@ def responder_jornada(liga, obtener_json, zona, copia=None):
     return "\n".join(lineas), [(f"Tabla {_de(info)} en ESPN", enlace_tabla(liga))]
 
 
-def responder(texto, obtener_json, equipos=None, zona=None, copia=cargar_copia):
-    """Devuelve (respuesta, enlaces) con enlaces = [(etiqueta, url)]."""
+# Numero de liga de ESPN (viene en el "uid" de cada partido) -> clave de LIGAS
+IDS_ESPN = {"740": "esp.1", "700": "eng.1", "730": "ita.1", "720": "ger.1", "710": "fra.1", "660": "ecu.1",
+            "650": "col.1", "745": "arg.1", "760": "mex.1", "630": "bra.1", "670": "per.1", "640": "chi.1",
+            "715": "por.1", "725": "ned.1", "770": "usa.1", "775": "uefa.champions", "783": "conmebol.libertadores",
+            "606": "fifa.world"}
+PARTIDOS_DIA = 15
+# "partidos de hoy", "quien gano ayer": frases que no nombran equipo ni liga
+PALABRAS_DIA = {"partidos", "partido", "resultados", "marcadores", "juegan", "juega", "gano", "ganaron"}
+RELLENO_DIA = {"que", "quien", "quienes", "de", "del", "los", "las", "la", "el", "hay", "hoy", "ayer", "manana", "para",
+               "futbol", "dame", "dime", "cuales", "son", "fueron", "hubo", "a", "hora", "como", "quedaron", "en", "vivo",
+               "por", "favor", "oye", "orbi", "pasado", "noche", "anoche", "tarde", "juegos", "ver"} | PALABRAS_DIA
+GOLEADORES = {"goleador", "goleadores", "goleadora", "pichichi", "maximo artillero"}
+
+
+def pide_dia(texto):
+    """Desfase en dias (-1 ayer, 0 hoy, 1 manana) si se piden los partidos de un dia; si no, None."""
+    palabras = set(normalizar(texto).split())
+    if not palabras & PALABRAS_DIA or palabras - RELLENO_DIA:
+        return None
+    if palabras & {"ayer", "anoche"}:
+        return -1
+    if "manana" in palabras:
+        return 2 if "pasado" in palabras else 1
+    # Sin dia, solo en plural: "partidos" son los de hoy, pero "quien gano" no dice que partido
+    return 0 if palabras & {"hoy", "partidos", "resultados", "marcadores", "juegan"} else None
+
+
+def responder_dia(desfase, obtener_json, zona, copia=None, hoy=None):
+    """Los partidos de futbol de un dia en las ligas conocidas, agrupados por liga."""
+    dia = (hoy or datetime.now(ZoneInfo(zona) if zona else timezone.utc).date()) + timedelta(days=desfase)
+    cuando = {-1: "ayer", 0: "hoy", 1: "mañana", 2: "pasado mañana"}[desfase]
+    titulo = f"{cuando} ({DIAS[dia.weekday()]} {dia.day} {MESES[dia.month - 1]})"
+    fecha_copia, por_liga = None, {}
+    try:
+        datos = obtener_json(f"{ESPN}/soccer/all/scoreboard", {"dates": dia.strftime("%Y%m%d"), "limit": 300})
+        for evento in datos["events"]:
+            m = re.search(r"~l:(\d+)", evento.get("uid") or "")
+            liga = IDS_ESPN.get(m.group(1)) if m else None
+            if liga:
+                por_liga.setdefault(liga, []).append(_partido_espn(evento))
+    except clima.ERRORES_DE_RED + (KeyError, TypeError) as error:
+        # Sin ESPN: lo que haya de ese dia en la copia diaria de las jornadas
+        contenido = copia() if copia else None
+        if not contenido:
+            raise error
+        fecha_copia = contenido["actualizado"]
+        for clave, jornada in contenido.get("ligas", {}).items():
+            liga, _, tipo = clave.partition("/")
+            if tipo != "jornada" or liga not in IDS_ESPN.values():
+                continue
+            partidos = [_partido_espn(e) for e in jornada.get("events", [])]
+            tz = ZoneInfo(zona) if zona else timezone.utc
+            del_dia = [p for p in partidos if p["fecha"].astimezone(tz).date() == dia]
+            if del_dia:
+                por_liga[liga] = del_dia
+    enlace = [("Todos los partidos en ESPN", f"https://www.espn.com/soccer/scoreboard/_/date/{dia:%Y%m%d}")]
+    if not por_liga:
+        return f"No encontré partidos de fútbol para {titulo} en las ligas que conozco.", enlace
+    lineas, mostrados, total = [f"Partidos de fútbol de {titulo}:"], 0, sum(len(p) for p in por_liga.values())
+    for liga in LIGAS:
+        partidos = sorted(por_liga.get(liga, []), key=lambda p: p["fecha"])[:PARTIDOS_DIA - mostrados]
+        if not partidos:
+            continue
+        lineas.append(f"{LIGAS[liga]['nombre']}:")
+        mostrados += len(partidos)
+        for p in partidos:
+            estado = {"post": " (final)", "in": f" ({p['detalle'] or 'en vivo'})"}.get(p["estado"])
+            lineas.append(f"- {texto_partido(p)}{estado or ', ' + texto_fecha(p['fecha'], zona)}")
+    if total > mostrados:
+        lineas.append(f"Y {total - mostrados} más en ESPN.")
+    lineas.append(_fuente(fecha_copia))
+    return "\n".join(lineas), enlace
+
+
+def _equipo_local(palabras, equipos, pais):
+    """"la seleccion" es la del pais de la persona; en Ecuador, "liga" es Liga de Quito."""
+    if palabras & PALABRAS_SELECCION:
+        return next((e for e in equipos if e[0] == "selecciones" and normalizar(e[2]) == pais), None)
+    if pais == "ecuador" and "liga" in palabras:
+        return next((e for e in equipos if e[0] == "ecu.1" and e[2] == "Liga de Quito"), None)
+    return None
+
+
+def responder(texto, obtener_json, equipos=None, zona=None, copia=cargar_copia, pais=None, hoy=None):
+    """Devuelve (respuesta, enlaces) con enlaces = [(etiqueta, url)]. pais: el de la persona ("ecuador")."""
     equipos = cargar_equipos() if equipos is None else equipos
     palabras = set(normalizar(texto).split())
     # Solo hay resultados recientes y proximos: un ano pasado no se contesta con datos de hoy
@@ -660,6 +743,11 @@ def responder(texto, obtener_json, equipos=None, zona=None, copia=cargar_copia):
         return HISTORIAL, []
     equipo = buscar_equipo(texto, equipos)
     liga = buscar_liga(texto)
+    if not equipo and not liga:
+        equipo = _equipo_local(palabras, equipos, pais)
+    if liga and palabras & GOLEADORES and LIGAS[liga]["deporte"] == "soccer":
+        return (f"No tengo la tabla de goleadores {_de(LIGAS[liga])}, pero ESPN la publica aquí:",
+                [(f"Goleadores {_de(LIGAS[liga])} en ESPN", f"https://www.espn.com/soccer/stats/_/league/{liga}")])
     if palabras & PALABRAS_TABLA:
         if liga:
             return responder_tabla(liga, obtener_json, copia=copia)
@@ -669,4 +757,7 @@ def responder(texto, obtener_json, equipos=None, zona=None, copia=cargar_copia):
         return responder_equipo(equipo, obtener_json, zona, copia, equipos)
     if liga:
         return responder_jornada(liga, obtener_json, zona, copia)
+    desfase = pide_dia(texto)
+    if desfase is not None:
+        return responder_dia(desfase, obtener_json, zona, copia, hoy)
     return AYUDA, []

@@ -29,6 +29,18 @@ const PALABRAS_TOP = new Set(["mejores", "mejor", "top", "ranking", "recomiendam
 const PALABRAS_TEMPORADA = new Set(["temporada", "estrenos", "estreno", "estrenan", "emision", "nuevos",
   "nuevo", "actual", "ahora", "salen", "estrenando", "moda", "tendencia", "tendencias", "saliendo"]);
 
+// Como se pide un genero -> categoria de Kitsu (las frases de dos palabras van primero)
+const GENEROS = {"ciencia ficcion": "science-fiction", "vida cotidiana": "slice-of-life", "artes marciales": "martial-arts", 
+  "accion": "action", "romance": "romance", "romantico": "romance", "romanticos": "romance", "amor": "romance", 
+  "comedia": "comedy", "gracioso": "comedy", "graciosos": "comedy", "terror": "horror", "miedo": "horror", "aventura": "adventure", "aventuras": "adventure", "fantasia": "fantasy", "deportes": "sports", 
+  "deporte": "sports", "misterio": "mystery", "drama": "drama", "psicologico": "psychological", "magia": "magic", "musica": "music", "mecha": "mecha", "robots": "mecha", "isekai": "isekai", "escolar": "school-life"};
+const NOMBRES_GENERO = {"accion": "acción", "romantico": "romance", "romanticos": "romance", "gracioso": "comedia", "graciosos": "comedia", "miedo": "terror", 
+  "fantasia": "fantasía", "psicologico": "tipo psicológico", "musica": "música", "ciencia ficcion": "ciencia ficción", "escolar": "tipo escolar", "deporte": "deportes"};
+// Con estas palabras un genero es una recomendacion ("un anime de accion"), no un titulo
+const PARECIDO = new Set(["parecida", "parecido", "parecidos", "similar", "similares"]);
+for (const p of [...PARECIDO, "puedo", "podria", "ver", "veo", "algun", "alguno", "algo", "otro", "otros", "a", "al",
+  "con"]) VACIAS.add(p);
+
 // Las palabras de ranking y temporada nunca son titulo ("estrenos de anime")
 for (const p of [...PALABRAS_TOP, ...PALABRAS_TEMPORADA, "estan", "esta", "hay"]) VACIAS.add(p);
 
@@ -123,6 +135,42 @@ export function buscar(titulo, obtenerJson) {
   ]);
 }
 
+/** [nombre, categoria de Kitsu] del genero que pide la frase, si no queda nada mas que pueda ser un titulo. */
+export function generoDe(texto) {
+  const t = palabras(texto)[1].join(" ");
+  for (const [nombre, categoria] of Object.entries(GENEROS)) {
+    if (!` ${t} `.includes(` ${nombre} `)) continue;
+    const resto = t.replaceAll(nombre, " ").split(" ").filter((p) => p && !VACIAS.has(p));
+    return resto.length ? null : [nombre, categoria];
+  }
+  return null;
+}
+
+/** Los mejor puntuados que tienen todas esas categorias (solo Kitsu los clasifica asi). */
+function porGenero(categorias, obtenerJson, cantidad = CANTIDAD_LISTA) {
+  const p = { "filter[categories]": categorias.join(","), "filter[subtype]": "TV", sort: "-averageRating",
+    "page[limit]": cantidad };
+  return primeraConDatos([() => kitsu(KITSU, p, obtenerJson), () => kitsu(KITSU_ANTIGUO, p, obtenerJson)]);
+}
+
+/** {hallado, lista} de animes que comparten los generos principales; hallado = null si no existe. */
+async function parecidos(titulo, obtenerJson) {
+  const p = { "filter[text]": titulo, "page[limit]": 1, include: "categories" };
+  const [datos] = await primeraConDatos([KITSU, KITSU_ANTIGUO].map((base) => async () =>
+    [await obtenerJson(`${base}/anime`, p)]));
+  if (!datos?.data?.length) return { hallado: null, lista: [] };
+  const hallado = datos.data[0].attributes.canonicalTitle || titulo;
+  const conocidos = new Set(Object.values(GENEROS));
+  const categorias = (datos.included || []).filter((c) => c.type === "categories").map((c) => c.attributes.slug)
+    .filter((c) => conocidos.has(c)).slice(0, 2);
+  if (!categorias.length) return { hallado, lista: [] };
+  // Se piden de mas para quitar las temporadas del mismo anime
+  const clave = sinTildes(titulo);
+  const lista = (await porGenero(categorias, obtenerJson, CANTIDAD_LISTA * 2))
+    .filter((a) => !sinTildes(`${a.titulo} ${a.tituloIngles}`).includes(clave));
+  return { hallado, lista: lista.slice(0, CANTIDAD_LISTA) };
+}
+
 function mejores(obtenerJson) {
   const p = { "filter[subtype]": "TV", sort: "-averageRating", "page[limit]": CANTIDAD_LISTA };
   return primeraConDatos([
@@ -163,10 +211,22 @@ export async function responder(texto, { obtenerJson = clima.obtenerJsonHttp, ho
   const normalizadas = new Set(palabras(texto)[1]);
   const hay = (conjunto) => [...normalizadas].some((p) => conjunto.has(p));
   let lista, encabezado;
-  if (hay(PALABRAS_TEMPORADA) && !extraerTitulo(texto)) {
+  const genero = generoDe(texto);
+  const tituloPedido = extraerTitulo(texto);
+  if (hay(PARECIDO) && !genero && tituloPedido) {
+    const r = await parecidos(tituloPedido, obtenerJson);
+    if (!r.hallado) {
+      return { respuesta: `No encontré un anime llamado '${tituloPedido}'. Revisa cómo está escrito.`, enlaces: [] };
+    }
+    lista = r.lista;
+    encabezado = `Animes del mismo género que ${r.hallado}, los mejor puntuados`;
+  } else if (genero) {
+    lista = await porGenero([genero[1]], obtenerJson);
+    encabezado = `Animes de ${NOMBRES_GENERO[genero[0]] ?? genero[0]} mejor puntuados`;
+  } else if (hay(PALABRAS_TEMPORADA) && !tituloPedido) {
     lista = await deTemporada(hoy, obtenerJson);
     encabezado = "Animes más populares de esta temporada";
-  } else if (hay(PALABRAS_TOP)) {
+  } else if (hay(PALABRAS_TOP) || (!tituloPedido && hay(new Set(["ver", "veo"])))) {
     lista = await mejores(obtenerJson);
     encabezado = "Animes mejor puntuados";
   } else {

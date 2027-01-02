@@ -1,7 +1,7 @@
 # Orbi (asistente-virtual-web)
 
-Orbi es un asistente virtual gratis que entiende preguntas sobre el clima, vuelos, taxis y
-transporte público de cualquier ciudad o país. Un clasificador de intenciones pequeño (exportado a ONNX)
+Orbi es un asistente virtual gratis que entiende preguntas sobre el clima, la hora, lugares
+cercanos, vuelos, taxis, transporte, deportes, divisas, bolsa, compras, contabilidad y anime. Un clasificador de intenciones pequeño (exportado a ONNX)
 corre en el navegador. Los datos del clima vienen de Open-Meteo y los aeropuertos de
 OurAirports.
 
@@ -17,7 +17,25 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
 - [x] Paso 4: interfaz web en GitHub Pages
 - [x] Paso 5: reentrenamiento automático con GitHub Actions y reportes de GitHub (sin keys)
 
-## Intenciones
+## Utilidades (reglas antes del modelo)
+
+`src/utilidades.py` (y `web/utilidades.js`) reconoce con reglas lo que no necesita un modelo. Una
+regla solo actúa si en la frase no sobra ninguna palabra; ante la duda decide el clasificador.
+`tests/test_utilidades.py` pasa todas las frases etiquetadas de `data/` para comprobar que las
+reglas no le quitan ninguna que el modelo ya entendía.
+
+| Intención | Ejemplos | De dónde sale |
+|---|---|---|
+| `hora` | "¿qué hora es en Tokio?", "¿y en Madrid?" | zona horaria del lugar |
+| `fecha` | "¿qué día cae el 24 de mayo?", "¿cuánto falta para Semana Santa?" | cálculo local |
+| `calculo` | "(12,5 + 7) x 4", "raíz cuadrada de 81" | analizador propio, sin `eval` |
+| `divisas` | "100 dólares en euros", "¿a cuánto está el yen?", "¿y a libras?" | currency-api, 24 monedas |
+| `cercanos` | "farmacia cerca de mí", "restaurantes en Ambato" | OpenStreetMap (Nominatim) |
+| `distancia` | "¿qué distancia hay entre Quito y Cuenca?" | línea recta y enlace a la ruta |
+| `emergencia` | "llama a una ambulancia" | número de emergencias del país y líneas de ayuda |
+| `identidad`, `gracias`, `saludo`, `queja` | "¿quién eres?", "no me sirve" | texto fijo |
+
+## Intenciones del modelo
 
 `saludo`, `despedida`, `clima_actual`, `pronostico`, `paraguas`, `ropa`, `vuelo`, `taxi`,
 `transporte`, `contabilidad`, `anime`, `deportes`, `bolsa`, `compras`, `ayuda`, `otro`
@@ -36,7 +54,7 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
   indica que se abran a mano; también se da la ruta en Google Maps.
 - `transporte` ("cómo llego en metro a Sol", "paradas de bus cerca"): ruta en transporte
   público en Google Maps, o las 5 paradas más cercanas (bus, metro, tren o tranvía) con
-  su distancia, sacadas de OpenStreetMap con la API de Overpass.
+  su distancia, sacadas de OpenStreetMap (Nominatim y, de respaldo, Overpass).
 
 - `contabilidad`: cálculos sin ninguna API (`src/contabilidad.py` y su copia exacta
   `web/contabilidad.js`):
@@ -52,7 +70,8 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
 
 - `anime` ("de qué trata Frieren", "top anime", "animes de esta temporada"): ficha con año,
   episodios, estado, puntuación y sinopsis (en inglés), el ranking o los estrenos de la
-  temporada actual. Fuentes sin key: Kitsu, Jikan (MyAnimeList) y Kitsu por su dominio antiguo.
+  temporada actual. También por género ("un anime de acción") o parecidos a otro ("anime
+  parecido a Naruto"). Fuentes sin key: Kitsu, Jikan (MyAnimeList) y Kitsu por su dominio antiguo.
 
 - `deportes` ("cómo quedó el Barcelona", "cuándo juega Liga de Quito", "tabla de LaLiga",
   "en qué puesto va Emelec", "resultados de la Premier"): último resultado, partido en juego
@@ -69,7 +88,8 @@ llevan la búsqueda ya armada a Google Flights, Skyscanner, Uber o Google Maps.
   niega el acceso (filtra robots): por eso hay una copia de tablas y jornadas que el workflow
   `datos.yml` publica dos veces al día (con los partidos de selecciones de 90 días atrás y
   90 adelante), y TheSportsDB para los partidos de un equipo. Años pasados ("quién ganó el
-  mundial de 2010") se responden con honestidad: solo hay resultados recientes.
+  mundial de 2010") se responden con honestidad: solo hay resultados recientes. "Partidos de
+  hoy" o "quién ganó anoche" reúnen los del día en todas las ligas de fútbol.
 - `bolsa` ("cómo está la bolsa hoy", "cómo va Apple", "mejores inversiones", "precio del
   bitcoin"): índices y lo que más subió y bajó en el día, ficha de un activo (día, mes, año,
   volatilidad, tendencia frente a la media de 200 días, caída máxima) y un ranking por
@@ -102,8 +122,10 @@ Si un servicio no responde, se usa otro:
 | Deportes: tablas y jornadas | ESPN | copia de ESPN (`web/datos/deportes.json`), dos veces al día |
 | Criptomonedas en vivo | CoinGecko | copia diaria de `bolsa.json` |
 | Datos diarios de bolsa | Yahoo Finance | Stooq (acciones e índices), CoinGecko (criptos); si ambos fallan, se conserva el dato anterior con su fecha |
-| Paradas cercanas | overpass-api.de | overpass.private.coffee, luego overpass.kumi.systems |
-| Paradas, si Overpass no responde o no hay ubicación | | enlace de búsqueda en Google Maps |
+| Paradas cercanas | Nominatim | Overpass: overpass-api.de, overpass.private.coffee y overpass.kumi.systems |
+| Divisas | currency-api (jsDelivr) | copia diaria `web/datos/divisas.json`, con su fecha |
+| Motor ONNX | jsDelivr (con huella `integrity`) | copia en el propio sitio (`ort/`) |
+| Paradas, si nada responde o no hay ubicación | | enlace de búsqueda en Google Maps |
 
 `clima.con_alternativas` (Python) y `conAlternativas` (JS) prueban cada opción en orden.
 
@@ -115,6 +137,25 @@ transparencia o menos animaciones, los paneles pasan a ser opacos y sin movimien
 
 Los aeropuertos (`web/datos/aeropuertos.json`) se regeneran con
 `python data/generar_aeropuertos.py`: solo los que tienen vuelos regulares y código IATA.
+
+Los botones de ejemplo salen al azar de `web/ejemplos.js`, uno de cada tema; una prueba
+comprueba que cada frase se entiende como su tema.
+
+### Sin conexión e instalable
+
+`web/sw.js` (service worker) guarda la página, el modelo y el motor ONNX en la primera visita.
+Después Orbi abre sin internet: funcionan los cálculos, las fechas, la contabilidad, y las divisas
+y la bolsa con la última copia; lo demás avisa de que no hay conexión. Con conexión siempre se usa
+la versión más nueva. `web/manifest.webmanifest` permite instalarlo como app en el teléfono o el
+computador. La lista de archivos y la versión las pone `src/construir_sitio.py`.
+
+### Qué ciudad se elige
+
+- Un país es su capital ("clima en México" es Ciudad de México).
+- Entre lugares con el mismo nombre gana una capital ("La Paz" es la de Bolivia), luego una gran
+  ciudad, luego la del país de la persona (en Ecuador, "Salinas" o "Tena" son las ecuatorianas).
+- Los nombres con "de" o con artículo se entienden también en minúsculas ("rio de janeiro",
+  "los angeles"): la lista está en `NOMBRES_COMPUESTOS` de `src/extraer.py`.
 
 ## Entrenar el modelo
 
@@ -218,11 +259,11 @@ la web, el pie de la respuesta muestra cómo se entendió ("entendí: ...").
 ### Monitor diario de fuentes
 
 `.github/workflows/monitor.yml` corre cada día `src/monitor_fuentes.py`, sin API keys:
-- Hace una consulta pequeña a cada servicio (Open-Meteo, MET Norway, Nominatim, los tres
+- Hace una consulta pequeña a cada servicio (Open-Meteo, MET Norway, Nominatim, currency-api, los tres
   servidores de Overpass, ESPN, TheSportsDB, CoinGecko, Kitsu y Jikan) y comprueba
   que la respuesta traiga los datos esperados, no solo que conteste. Un fallo se
   reintenta una vez a los 10 segundos.
-- Revisa que las copias `bolsa.json` y `deportes.json` no tengan más de 2 días.
+- Revisa que las copias `bolsa.json`, `deportes.json` y `divisas.json` no tengan más de 2 días.
 - Agrupa las fuentes que son respaldo unas de otras: si cae una pero su respaldo
   responde, solo se anota; si un tema se queda sin ninguna, el workflow queda en rojo
   y abre un issue "Fuentes caídas" (etiqueta `monitor`), que se cierra solo cuando
@@ -240,11 +281,12 @@ atribuciones que piden las fuentes:
 |---|---|---|
 | Open-Meteo | clima y geocodificación | datos CC BY 4.0 (atribución visible) |
 | MET Norway | clima de respaldo | datos CC BY 4.0 (atribución visible) |
-| OpenStreetMap (Nominatim, Overpass) | lugares y paradas | ODbL (atribución visible) |
+| OpenStreetMap (Nominatim, Overpass) | lugares, sitios cercanos y paradas | ODbL (atribución visible) |
 | GeoNames (world-cities) | sugerencias de ciudades | CC BY 4.0 |
 | OurAirports | aeropuertos | dominio público |
 | ESPN, TheSportsDB | deportes | API no oficial de ESPN; TheSportsDB con su key pública de pruebas |
 | Yahoo Finance, Stooq | bolsa (copia diaria) | uso no comercial |
+| currency-api | divisas | CC0 |
 | CoinGecko | criptomonedas | API gratis con atribución |
 | Kitsu, Jikan (MyAnimeList) | anime | APIs públicas |
 | ONNX Runtime Web | modelo en el navegador | MIT |
@@ -289,6 +331,7 @@ decimales (unos 1 km) antes de enviarlas a Open-Meteo y no se guardan en ningún
 Probarla en local:
 
 ```bash
+npm ci                                     # motor ONNX de respaldo (opcional)
 python src/construir_sitio.py              # arma _site/ con web/ y el modelo
 python -m http.server -d _site 8000        # abrir http://localhost:8000
 ```
@@ -336,6 +379,9 @@ No necesitan red:
 - `tests/test_bolsa.py` prueba las estadísticas con series conocidas y que el actualizador no
   escriba si fallan demasiados activos.
 - `tests/test_compras.py` tiene una tabla de frases con el producto y los precios esperados.
+- `tests/test_utilidades.py` cubre las reglas, la elección de ciudades, los partidos del día y los
+  animes por género, con red falsa y paridad con JavaScript.
+- `tests/test_ejemplos.py` revisa los botones de ejemplo y el service worker.
 - `tests/test_paridad.py` comprueba con Node.js que la versión JavaScript da exactamente los
   mismos rasgos, lugar, día y respuestas (contabilidad, deportes, bolsa y compras) que la de Python.
 
@@ -369,6 +415,8 @@ src/deportes.py           resultados, calendario y tablas con ESPN y TheSportsDB
 src/bolsa.py              bolsa (copia diaria) y criptomonedas (CoinGecko)
 src/actualizar_bolsa.py   baja los datos de bolsa y calcula las estadísticas (workflow datos.yml)
 src/actualizar_deportes.py  copia de tablas y jornadas de ESPN (workflow datos.yml)
+src/utilidades.py         hora, fecha, cálculos, divisas, sitios cercanos, distancia y emergencias
+src/actualizar_divisas.py  copia diaria de las tasas de cambio (workflow datos.yml)
 src/compras.py            búsquedas en tiendas y comparación de precios
 src/viajes.py             vuelos, taxi y transporte (aeropuerto cercano y enlaces)
 src/asistente.py          asistente por consola que une todo
@@ -381,6 +429,6 @@ src/seguimiento.py        preguntas de seguimiento ("¿y mañana?", "¿y en Lima
 src/monitor_fuentes.py    monitor diario: revisa cada fuente y las copias diarias
 web/                      página web (HTML, CSS y JS)
 tests/                    pruebas sin red (Python, paridad con JS y navegador)
-.github/workflows/        publicación en Pages, reentrenamiento semanal y datos de bolsa y deportes
+.github/workflows/        publicación en Pages, reentrenamiento semanal y datos de bolsa, deportes y divisas
 modelo/                   vocabulario, clases y métricas
 ```
