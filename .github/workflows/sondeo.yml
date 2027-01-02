@@ -1,0 +1,13 @@
+name: Sondeo temporal
+on:
+  push:
+    branches: [prueba-wikipedia]
+permissions:
+  contents: read
+jobs:
+  sondeo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 sondeo.py

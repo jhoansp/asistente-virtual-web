@@ -22,6 +22,7 @@ import deportes
 import seguimiento
 import utilidades
 import viajes
+import wikipedia
 from extraer import extraer_dia, extraer_lugar, pide_ubicacion
 from features import normalizar
 from predecir import ClasificadorIntenciones
@@ -33,7 +34,7 @@ NOMBRES_DIA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", 
 
 RESPUESTAS_FIJAS = {
     "saludo": "Hola, soy Orbi. Te ayudo con el clima, la hora, lugares cercanos, vuelos, taxis, transporte, fútbol y "
-              "otros deportes, divisas, bolsa y criptomonedas, compras, cálculos y anime. Por ejemplo: 'qué clima "
+              "otros deportes, divisas, bolsa y criptomonedas, compras, cálculos, anime y cultura general. Por ejemplo: 'qué clima "
               "hace en Quito', 'farmacia cerca de mí' o 'cómo quedó el Barcelona'.",
     "despedida": "Hasta luego.",
     "ayuda": "Pregúntame por el clima actual ('temperatura en Lima'), por un día concreto ('el sábado en "
@@ -47,9 +48,9 @@ RESPUESTAS_FIJAS = {
              "bolsa hoy', 'precio del bitcoin') y te ayudo a comprar ('dónde compro un iPhone 15'). Además te digo "
              "la hora ('qué hora es en Tokio'), fechas ('cuántos días faltan para Navidad'), divisas ('100 dólares "
              "en euros'), cuentas ('25 por 4'), sitios ('restaurantes cerca') y distancias ('distancia entre Quito "
-             "y Cuenca').",
+             "y Cuenca') y cultura general con Wikipedia ('capital de Francia', 'quién fue Simón Bolívar').",
     "otro": "Por ahora sé de clima, hora y fechas, lugares cercanos, vuelos, taxis, transporte público, divisas, "
-            "contabilidad, anime, deportes, bolsa y compras. Prueba con 'qué clima hace en Bogotá' o 'cómo quedó el Real Madrid'.",
+            "contabilidad, anime, deportes, bolsa, compras y cultura general. Prueba con 'qué clima hace en Bogotá' o 'cómo quedó el Real Madrid'.",
 }
 
 
@@ -277,9 +278,18 @@ def _responder(texto, clasificador, obtener_json, hoy, obtener_ubicacion, unidad
     directo = utilidades.detectar(texto, hoy)
     if directo:
         return responder_utilidad(*directo, texto, obtener_json, hoy, obtener_ubicacion, extra), directo[0], 1.0
+    # Datos exactos y personas ("capital de Francia", "quien es Messi"): tambien antes del modelo
+    consulta = wikipedia.detectar_dato(texto)
+    if consulta:
+        return responder_saber(consulta, obtener_json, hoy), "saber", 1.0
     forzada = utilidades.forzar(texto)
     intencion, confianza = (forzada, 1.0) if forzada else clasificador.predecir(texto)
 
+    # Lo que el modelo no conoce pero es una pregunta de cultura general
+    consulta = wikipedia.detectar(texto) if not forzada and (
+        intencion == "otro" or confianza < UMBRAL_CONFIANZA) else None
+    if consulta:
+        return responder_saber(consulta, obtener_json, hoy), "saber", 1.0
     if confianza < UMBRAL_CONFIANZA:
         # Quizas es un error de tipeo: se corrigen las palabras desconocidas y,
         # si asi se entiende, se pregunta antes de responder
@@ -367,6 +377,14 @@ def responder_utilidad(intencion, datos, texto, obtener_json, hoy, obtener_ubica
         return f"No pude consultar eso en este momento ({error})."
 
 
+def responder_saber(consulta, obtener_json, hoy):
+    """Cultura general con Wikipedia y Wikidata (src/wikipedia.py)."""
+    try:
+        return con_enlaces(*wikipedia.responder(consulta, obtener_json, hoy))
+    except (KeyError, *clima.ERRORES_DE_RED) as error:
+        return f"No pude consultar Wikipedia en este momento ({error})."
+
+
 def responder_viaje(intencion, texto, obtener_json, hoy, obtener_ubicacion, extra=None):
     """Vuelo, taxi o transporte: el texto seguido de los enlaces, uno por linea."""
     try:
@@ -436,6 +454,10 @@ class Conversacion:
         seguida = utilidades.seguir(seguimiento.sin_arranque(texto), contexto["intencion"], anterior=contexto.get("texto"))
         if seguida:
             return seguida
+        if contexto["intencion"] == "saber":
+            seguida = wikipedia.seguir(seguimiento.sin_arranque(texto), contexto["texto"])
+            if seguida:
+                return seguida
         intencion = None
         if seguimiento.solo_dia_o_lugar(texto):
             # Un dia o un lugar solo tienen sentido para el clima: se usa la ultima de clima
@@ -473,7 +495,7 @@ class Conversacion:
             texto, self.clasificador, **self.opciones)
         # El tema se recuerda solo si se entendio (y no queda una sugerencia por confirmar)
         if confianza >= UMBRAL_CONFIANZA and not self.pendiente:
-            if intencion in utilidades.CON_SEGUIMIENTO:
+            if intencion in utilidades.CON_SEGUIMIENTO or intencion == "saber":
                 self.contexto = {"intencion": intencion, "texto": texto}
             else:
                 self.contexto = seguimiento.contexto_de(texto, intencion) or self.contexto
